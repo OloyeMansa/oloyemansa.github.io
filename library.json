@@ -1,1 +1,51 @@
-{"tasks": []}
+{"tasks": [
+  {"id": "a1-l02-routine", "lesson": 2, "level": "A1", "title": "Lesson 2 · Daily routine and o'clock", "ins": "Choose or write the right word.",
+   "qs": [
+     {"t": "mc", "p": "Tom ___ up at 7 o'clock.", "o": ["get", "gets", "getting"], "k": 1, "pts": 1},
+     {"t": "gap", "p": "Mia ___ (eat) breakfast at 8 o'clock.", "k": "eats", "pts": 1},
+     {"t": "mc", "p": "What time ___ you go to school?", "o": ["do", "does", "is"], "k": 0, "pts": 1},
+     {"t": "gap", "p": "I go to bed at ten ___.", "k": "o'clock/oclock", "pts": 1},
+     {"t": "write", "p": "Write 3 sentences about your day. Use o'clock.", "pts": 3}
+   ]},
+  {"id": "a1-l03-family", "lesson": 3, "level": "A1", "title": "Lesson 3 · My family", "ins": "Choose or write the family word.",
+   "qs": [
+     {"t": "mc", "p": "My mother's mother is my ___.", "o": ["sister", "grandma", "brother"], "k": 1, "pts": 1},
+     {"t": "mc", "p": "Who is he? He ___ my brother.", "o": ["is", "are", "am"], "k": 0, "pts": 1},
+     {"t": "gap", "p": "My father's father is my ___.", "k": "grandpa/grandfather", "pts": 1},
+     {"t": "gap", "p": "Who is she? ___ is my sister.", "k": "she", "pts": 1},
+     {"t": "write", "p": "Write about 3 people in your family. Example: She is my mom.", "pts": 3}
+   ]},
+  {"id": "a1-l04-food", "lesson": 4, "level": "A1", "title": "Lesson 4 · Food and drink", "ins": "Choose or write the right word.",
+   "qs": [
+     {"t": "mc", "p": "Do you like fish? Yes, I ___.", "o": ["do", "does", "like"], "k": 0, "pts": 1},
+     {"t": "mc", "p": "Sara ___ milk.", "o": ["drink", "drinks", "eat"], "k": 1, "pts": 1},
+     {"t": "gap", "p": "Ben ___ (eat) rice and fish.", "k": "eats", "pts": 1},
+     {"t": "mc", "p": "Do you like tea? No, I ___.", "o": ["do", "don't", "am"], "k": 1, "pts": 1},
+     {"t": "write", "p": "What do you like? Write 2 things you like and 1 thing you don't like.", "pts": 3}
+   ]},
+  {"id": "a1-l06-numbers", "lesson": 6, "level": "A1", "title": "Lesson 6 · Numbers and How many?", "ins": "Write the number word or choose.",
+   "qs": [
+     {"t": "gap", "p": "13 = ___", "k": "thirteen", "pts": 1},
+     {"t": "gap", "p": "20 = ___", "k": "twenty", "pts": 1},
+     {"t": "mc", "p": "How many apples ___ you have?", "o": ["do", "does", "are"], "k": 0, "pts": 1},
+     {"t": "gap", "p": "I have two ___ (egg).", "k": "eggs", "pts": 1},
+     {"t": "mc", "p": "Sam has three ___.", "o": ["fishes", "fish", "fishs"], "k": 1, "pts": 1}
+   ]},
+  {"id": "a1-l07-days", "lesson": 7, "level": "A1", "title": "Lesson 7 · Days of the week", "ins": "Write the day or choose.",
+   "qs": [
+     {"t": "gap", "p": "The day after Monday is ___.", "k": "Tuesday", "pts": 1},
+     {"t": "gap", "p": "The day before Sunday is ___.", "k": "Saturday", "pts": 1},
+     {"t": "mc", "p": "Saturday and Sunday are the ___.", "o": ["weekend", "week", "month"], "k": 0, "pts": 1},
+     {"t": "mc", "p": "___ Friday I watch TV.", "o": ["In", "On", "At"], "k": 1, "pts": 1},
+     {"t": "write", "p": "What do you do on Saturday? Write 2 sentences.", "pts": 2}
+   ]},
+  {"id": "a1-l09-dates", "lesson": 9, "level": "A1", "title": "Lessons 8–9 · Months and dates", "ins": "Choose or write the right word.",
+   "qs": [
+     {"t": "gap", "p": "The month after March is ___.", "k": "April", "pts": 1},
+     {"t": "mc", "p": "My birthday is ___ the 9th of June.", "o": ["in", "on", "at"], "k": 1, "pts": 1},
+     {"t": "mc", "p": "My birthday is ___ June.", "o": ["in", "on", "on the"], "k": 0, "pts": 1},
+     {"t": "gap", "p": "1st = ___", "k": "first", "pts": 1},
+     {"t": "mc", "p": "What is the date today? It is the ___ of May.", "o": ["five", "5th", "fifth of"], "k": 1, "pts": 1},
+     {"t": "write", "p": "When is your birthday? Write the full sentence.", "pts": 2}
+   ]}
+]}
