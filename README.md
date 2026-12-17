@@ -1,5 +1,27 @@
-# English class website
+# English with Teacher Akin — class website
 
-Live English exercises: students join with a class code, the teacher sends tasks and marks them live.
+Live site: https://oloyemansa.github.io/English-Class/
 
-Hosted with GitHub Pages; data in Firebase (Firestore). Security rules are in `firestore.rules`.
+- Students join with their group's class code; the teacher sends a task to a group and marks it live.
+- Data lives in Firebase Firestore (project `english-class-83b81`); access is controlled by `firestore.rules`
+  (paste that file into Firebase console → Firestore → Rules after any change).
+
+## Lesson library (`library.json`)
+Exercises that Claude makes with each lesson are added to `library.json`. When the teacher opens the
+website, any task in this file that hasn't been imported yet is copied into the Tasks list automatically
+(once — deleting it on the site won't bring it back).
+
+Format:
+```json
+{"tasks": [
+  {"id": "a1-l10-1", "lesson": 10, "level": "A1", "title": "Lesson 10 · Review: days", "ins": "Choose the right answer.",
+   "qs": [
+     {"t": "mc",    "p": "Today ___ Monday.", "o": ["is", "are", "am"], "k": 0, "pts": 1},
+     {"t": "gap",   "p": "My birthday is ___ the 9th of June.", "k": "on", "pts": 1},
+     {"t": "write", "p": "Write 3 sentences about your week.", "pts": 3}
+   ]}
+]}
+```
+- `t`: `mc` (multiple choice; `o` options, `k` index of the right one), `gap` (`___` marks the gap;
+  `k` = answer, alternatives separated by `/`), `write` (teacher marks).
+- `id` must be unique and never reused. `level` is a CEFR level such as A1, A2, B1.

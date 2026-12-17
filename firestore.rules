@@ -6,10 +6,14 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/settings/teacher)
         && get(/databases/$(database)/documents/settings/teacher).data.uid == request.auth.uid;
     }
-    function classCode() { return get(/databases/$(database)/documents/settings/class).data.code; }
+    function me() { return get(/databases/$(database)/documents/students/$(request.auth.uid)).data; }
+    function codeOk(code, group) {
+      return exists(/databases/$(database)/documents/codes/$(code))
+        && get(/databases/$(database)/documents/codes/$(code)).data.group == group;
+    }
     function isStudent() {
       return signedIn() && exists(/databases/$(database)/documents/students/$(request.auth.uid))
-        && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.code == classCode();
+        && me().group is string && codeOk(me().code, me().group);
     }
 
     match /settings/site { allow read: if true; allow write: if isTeacher(); }
@@ -19,17 +23,24 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
-    match /settings/class { allow read, write: if isTeacher(); }
+    match /settings/{other} { allow read, write: if isTeacher(); }
+    match /groups/{g} { allow read, write: if isTeacher(); }
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if isTeacher();
+      allow write: if isTeacher();
+    }
     match /students/{uid} {
       allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.code == classCode()
+        && request.resource.data.code is string && request.resource.data.group is string
+        && codeOk(request.resource.data.code, request.resource.data.group)
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
       allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
     }
     match /tasks/{id} { allow read: if isTeacher() || isStudent(); allow write: if isTeacher(); }
-    match /live/{id} { allow read: if isTeacher() || isStudent(); allow write: if isTeacher(); }
+    match /live/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
     match /answers/{uid} {
       allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
       allow create, update: if isStudent() && request.auth.uid == uid;

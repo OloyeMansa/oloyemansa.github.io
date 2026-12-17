@@ -143,3 +143,6 @@ table.gb th,table.gb td{border-bottom:1px solid var(--line);padding:10px 8px;tex
 table.gb td.s{font-family:Caveat;font-size:24px;color:var(--red)}
 .codebox{font-family:Sora;font-weight:800;font-size:clamp(36px,6vw,56px);letter-spacing:.15em;color:var(--blue)}
 .set{display:grid;gap:14px;max-width:760px}
+.gsel{display:flex;gap:8px;align-items:center;font-weight:700;margin:0;font-size:15px}
+.gsel select{width:auto;min-height:40px;padding:6px 10px}
+.chips button{min-height:38px;padding:0 14px}

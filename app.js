@@ -51,6 +51,19 @@ function write(path, data){
 /* --- state --- */
 let me = null, teacher = false, teacherUid = undefined, myStudent = null;
 let site = {}, klass = {};
+let groups = new Map(), lives = new Map(), library = [], libDone = false;
+let curGroup = null; try { curGroup = localStorage.getItem('group'); } catch(e){}
+const gName = id => groups.get(id)?.name || 'class';
+const gcode = () => groups.get(curGroup)?.code || '';
+const liveDoc = () => 'live/' + (teacher ? curGroup : myStudent?.group);
+const pickLive = () => { live = lives.get(curGroup) || {}; };
+const groupList = () => [...groups.entries()].sort((a,b) => (a[1].level||'').localeCompare(b[1].level||'') || (a[1].name||'').localeCompare(b[1].name||''));
+function groupSelect(){
+  if (groups.size < 2) return groups.size ? `<span class="hint">Group: <b>${esc(gName(curGroup))}</b></span>` : '';
+  return `<label class="gsel">Group <select id="gSel">${groupList().map(([id,g]) => `<option value="${esc(id)}" ${id===curGroup?'selected':''}>${esc(g.name)}${g.level?' ('+esc(g.level)+')':''}</option>`).join('')}</select></label>`;
+}
+function bindGroupSelect(){ const s = $('#gSel'); if (s) s.onchange = () => setGroup(s.value); }
+function setGroup(id){ curGroup = id; try { localStorage.setItem('group', id); } catch(e){} pickLive(); route(); }
 let tasks = new Map(), live = {}, answers = new Map(), grades = new Map(), students = new Map();
 let myAns = {tasks:{}}, myAnsLoaded = false, myGrade = {tasks:{}};
 let editing = null, showKeyOn = false;
@@ -153,8 +166,11 @@ function renderJoin(){
     try {
       if (!auth.currentUser) await signInAnonymously(auth);
       me = auth.currentUser.uid;
-      await db.doc('students/' + me).set({ name, code, joined: Date.now() });
-      myStudent = { name, code };
+      const c = await db.doc('codes/' + code).get();
+      if (!c.exists) { const e = new Error('bad code'); e.code = 'permission-denied'; throw e; }
+      const group = c.data().group;
+      await db.doc('students/' + me).set({ name, code, group, joined: Date.now() });
+      myStudent = { name, code, group };
       startStudent();
       location.hash = 'class';
     } catch(err) {
@@ -187,7 +203,9 @@ async function renderTeacherLogin(){
   $('#claim')?.addEventListener('click', async () => {
     try {
       await db.doc('settings/teacher').set({ uid: u.uid, email: u.email || '' });
-      await db.doc('settings/class').set({ code: newCode() });
+      const gid = uid(), code = newCode();
+      await db.doc('groups/' + gid).set({ name: 'My class', level: '', code });
+      await db.doc('codes/' + code).set({ group: gid });
       teacherUid = u.uid; becomeTeacher(); location.hash = 'settings';
     } catch(e){ $('#te').textContent = 'Could not claim: ' + (e.message || e); }
   });
@@ -212,7 +230,7 @@ function renderLive(){
   const done = list.filter(s => s.st === 'submitted').length;
   root.innerHTML = `<main>
   <div class="bar t"><div class="grow"><h1 style="font-size:clamp(26px,3.5vw,38px)">${t ? esc(t.title) : 'Live class'}</h1>
-    <div class="hint">Class code: <b>${esc(klass.code || '…')}</b></div></div>
+    <div class="bar" style="margin:6px 0 0">${groupSelect()}<span class="hint">Code: <b>${esc(gcode() || '…')}</b></span></div></div>
     ${t ? `<button id="bKey" class="ghost">${showKeyOn?'Hide answers':'Show answers'}</button>
     <button id="bLock" class="ghost">${live.locked?'Unlock answers':'Lock answers'}</button>
     <button id="bPres" class="pri">Present</button>
@@ -224,13 +242,14 @@ function renderLive(){
       ${t ? `<div class="bar"><div class="grow"><div class="stat" id="cnt">${done} / ${list.length}</div><div class="hint">handed in${live.locked?' · answers locked':''}</div>
       <div class="prog"><b id="pb" style="width:${list.length?done/list.length*100:0}%"></b></div></div>
       ${t.qs && !t.qs.some(q => q.t==='write') ? `<button id="bAuto" class="red">Return auto-marks</button>` : ''}</div>
-      <div class="cards" id="cards"></div>` : `<div class="empty">Students who join with code <b>${esc(klass.code||'')}</b> will appear here when you send a task.</div>`}
+      <div class="cards" id="cards"></div>` : `<div class="empty">Students who join with code <b>${esc(gcode())}</b> will appear here when you send a task.</div>`}
     </aside>
   </div></main>`;
+  bindGroupSelect();
   if (!t) return;
   $('#bKey').onclick = () => { showKeyOn = !showKeyOn; renderLive(); };
-  $('#bLock').onclick = () => write('live/current', {...live, locked: !live.locked});
-  $('#bClose').onclick = () => write('live/current', {taskId: null, at: Date.now()});
+  $('#bLock').onclick = () => write(liveDoc(), {...live, locked: !live.locked});
+  $('#bClose').onclick = () => write(liveDoc(), {taskId: null, at: Date.now()});
   $('#bPres').onclick = togglePresent;
   const ba = $('#bAuto'); if (ba) ba.onclick = returnAll;
   cardEls = new Map(); cardTask = t.id;
@@ -250,12 +269,12 @@ function studentsFor(t){
   const out = [], seenIds = new Set();
   const since = (live.at || 0) - 3*3600e3;
   for (const [id, d] of answers){
-    if (!students.has(id)) continue;
+    if (students.get(id)?.group !== curGroup) continue;
     const e = d.tasks && d.tasks[t.id];
     if (e) { out.push({id, st: e.status || 'working', a: e.a || [], updated: e.updated || 0}); seenIds.add(id); }
     else if ((d.seen || 0) > since) { out.push({id, st: 'joined', a: [], updated: d.seen}); seenIds.add(id); }
   }
-  for (const [id, s] of students) if (!seenIds.has(id) && (s.joined || 0) > since) out.push({id, st: 'joined', a: []});
+  for (const [id, s] of students) if (s.group === curGroup && !seenIds.has(id) && (s.joined || 0) > since) out.push({id, st: 'joined', a: []});
   out.sort((x,y) => nameOf(x.id).localeCompare(nameOf(y.id)));
   return out;
 }
@@ -267,7 +286,7 @@ function updateCards(){
   const done = list.filter(s => s.st === 'submitted').length;
   const c = $('#cnt'); if (c) c.textContent = `${done} / ${list.length}`;
   const pb = $('#pb'); if (pb) pb.style.width = (list.length ? done/list.length*100 : 0) + '%';
-  if (!list.length && !box.children.length) box.innerHTML = `<div class="empty" id="noone">Waiting for students… They go to this website, press <b>Join class</b> and type code <b>${esc(klass.code||'')}</b>.</div>`;
+  if (!list.length && !box.children.length) box.innerHTML = `<div class="empty" id="noone">Waiting for students… They go to this website, press <b>Join class</b> and type code <b>${esc(gcode())}</b>.</div>`;
   if (list.length) $('#noone')?.remove();
   list.forEach((s, idx) => {
     let el = cardEls.get(s.id);
@@ -346,27 +365,37 @@ function returnAll(){
 }
 
 /* ================ TEACHER: TASKS ================ */
+let levelFilter = 'all';
 function renderTasks(){
   if (view() !== 'tasks') return;
-  const list = [...tasks.values()].sort((a,b) => (b.created||0) - (a.created||0));
-  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Tasks</h1><button class="pri" id="bNew">New task</button></div>
+  const g = groups.get(curGroup);
+  const levels = [...new Set([...tasks.values()].map(t => (t.level || '').trim()).filter(Boolean))].sort();
+  if (levelFilter !== 'all' && levelFilter !== '' && !levels.includes(levelFilter)) levelFilter = 'all';
+  const list = [...tasks.values()].filter(t => levelFilter === 'all' || (t.level || '') === levelFilter)
+    .sort((a,b) => (b.lesson ?? -1) - (a.lesson ?? -1) || (b.created||0) - (a.created||0));
+  const send = 'Send to ' + gName(curGroup);
+  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Tasks</h1>${groupSelect()}<button class="pri" id="bNew">New task</button></div>
+  ${levels.length ? `<div class="bar chips" role="group" aria-label="Filter by level"><span class="hint">Level:</span>${['all', ...levels].map(l => `<button class="${l===levelFilter?'pri':'ghost'}" data-lv="${esc(l)}">${l==='all'?'All':esc(l)}</button>`).join('')}${g?.level ? `<span class="hint">This group is ${esc(g.level)}</span>` : ''}</div>` : ''}
   ${list.length ? `<div class="tgrid">${list.map(t => `<div class="tc ${live.taskId===t.id?'on':''}">
     <h3>${esc(t.title || 'Untitled')}</h3>
-    <div class="hint">${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.level?' · '+esc(t.level):''}</div>
+    <div class="hint">${t.level ? `<b>${esc(t.level)}</b> · ` : ''}${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.src==='lesson' ? ' · from your lessons' : ''}</div>
     ${live.taskId===t.id ? '<span class="pill g" style="align-self:start">On the board now</span>' : ''}
-    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':'Send to class'}</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
-  </div>`).join('')}</div>` : `<div class="empty">No tasks yet. Press <b>New task</b> to write your first exercise.</div>`}
+    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
+  </div>`).join('')}</div>` : `<div class="empty">No tasks ${levelFilter==='all'?'yet':'at this level'}. Press <b>New task</b>, or ask Claude for your next lesson — its exercises appear here by themselves.</div>`}
   <div id="edWrap"></div></main>`;
-  $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level:'', qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
-  root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => { write('live/current', {taskId: b.dataset.push, at: Date.now(), locked: false}); showKeyOn = false; location.hash = 'live'; });
+  bindGroupSelect();
+  root.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { levelFilter = b.dataset.lv; renderTasks(); });
+  $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level: g?.level || '', qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
+  root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => { if (!curGroup) { say('Make a group in Settings first.', 4000); return; } write(liveDoc(), {taskId: b.dataset.push, at: Date.now(), locked: false}); showKeyOn = false; location.hash = 'live'; });
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(structuredClone(tasks.get(b.dataset.edit))));
-  root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); write('tasks/' + c.id, c); });
+  root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); delete c.src; write('tasks/' + c.id, c); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    if (b.dataset.sure) { db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); if (live.taskId === b.dataset.del) write('live/current', {taskId: null, at: Date.now()}); }
+    if (b.dataset.sure) { db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); for (const [gid, l] of lives) if (l.taskId === b.dataset.del) write('live/' + gid, {taskId: null, at: Date.now()}); }
     else { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; b.className = 'ghost'; } }, 3500); }
   });
   if (editing) drawEditor();
 }
+
 function openEditor(t){ editing = t; drawEditor(); $('#edWrap')?.scrollIntoView({behavior:'smooth', block:'start'}); }
 function snapshotEditor(){
   const ed = $('#ed'); if (!ed || !editing) return;
@@ -410,7 +439,7 @@ function drawEditor(){
     if (bad >= 0) { $('#eMsg').textContent = `Question ${bad+1} needs a prompt${t.qs[bad].t==='mc' ? ' and at least two options' : ''}.`; return; }
     const d = {id: t.id, title: t.title.trim(), ins: t.ins.trim(), level: t.level.trim(), qs: t.qs, created: t.created || Date.now(), updated: Date.now()};
     write('tasks/' + t.id, d); tasks.set(t.id, d);
-    if (push) { write('live/current', {taskId: t.id, at: Date.now(), locked: false}); showKeyOn = false; }
+    if (push) { write(liveDoc(), {taskId: t.id, at: Date.now(), locked: false}); showKeyOn = false; }
     editing = null; try { sessionStorage.removeItem('draft'); } catch(e){}
     if (push) location.hash = 'live'; else renderTasks();
   };
@@ -434,32 +463,40 @@ function qEditor(q, i){
 /* ================ TEACHER: STUDENTS & MARKS ================ */
 function renderStudents(){
   if (view() !== 'students') return;
-  const studs = [...students.entries()].sort((a,b) => (a[1].name||'').localeCompare(b[1].name||''));
+  const studs = [...students.entries()].filter(([,s]) => s.group === curGroup).sort((a,b) => (a[1].name||'').localeCompare(b[1].name||''));
   const graded = [...tasks.values()].filter(t => studs.some(([id]) => (grades.get(id)?.tasks || {})[t.id])).sort((a,b) => (a.created||0) - (b.created||0));
-  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Students & marks</h1><span class="hint">${studs.length} student${studs.length===1?'':'s'} · code <b>${esc(klass.code||'')}</b></span></div>
+  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Students & marks</h1>${groupSelect()}<span class="hint">${studs.length} student${studs.length===1?'':'s'} · code <b>${esc(gcode())}</b></span></div>
   ${studs.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th>${graded.map(t => `<th>${esc(t.title)}</th>`).join('')}<th></th></tr></thead><tbody>
   ${studs.map(([id, s]) => `<tr><td><b>${esc(s.name)}</b></td>${graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}
     <td><button class="ghost" data-rm="${esc(id)}">Remove</button></td></tr>`).join('')}
-  </tbody></table></div><p class="hint">Removing a student signs them out of the class. They can join again with the class code.</p>`
-  : `<div class="empty">No students yet. Give them the web address and class code <b>${esc(klass.code||'')}</b>.</div>`}</main>`;
+  </tbody></table></div><p class="hint">Removing a student signs them out. They can join again with the group's code.</p>`
+  : `<div class="empty">No students in this group yet. Give them the web address and code <b>${esc(gcode())}</b>.</div>`}</main>`;
+  bindGroupSelect();
   root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
     if (b.dataset.sure) db.doc('students/' + b.dataset.rm).delete().catch(e => say('Could not remove: ' + e.message));
     else { b.dataset.sure = 1; b.textContent = 'Sure?'; b.className = 'red'; }
   });
 }
 
+
 /* ================ TEACHER: SETTINGS ================ */
 function renderSettings(){
   if (view() !== 'settings') return;
-  if ($('#setf') && document.activeElement && $('#setf').contains(document.activeElement)) return;
+  const act = document.activeElement;
+  if (act && act.closest && act.closest('#setf, #grps') && /INPUT|TEXTAREA|SELECT/.test(act.tagName)) return;
   const s = site;
   const link = location.origin + location.pathname;
   root.innerHTML = `<main><h1 style="font-size:clamp(26px,3.5vw,38px);margin-bottom:18px">Settings</h1>
-  <div class="ed" style="margin-top:0">
-    <h2 style="font-size:22px">Class code</h2>
-    <div class="codebox">${esc(klass.code || '…')}</div>
-    <p class="hint" style="margin:0">Students go to <b>${esc(link)}</b>, press <b>Join class</b> and type this code. Or send them this link: <b>${esc(link)}?code=${esc(klass.code||'')}#join</b></p>
-    <div class="bar"><button class="ghost" id="copyL">Copy join link</button><button class="ghost" id="newC">Make a new code</button><span class="hint">A new code signs everyone out — use it for a new group.</span></div>
+  <div class="ed" style="margin-top:0" id="grps">
+    <h2 style="font-size:22px">Groups and class codes</h2>
+    <p class="hint" style="margin:0">Make one group for each level or class. Each group has its own code, so a task you send only reaches that group. Students go to <b>${esc(link)}</b>, press <b>Join class</b> and type their group's code.</p>
+    ${groupList().map(([id, g]) => `<div class="grow-row qe" data-g="${esc(id)}">
+      <div class="meta"><div><label>Group name</label><input class="gN" maxlength="40" value="${esc(g.name)}"></div><div><label>Level</label><input class="gL" maxlength="12" value="${esc(g.level)}" placeholder="A1"></div></div>
+      <div class="bar"><span class="codebox" style="font-size:34px">${esc(g.code)}</span><span class="grow"></span>
+        <button class="ghost gSave">Save</button><button class="ghost gCopy">Copy join link</button><button class="ghost gNew">New code</button><button class="ghost gDel">Delete</button></div>
+      <p class="hint" style="margin:0">Join link: ${esc(link)}?code=${esc(g.code)}#join</p>
+    </div>`).join('')}
+    <form class="bar" id="gAdd"><div class="grow"><label for="nN">New group name</label><input id="nN" maxlength="40" placeholder="e.g. Teens A2"></div><div style="width:110px"><label for="nL">Level</label><input id="nL" maxlength="12" placeholder="A2"></div><button class="pri" type="submit" style="align-self:end">Add group</button></form>
   </div>
   <form class="ed set" id="setf">
     <h2 style="font-size:22px">Your home page</h2>
@@ -471,14 +508,34 @@ function renderSettings(){
     <div><label for="sC">Contact (email, phone or Telegram — shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
     <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
   </form></main>`;
-  $('#copyL').onclick = async () => { try { await navigator.clipboard.writeText(`${link}?code=${klass.code}#join`); say('Join link copied.', 2500); } catch(e){ say('Copy did not work — select the link above instead.', 3000); } };
-  $('#newC').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { write('settings/class', {code: newCode()}); delete b.dataset.sure; b.textContent = 'Make a new code'; } else { b.dataset.sure = 1; b.textContent = 'Sure? Everyone must rejoin'; } };
+  root.querySelectorAll('[data-g]').forEach(row => {
+    const id = row.dataset.g, g = () => groups.get(id) || {};
+    row.querySelector('.gSave').onclick = () => { write('groups/' + id, {...g(), name: row.querySelector('.gN').value.trim() || 'Group', level: row.querySelector('.gL').value.trim()}); say('Group saved.', 2000); };
+    row.querySelector('.gCopy').onclick = async () => { try { await navigator.clipboard.writeText(`${link}?code=${g().code}#join`); say('Join link copied.', 2500); } catch(e){ say('Copy did not work — select the link instead.', 3000); } };
+    row.querySelector('.gNew').onclick = async e => { const b = e.currentTarget;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Group must rejoin'; return; }
+      const old = g().code, code = newCode();
+      try { await db.doc('codes/' + code).set({group: id}); await db.doc('groups/' + id).set({...g(), code}); if (old) await db.doc('codes/' + old).delete(); } catch(err){ say('Could not change code: ' + err.message); } };
+    row.querySelector('.gDel').onclick = async e => { const b = e.currentTarget;
+      if (groups.size < 2) { say('Keep at least one group.', 3000); return; }
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete group'; b.className = 'red gDel'; return; }
+      try { if (g().code) await db.doc('codes/' + g().code).delete(); await db.doc('groups/' + id).delete(); await db.doc('live/' + id).delete(); } catch(err){ say('Could not delete: ' + err.message); } };
+  });
+  $('#gAdd').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#nN').value.trim(), level = $('#nL').value.trim();
+    if (!name) { $('#nN').focus(); return; }
+    const gid = uid(), code = newCode();
+    try { await db.doc('codes/' + code).set({group: gid}); await db.doc('groups/' + gid).set({name, level, code}); if (!curGroup) setGroup(gid); }
+    catch(err){ say('Could not add group: ' + err.message); }
+  };
   $('#setf').onsubmit = e => {
     e.preventDefault();
     const d = {name: $('#sN').value.trim(), headline: $('#sH').value.trim(), tagline: $('#sT').value.trim(), aboutTitle: $('#sAT').value.trim(), about: $('#sA').value.trim(), contact: $('#sC').value.trim()};
     site = d; write('settings/site', d); $('#sMsg').textContent = 'Saved ✓'; drawNav('settings');
   };
 }
+
 
 /* ================ TEACHER: PREVIEW ================ */
 function renderPreview(){
@@ -589,13 +646,47 @@ function commonSubs(){
   subs.push(db.collection('tasks').onSnapshot(s => {
     tasks = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; }));
     refresh('tasks');
+    if (teacher) importLibrary();
   }, onErr));
-  subs.push(db.doc('live/current').onSnapshot(s => {
-    const prev = JSON.stringify(live);
-    live = s.exists ? (s.data() || {}) : {};
-    if (prev !== JSON.stringify(live)) refresh('live');
-  }, onErr));
+  if (teacher) {
+    subs.push(db.collection('live').onSnapshot(s => {
+      const prev = JSON.stringify(live);
+      lives = new Map(s.docs.map(d => [d.id, d.data() || {}]));
+      pickLive();
+      if (prev !== JSON.stringify(live)) refresh('live');
+    }, onErr));
+  } else {
+    subs.push(db.doc(liveDoc()).onSnapshot(s => {
+      const prev = JSON.stringify(live);
+      live = s.exists ? (s.data() || {}) : {};
+      if (prev !== JSON.stringify(live)) refresh('live');
+    }, onErr));
+  }
 }
+/* Tasks Claude makes with your lessons live in library.json on the website.
+   New ones are copied into your task list automatically (once each). */
+let libImported = null;
+async function importLibrary(){
+  if (libDone || !teacher) return;
+  libDone = true;
+  try {
+    const r = await fetch('library.json?v=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return;
+    library = (await r.json()).tasks || [];
+    const st = await db.doc('settings/library').get();
+    libImported = new Set(st.exists ? (st.data().imported || []) : []);
+    const fresh = library.filter(t => t && t.id && !libImported.has(t.id));
+    if (!fresh.length) return;
+    for (const t of fresh) {
+      const d = {id: t.id, title: String(t.title || 'Task'), ins: String(t.ins || ''), level: String(t.level || ''), lesson: t.lesson ?? null, qs: (t.qs || []).map(q => ({t: q.t, p: String(q.p || ''), ...(q.o ? {o: q.o.map(String)} : {}), ...(q.k !== undefined ? {k: q.k} : {}), pts: Number(q.pts) || 1})), src: 'lesson', created: Date.now(), updated: Date.now()};
+      if (!tasks.has(t.id)) await db.doc('tasks/' + t.id).set(d);
+      libImported.add(t.id);
+    }
+    await db.doc('settings/library').set({imported: [...libImported]});
+    say(`${fresh.length} new task${fresh.length>1?'s':''} from your lessons added to Tasks.`, 6000);
+  } catch(e){ console.warn('library', e); }
+}
+
 function onErr(e){
   if (e && e.code === 'permission-denied' && !teacher && myStudent) {
     stopSubs(); myStudent = null;
@@ -610,19 +701,34 @@ function refresh(what){
     else if (v === 'tasks' && !editing && what !== 'answers') renderTasks();
     else if (v === 'students' && what !== 'answers') renderStudents();
     else if (v === 'preview' && (what === 'tasks' || what === 'live')) renderPreview();
-    else if (v === 'settings' && what === 'class') renderSettings();
+    else if (v === 'settings' && what === 'groups') renderSettings();
+    if (what === 'groups' && v !== 'settings') route();
   } else if (v === 'class' && (what === 'tasks' || what === 'live')) renderStudent();
 }
 function becomeTeacher(){
   teacher = true; stopSubs(); commonSubs();
-  subs.push(db.doc('settings/class').onSnapshot(s => { klass = s.exists ? s.data() : {}; refresh('class'); }, onErr));
+  let migrated = false;
+  subs.push(db.collection('groups').onSnapshot(async s => {
+    groups = new Map(s.docs.map(d => [d.id, d.data() || {}]));
+    if (!groups.size && !migrated) {
+      migrated = true;
+      try { const k = await db.doc('settings/class').get(); const code = k.exists ? k.data().code : newCode();
+        await db.doc('codes/' + code).set({group: 'main'}); await db.doc('groups/main').set({name: 'My class', level: '', code}); } catch(e){ say('Could not set up groups: ' + e.message); }
+      return;
+    }
+    if (!groups.has(curGroup)) { curGroup = groupList()[0]?.[0] || null; try { localStorage.setItem('group', curGroup); } catch(e){} }
+    pickLive();
+    refresh('groups');
+  }, onErr));
   subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); refresh('students'); }, onErr));
   subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); refresh('answers'); }, onErr));
   subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
   try { const d = sessionStorage.getItem('draft'); if (d) editing = JSON.parse(d); } catch(e){}
 }
 function startStudent(){
-  stopSubs(); commonSubs();
+  stopSubs();
+  if (!myStudent?.group) { myStudent = null; say('Please join your class again with your class code.'); location.hash = 'join'; return; }
+  commonSubs();
   subs.push(db.doc('answers/' + me).onSnapshot(s => {
     if (s.metadata && s.metadata.fromCache && !myAnsLoaded) return;
     if (!myAnsLoaded) {
