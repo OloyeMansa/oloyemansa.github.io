@@ -142,11 +142,14 @@ function renderHome(){
     <div><div class="n">2</div><h3>Answer live</h3><p>Exercises appear on your screen the moment your teacher sends them. Your answers save as you type.</p></div>
     <div><div class="n">3</div><h3>Get your mark</h3><p>Your teacher marks your work during the lesson and you see the result and comments right away.</p></div>
   </section>
-  <section class="about" id="about"><div class="in">
+  <section class="about" id="about"><div class="in ab">
+    <img class="me" src="teacher.jpg" width="600" height="600" alt="${esc(s.name || 'Your teacher')}">
+    <div>
     <h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
     <p>${esc(s.about || 'Your teacher can write a few words here about themselves and their classes from the Settings page.')}</p>
-    ${s.contact ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
+    ${s.contact && !(tg && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tg) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
     ${tg ? `<p>${tgBtn('')}</p><p class="hint">Telegram: @${esc(tg)}</p>` : ''}
+    </div>
   </div></section>
   <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(s.name || 'English class')}</span><a href="#teacher">Teacher sign-in</a></div></footer>
   ${tgBtn('float')}`;
