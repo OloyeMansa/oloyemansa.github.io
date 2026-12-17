@@ -1,6 +1,6 @@
 # English with Teacher Akin — class website
 
-Live site: https://oloyemansa.github.io/English-Class/
+Live site: https://oloyemansa.github.io/
 
 - Students join with their group's class code; the teacher sends a task to a group and marks it live.
 - Data lives in Firebase Firestore (project `english-class-83b81`); access is controlled by `firestore.rules`
