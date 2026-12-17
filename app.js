@@ -128,7 +128,7 @@ function renderHome(){
   const tgBtn = cls => tg ? `<a class="tg ${cls}" href="https://t.me/${tg}" target="_blank" rel="noopener" aria-label="Message me on Telegram">${PLANE}<span>Message me on Telegram</span></a>` : '';
   root.innerHTML = `
   <section class="hero"><div class="in">
-    <div><h1>${esc(s.headline || 'Learn English with me — live, together.')}</h1>
+    <div><div class="eyebrow">Learn English with me</div><h1>${esc(s.headline || 'Learn English with me — live, together.')}</h1>
       <p class="tag">${esc(s.tagline || 'Join the class, answer the exercises on your phone or laptop, and get your marks straight away.')}</p>
       <div class="cta"><a class="y" href="#join">Join class</a>${tgBtn('')}${s.about ? `<a class="o" href="#home" id="toAbout">About me</a>` : ''}</div></div>
     <div class="note" aria-hidden="true">

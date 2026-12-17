@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0e1120);--ink:light-dark(#141a33,#eef0fb);--mute:light-dark(#5b6380,#a3a9c6);
---blue:light-dark(#1d3fb8,#2a4ad0);--blue-ink:#fff;--soft:light-dark(#eef1fc,#171c33);--line:light-dark(#d9ddf0,#2a3150);
---red:light-dark(#d8231a,#ff5a4f);--hi:#ffd84a;--ok:light-dark(#137a3a,#4fd585);--card:light-dark(#fff,#141830)}
+--blue:light-dark(#141938,#2c3570);--blue-ink:#fff;--soft:light-dark(#f1f2f7,#171c33);--line:light-dark(#d9ddf0,#2a3150);
+--red:light-dark(#d8231a,#ff5a4f);--hi:#d2ae62;--gold:#d2ae62;--gold-ink:light-dark(#8a6a2a,#e2c58a);--paper:light-dark(#fbf9f4,#10132b);--ok:light-dark(#137a3a,#4fd585);--card:light-dark(#fff,#141830)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
@@ -156,3 +156,36 @@ a.tg.float{position:fixed;right:18px;bottom:18px;z-index:20;border-radius:999px;
 .about .in.ab{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start;max-width:1000px}
 .about img.me{width:240px;height:240px;border-radius:50%;object-fit:cover;border:6px solid #fff;box-shadow:0 14px 34px rgba(20,26,51,.22)}
 @media(max-width:700px){.about .in.ab{grid-template-columns:minmax(0,1fr);gap:20px;justify-items:center}.about .in.ab>div{justify-self:stretch}.about img.me{width:180px;height:180px}}
+/* ===== Elegant navy & gold theme (Dec 2026) ===== */
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;letter-spacing:.005em}
+.hdr{padding:10px clamp(16px,3vw,32px)}
+.brand{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:22px;letter-spacing:.02em;gap:12px}
+.brand img{height:40px;width:auto;display:block}
+nav a{font-weight:600;color:#e9e3d3}
+nav a:hover{color:#fff}
+nav a[aria-current]{background:var(--gold);color:#141938}
+.banner{background:var(--gold);color:#141938}
+.pill.w{background:var(--gold);color:#141938}
+/* home */
+.hero{background:var(--paper);color:var(--ink);padding:clamp(44px,7vw,96px) clamp(16px,3vw,32px) clamp(44px,7vw,90px);border-bottom:1px solid light-dark(#ece6d8,#232a4a)}
+.hero .eyebrow{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--gold-ink);letter-spacing:.32em;font-size:15px;text-transform:uppercase;display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.hero .eyebrow::after{content:"";height:1px;width:60px;background:var(--gold)}
+.hero h1{font-size:clamp(46px,6.4vw,78px);line-height:1;color:var(--blue)}
+:root[data-theme=dark] .hero h1{color:#f1ead9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero h1{color:#f1ead9}}
+.hero p.tag{color:var(--mute);opacity:1;font-size:clamp(18px,2vw,21px)}
+.hero .cta .y{background:var(--blue);color:#fff}
+.hero .cta .y:hover{background:#232a55}
+.hero .cta .o{border:1.5px solid var(--gold);color:var(--gold-ink)}
+.note{box-shadow:0 24px 50px rgba(20,25,56,.16);border-top:6px solid var(--gold);transform:rotate(-1.5deg)}
+.feat{padding:64px clamp(16px,3vw,32px)}
+.feat h3{font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;font-weight:600}
+.about{background:var(--soft)}
+.about h2{font-size:clamp(32px,4.2vw,46px)}
+.about img.me{border:4px solid var(--gold)}
+footer{background:var(--blue)}
+footer a{color:var(--gold)}
+.board h2{font-size:clamp(32px,4.4vw,50px)}
+.sth h2{font-size:clamp(30px,5.5vw,46px)}
+@media(min-width:701px){a.tg.float{display:none}}
+.brand img{height:44px}
