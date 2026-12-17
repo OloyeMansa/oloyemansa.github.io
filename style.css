@@ -146,3 +146,9 @@ table.gb td.s{font-family:Caveat;font-size:24px;color:var(--red)}
 .gsel{display:flex;gap:8px;align-items:center;font-weight:700;margin:0;font-size:15px}
 .gsel select{width:auto;min-height:40px;padding:6px 10px}
 .chips button{min-height:38px;padding:0 14px}
+/* Telegram button */
+a.tg{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border-radius:12px;background:#229ED9;color:#fff;font-weight:700;text-decoration:none;font-size:18px}
+a.tg:hover{background:#1b8cc2}
+.about a.tg{margin-top:6px}
+a.tg.float{position:fixed;right:18px;bottom:18px;z-index:20;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.25);font-size:16px;min-height:52px}
+@media(max-width:600px){a.tg.float span{display:none}a.tg.float{width:58px;height:58px;padding:0;justify-content:center}a.tg.float svg{width:28px;height:28px}}

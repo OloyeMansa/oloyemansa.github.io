@@ -120,13 +120,17 @@ function drawNav(v){
 }
 
 /* ================ HOME ================ */
+const PLANE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M21.5 3.6 2.9 10.8c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.8.8.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.3-1.5ZM9 13.4l9.3-5.9c.4-.3.8-.1.5.2l-7.7 7-.3 3.3L9 13.4Z"/></svg>';
+const tgUser = () => { const s = site; const raw = (s.telegram || (String(s.contact || '').match(/@([A-Za-z0-9_]{5,32})/) || [])[1] || '').replace(/^@/, '').trim(); return /^[A-Za-z0-9_]{5,32}$/.test(raw) ? raw : ''; };
 function renderHome(){
   const s = site;
+  const tg = tgUser();
+  const tgBtn = cls => tg ? `<a class="tg ${cls}" href="https://t.me/${tg}" target="_blank" rel="noopener" aria-label="Message me on Telegram">${PLANE}<span>Message me on Telegram</span></a>` : '';
   root.innerHTML = `
   <section class="hero"><div class="in">
     <div><h1>${esc(s.headline || 'Learn English with me — live, together.')}</h1>
       <p class="tag">${esc(s.tagline || 'Join the class, answer the exercises on your phone or laptop, and get your marks straight away.')}</p>
-      <div class="cta"><a class="y" href="#join">Join class</a>${s.contact ? `<a class="o" href="#about">About me</a>` : ''}</div></div>
+      <div class="cta"><a class="y" href="#join">Join class</a>${tgBtn('')}${s.about ? `<a class="o" href="#home" id="toAbout">About me</a>` : ''}</div></div>
     <div class="note" aria-hidden="true">
       <div class="q">1. Yesterday I <span class="gapw">went</span> to school.<span class="m">✓</span></div><hr>
       <div class="q">2. She <span class="gapw">eated</span> pizza.<span class="m">✗ ate</span></div><hr>
@@ -142,8 +146,11 @@ function renderHome(){
     <h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
     <p>${esc(s.about || 'Your teacher can write a few words here about themselves and their classes from the Settings page.')}</p>
     ${s.contact ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
+    ${tg ? `<p>${tgBtn('')}</p><p class="hint">Telegram: @${esc(tg)}</p>` : ''}
   </div></section>
-  <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(s.name || 'English class')}</span><a href="#teacher">Teacher sign-in</a></div></footer>`;
+  <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(s.name || 'English class')}</span><a href="#teacher">Teacher sign-in</a></div></footer>
+  ${tgBtn('float')}`;
+  const ab = $('#toAbout'); if (ab) ab.onclick = e => { e.preventDefault(); $('#about').scrollIntoView({behavior: 'smooth'}); };
 }
 
 /* ================ JOIN (students) ================ */
@@ -505,7 +512,8 @@ function renderSettings(){
     <div><label for="sT">Short line under the headline</label><textarea id="sT" rows="2" maxlength="240">${esc(s.tagline)}</textarea></div>
     <div><label for="sAT">About section title</label><input id="sAT" maxlength="80" value="${esc(s.aboutTitle)}" placeholder="About your teacher"></div>
     <div><label for="sA">About you and your classes</label><textarea id="sA" rows="6" maxlength="2000">${esc(s.about)}</textarea></div>
-    <div><label for="sC">Contact (email, phone or Telegram — shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
+    <div><label for="sTg">Telegram username (adds a "Message me on Telegram" button)</label><input id="sTg" maxlength="33" value="${esc(s.telegram || tgUser())}" placeholder="@yourname" autocapitalize="off" spellcheck="false"></div>
+    <div><label for="sC">Other contact (optional, shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
     <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
   </form></main>`;
   root.querySelectorAll('[data-g]').forEach(row => {
@@ -531,7 +539,7 @@ function renderSettings(){
   };
   $('#setf').onsubmit = e => {
     e.preventDefault();
-    const d = {name: $('#sN').value.trim(), headline: $('#sH').value.trim(), tagline: $('#sT').value.trim(), aboutTitle: $('#sAT').value.trim(), about: $('#sA').value.trim(), contact: $('#sC').value.trim()};
+    const d = {name: $('#sN').value.trim(), headline: $('#sH').value.trim(), tagline: $('#sT').value.trim(), aboutTitle: $('#sAT').value.trim(), about: $('#sA').value.trim(), contact: $('#sC').value.trim(), telegram: $('#sTg').value.trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '')};
     site = d; write('settings/site', d); $('#sMsg').textContent = 'Saved ✓'; drawNav('settings');
   };
 }
