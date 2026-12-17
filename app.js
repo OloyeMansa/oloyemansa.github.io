@@ -1,0 +1,658 @@
+import { firebaseConfig } from './config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const $ = s => document.querySelector(s);
+const root = $('#app'), banner = $('#banner'), navEl = $('#nav');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const norm = s => String(s ?? '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();
+const TYPES = {mc:'Multiple choice', gap:'Gap fill / short answer', write:'Writing (you mark it)'};
+const GAP = /_{3,}/;
+const say = (m, ms) => { banner.textContent = m || ''; if (ms) setTimeout(() => { if (banner.textContent === m) banner.textContent = ''; }, ms); };
+const newCode = () => Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+
+if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
+  root.innerHTML = `<main><div class="empty"><h2>Almost there</h2><p>This website still needs its Firebase settings in <b>config.js</b>.</p></div></main>`;
+  throw new Error('config missing');
+}
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const fs = initializeFirestore(fb, { ignoreUndefinedProperties: true });
+
+/* --- tiny wrapper so the rest of the code stays simple --- */
+const wrapDoc = s => ({ exists: s.exists(), id: s.id, data: () => s.data(), metadata: s.metadata });
+const db = {
+  doc: p => ({
+    set: d => setDoc(doc(fs, p), d),
+    delete: () => deleteDoc(doc(fs, p)),
+    get: async () => wrapDoc(await getDoc(doc(fs, p))),
+    onSnapshot: (cb, err) => onSnapshot(doc(fs, p), s => cb(wrapDoc(s)), err)
+  }),
+  collection: p => ({ onSnapshot: (cb, err) => onSnapshot(collection(fs, p), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) })
+};
+const writers = {};
+function write(path, data){
+  const w = writers[path] ||= {busy:false, next:null};
+  w.next = data;
+  if (w.busy) return;
+  w.busy = true;
+  (async () => {
+    while (w.next){ const d = w.next; w.next = null;
+      try { await db.doc(path).set(d); }
+      catch(e){ say(e.code === 'permission-denied' ? (teacher ? 'Not allowed to save that.' : 'Your class code has changed — please join the class again.') : 'Could not save: ' + (e.message || e)); }
+    }
+    w.busy = false;
+    document.dispatchEvent(new CustomEvent('saved', {detail: path}));
+  })();
+}
+
+/* --- state --- */
+let me = null, teacher = false, teacherUid = undefined, myStudent = null;
+let site = {}, klass = {};
+let tasks = new Map(), live = {}, answers = new Map(), grades = new Map(), students = new Map();
+let myAns = {tasks:{}}, myAnsLoaded = false, myGrade = {tasks:{}};
+let editing = null, showKeyOn = false;
+let subs = [];
+const stopSubs = () => { subs.forEach(u => { try { u(); } catch(e){} }); subs = []; };
+const nameOf = id => (students.get(id)?.name) || 'Student';
+
+/* ================ marking helpers ================ */
+function autoMark(q, a){
+  if (q.t === 'mc') return a === undefined || a === null || a === '' ? false : Number(a) === Number(q.k);
+  if (q.t === 'gap') { if (!a) return false; return String(q.k||'').split('/').map(norm).filter(Boolean).includes(norm(a)); }
+  return null;
+}
+const pts = q => Number(q.pts) > 0 ? Number(q.pts) : 1;
+const maxOf = t => (t.qs||[]).reduce((s,q) => s + pts(q), 0);
+const ansText = (q, a) => (a === undefined || a === null || a === '') ? '' : q.t === 'mc' ? ((q.o||[])[a] ?? '') : String(a);
+const keyText = q => q.t === 'mc' ? ((q.o||[])[q.k] ?? '') : q.t === 'gap' ? String(q.k||'').split('/')[0].trim() : '';
+const curTask = () => live.taskId ? tasks.get(live.taskId) : null;
+
+/* ================ routing ================ */
+const TEACHER_VIEWS = ['live','tasks','students','settings','preview'];
+function route(){
+  const v = location.hash.slice(1) || 'home';
+  document.body.classList.remove('present');
+  drawNav(v);
+  if (v === 'join') return renderJoin();
+  if (v === 'teacher') return renderTeacherLogin();
+  if (v === 'class') return myStudent ? renderStudent(true) : (location.hash = 'join');
+  if (TEACHER_VIEWS.includes(v)) {
+    if (!teacher) return renderTeacherLogin();
+    if (v === 'tasks') return renderTasks();
+    if (v === 'students') return renderStudents();
+    if (v === 'settings') return renderSettings();
+    if (v === 'preview') return renderPreview();
+    return renderLive();
+  }
+  renderHome();
+}
+addEventListener('hashchange', route);
+const view = () => location.hash.slice(1) || 'home';
+function drawNav(v){
+  let items;
+  if (teacher) items = [['live','Live class'],['tasks','Tasks'],['students','Students & marks'],['settings','Settings'],['preview','Student view'],['out','Sign out']];
+  else if (myStudent) items = [['class','My class'],['leave','Leave']];
+  else items = [['home','Home'],['join','Join class']];
+  navEl.innerHTML = items.map(([h,l]) => `<a href="#${h}" data-v="${h}" ${h===v?'aria-current="page"':''}>${l}</a>`).join('');
+  const out = navEl.querySelector('[data-v=out]'), leave = navEl.querySelector('[data-v=leave]');
+  if (out) out.onclick = e => { e.preventDefault(); signOut(auth).then(() => { location.hash = 'home'; location.reload(); }); };
+  if (leave) leave.onclick = async e => { e.preventDefault();
+    if (leave.dataset.sure) { try { await db.doc('students/' + me).delete(); } catch(err){} await signOut(auth); location.hash = 'home'; location.reload(); }
+    else { leave.dataset.sure = 1; leave.textContent = 'Tap again to leave'; setTimeout(() => { if (leave.isConnected){ delete leave.dataset.sure; leave.textContent = 'Leave'; } }, 3500); } };
+  $('#brandName').textContent = site.name ? site.name : 'English class';
+  document.title = (site.name || 'English class');
+}
+
+/* ================ HOME ================ */
+function renderHome(){
+  const s = site;
+  root.innerHTML = `
+  <section class="hero"><div class="in">
+    <div><h1>${esc(s.headline || 'Learn English with me — live, together.')}</h1>
+      <p class="tag">${esc(s.tagline || 'Join the class, answer the exercises on your phone or laptop, and get your marks straight away.')}</p>
+      <div class="cta"><a class="y" href="#join">Join class</a>${s.contact ? `<a class="o" href="#about">About me</a>` : ''}</div></div>
+    <div class="note" aria-hidden="true">
+      <div class="q">1. Yesterday I <span class="gapw">went</span> to school.<span class="m">✓</span></div><hr>
+      <div class="q">2. She <span class="gapw">eated</span> pizza.<span class="m">✗ ate</span></div><hr>
+      <div style="font-family:Caveat;font-size:34px;color:#d8231a">Good work! 1/2</div>
+    </div>
+  </div></section>
+  <section class="feat">
+    <div><div class="n">1</div><h3>Join with a code</h3><p>Your teacher gives you a short class code. Type your name and the code — no account needed.</p></div>
+    <div><div class="n">2</div><h3>Answer live</h3><p>Exercises appear on your screen the moment your teacher sends them. Your answers save as you type.</p></div>
+    <div><div class="n">3</div><h3>Get your mark</h3><p>Your teacher marks your work during the lesson and you see the result and comments right away.</p></div>
+  </section>
+  <section class="about" id="about"><div class="in">
+    <h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
+    <p>${esc(s.about || 'Your teacher can write a few words here about themselves and their classes from the Settings page.')}</p>
+    ${s.contact ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
+  </div></section>
+  <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(s.name || 'English class')}</span><a href="#teacher">Teacher sign-in</a></div></footer>`;
+}
+
+/* ================ JOIN (students) ================ */
+function renderJoin(){
+  if (myStudent) { location.hash = 'class'; return; }
+  root.innerHTML = `<main><form class="panel" id="jf">
+    <h1>Join your class</h1>
+    <p class="hint" style="margin:0">Ask your teacher for the class code.</p>
+    <div><label for="jn">Your name</label><input id="jn" maxlength="40" autocomplete="name" required placeholder="e.g. Anna K."></div>
+    <div><label for="jc">Class code</label><input id="jc" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
+    <p class="err" id="je" role="alert"></p>
+    <button class="pri" type="submit" id="jb">Join</button>
+  </form></main>`;
+  const params = new URLSearchParams(location.search); if (params.get('code')) $('#jc').value = params.get('code');
+  $('#jf').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#jn').value.trim().replace(/\s+/g,' ').slice(0,40), code = $('#jc').value.trim().toUpperCase();
+    if (!name || !code) return;
+    $('#jb').disabled = true; $('#je').textContent = '';
+    try {
+      if (!auth.currentUser) await signInAnonymously(auth);
+      me = auth.currentUser.uid;
+      await db.doc('students/' + me).set({ name, code, joined: Date.now() });
+      myStudent = { name, code };
+      startStudent();
+      location.hash = 'class';
+    } catch(err) {
+      $('#jb').disabled = false;
+      $('#je').textContent = err.code === 'permission-denied' ? 'That class code is not right. Check it with your teacher.' : 'Could not join: ' + (err.message || err);
+    }
+  };
+}
+
+/* ================ TEACHER LOGIN / CLAIM ================ */
+async function renderTeacherLogin(){
+  if (teacher) { location.hash = 'live'; return; }
+  const u = auth.currentUser;
+  const signedGoogle = u && !u.isAnonymous;
+  let claimed = teacherUid;
+  if (signedGoogle && claimed === undefined) {
+    try { const s = await db.doc('settings/teacher').get(); claimed = teacherUid = s.exists ? s.data().uid : null; } catch(e){ claimed = null; }
+  }
+  root.innerHTML = `<main><div class="panel">
+    <h1>Teacher sign-in</h1>
+    ${!signedGoogle ? `<p class="hint" style="margin:0">Sign in with the Google account you use for this website.</p><button class="pri" id="gs">Sign in with Google</button>`
+      : claimed === null ? `<p>Signed in as <b>${esc(u.email)}</b>. This website has no teacher yet.</p><button class="red" id="claim">Make me the teacher of this website</button>`
+      : `<p>Signed in as <b>${esc(u.email)}</b>, but this website belongs to a different teacher account.</p><button class="ghost" id="so">Sign out</button>`}
+    <p class="err" id="te" role="alert"></p></div></main>`;
+  $('#gs')?.addEventListener('click', async () => {
+    try { if (u && u.isAnonymous) { await signOut(auth); } await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch(e){ $('#te').textContent = e.code === 'auth/unauthorized-domain' ? 'This web address is not yet allowed in Firebase (Authentication → Settings → Authorized domains).' : 'Sign-in did not finish: ' + (e.message || e); }
+  });
+  $('#so')?.addEventListener('click', () => signOut(auth).then(() => location.reload()));
+  $('#claim')?.addEventListener('click', async () => {
+    try {
+      await db.doc('settings/teacher').set({ uid: u.uid, email: u.email || '' });
+      await db.doc('settings/class').set({ code: newCode() });
+      teacherUid = u.uid; becomeTeacher(); location.hash = 'settings';
+    } catch(e){ $('#te').textContent = 'Could not claim: ' + (e.message || e); }
+  });
+}
+
+/* ================ TEACHER: LIVE ================ */
+function boardHTML(t, showKey){
+  if (!t) return `<div class="board"><h2>No task on the board</h2><p class="ins">Open <b>Tasks</b> and press “Send to class” on an exercise. It appears here and on every student's screen at once.</p></div>`;
+  return `<div class="board"><h2>${esc(t.title)}</h2>${t.ins?`<p class="ins">${esc(t.ins)}</p>`:''}<ol>${(t.qs||[]).map(q => {
+    let p = esc(q.p);
+    if (q.t==='gap' && GAP.test(q.p)) p = esc(q.p).replace(GAP, '<span class="gap"></span>');
+    let extra = '';
+    if (q.t==='mc') extra = `<div class="opts">${(q.o||[]).map((o,i) => `<span class="${showKey && i===Number(q.k)?'k':''}">${esc(o)}</span>`).join('')}</div>`;
+    if (q.t==='gap' && showKey) extra = `<span class="key">${esc(keyText(q))}</span>`;
+    return `<li>${p}${extra}</li>`;
+  }).join('')}</ol></div>`;
+}
+function renderLive(){
+  if (view() !== 'live') return;
+  const t = curTask();
+  const list = studentsFor(t);
+  const done = list.filter(s => s.st === 'submitted').length;
+  root.innerHTML = `<main>
+  <div class="bar t"><div class="grow"><h1 style="font-size:clamp(26px,3.5vw,38px)">${t ? esc(t.title) : 'Live class'}</h1>
+    <div class="hint">Class code: <b>${esc(klass.code || '…')}</b></div></div>
+    ${t ? `<button id="bKey" class="ghost">${showKeyOn?'Hide answers':'Show answers'}</button>
+    <button id="bLock" class="ghost">${live.locked?'Unlock answers':'Lock answers'}</button>
+    <button id="bPres" class="pri">Present</button>
+    <button id="bClose" class="ghost">End task</button>` : ''}
+  </div>
+  <div class="live">
+    <section>${boardHTML(t, showKeyOn)}</section>
+    <aside class="side">
+      ${t ? `<div class="bar"><div class="grow"><div class="stat" id="cnt">${done} / ${list.length}</div><div class="hint">handed in${live.locked?' · answers locked':''}</div>
+      <div class="prog"><b id="pb" style="width:${list.length?done/list.length*100:0}%"></b></div></div>
+      ${t.qs && !t.qs.some(q => q.t==='write') ? `<button id="bAuto" class="red">Return auto-marks</button>` : ''}</div>
+      <div class="cards" id="cards"></div>` : `<div class="empty">Students who join with code <b>${esc(klass.code||'')}</b> will appear here when you send a task.</div>`}
+    </aside>
+  </div></main>`;
+  if (!t) return;
+  $('#bKey').onclick = () => { showKeyOn = !showKeyOn; renderLive(); };
+  $('#bLock').onclick = () => write('live/current', {...live, locked: !live.locked});
+  $('#bClose').onclick = () => write('live/current', {taskId: null, at: Date.now()});
+  $('#bPres').onclick = togglePresent;
+  const ba = $('#bAuto'); if (ba) ba.onclick = returnAll;
+  cardEls = new Map(); cardTask = t.id;
+  updateCards();
+}
+function togglePresent(){
+  const on = !document.body.classList.contains('present');
+  document.body.classList.toggle('present', on);
+  try { if (on) document.documentElement.requestFullscreen?.().catch(()=>{}); else if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{}); } catch(e){}
+  const b = $('#bPres'); if (b) b.textContent = on ? 'Stop presenting' : 'Present';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('present')) togglePresent(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('present')) { document.body.classList.remove('present'); const b = $('#bPres'); if (b) b.textContent = 'Present'; } });
+
+function studentsFor(t){
+  if (!t) return [];
+  const out = [], seenIds = new Set();
+  const since = (live.at || 0) - 3*3600e3;
+  for (const [id, d] of answers){
+    if (!students.has(id)) continue;
+    const e = d.tasks && d.tasks[t.id];
+    if (e) { out.push({id, st: e.status || 'working', a: e.a || [], updated: e.updated || 0}); seenIds.add(id); }
+    else if ((d.seen || 0) > since) { out.push({id, st: 'joined', a: [], updated: d.seen}); seenIds.add(id); }
+  }
+  for (const [id, s] of students) if (!seenIds.has(id) && (s.joined || 0) > since) out.push({id, st: 'joined', a: []});
+  out.sort((x,y) => nameOf(x.id).localeCompare(nameOf(y.id)));
+  return out;
+}
+let cardEls = new Map(), cardTask = null;
+function updateCards(){
+  const t = curTask(), box = $('#cards');
+  if (!t || !box || cardTask !== t.id) return;
+  const list = studentsFor(t);
+  const done = list.filter(s => s.st === 'submitted').length;
+  const c = $('#cnt'); if (c) c.textContent = `${done} / ${list.length}`;
+  const pb = $('#pb'); if (pb) pb.style.width = (list.length ? done/list.length*100 : 0) + '%';
+  if (!list.length && !box.children.length) box.innerHTML = `<div class="empty" id="noone">Waiting for students… They go to this website, press <b>Join class</b> and type code <b>${esc(klass.code||'')}</b>.</div>`;
+  if (list.length) $('#noone')?.remove();
+  list.forEach((s, idx) => {
+    let el = cardEls.get(s.id);
+    if (!el) { el = makeCard(t, s.id); cardEls.set(s.id, el); }
+    if (box.children[idx] !== el) box.insertBefore(el, box.children[idx] || null);
+    fillCard(el, t, s);
+  });
+  for (const [id, el] of cardEls) if (!list.some(s => s.id === id)) { el.remove(); cardEls.delete(id); }
+}
+function makeCard(t, sid){
+  const el = document.createElement('div');
+  el.className = 'sc';
+  el.innerHTML = `<header><b class="nm"></b><span class="pill st"></span></header>
+  <div class="rows">${(t.qs||[]).map((q,i) => `<div class="qa"><span class="hint">${i+1}.</span><span class="ans"></span>
+    <input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})"></div>`).join('')}</div>
+  <div class="tot"><span class="stamp"></span><span class="hint sum"></span></div>
+  <div class="tot"><input class="cm" placeholder="Comment for the student (optional)" aria-label="Comment"><button class="red ret">Return mark</button></div>`;
+  for (const inp of el.querySelectorAll('input')) inp.addEventListener('input', () => { inp.dataset.dirty = '1'; sumCard(el, t); });
+  el.querySelector('.ret').onclick = () => returnMark(t, sid, el);
+  return el;
+}
+function fillCard(el, t, s){
+  el.querySelector('.nm').textContent = nameOf(s.id);
+  const g = (grades.get(s.id)?.tasks || {})[t.id];
+  const pill = el.querySelector('.st');
+  pill.textContent = g ? 'Marked' : s.st === 'submitted' ? 'Handed in' : s.st === 'joined' ? 'Not started' : 'Working…';
+  pill.className = 'pill st ' + (g ? 'g' : s.st === 'submitted' ? 's' : s.st === 'working' ? 'w' : '');
+  el.classList.toggle('sub', s.st === 'submitted' && !g); el.classList.toggle('done', !!g);
+  (t.qs||[]).forEach((q,i) => {
+    const row = el.querySelectorAll('.qa')[i]; if (!row) return;
+    const at = ansText(q, s.a[i]);
+    const span = row.querySelector('.ans');
+    const m = autoMark(q, s.a[i]);
+    span.textContent = at || '—'; span.classList.toggle('blank', !at);
+    if (m !== null && at) {
+      const k = document.createElement('span'); k.className = 'mk ' + (m ? 'y' : 'n'); k.textContent = m ? ' ✓' : ' ✗'; span.append(k);
+      if (!m && keyText(q)) { const kk = document.createElement('span'); kk.className = 'hint'; kk.textContent = ' (' + keyText(q) + ')'; span.append(kk); }
+    }
+    const inp = row.querySelector('input');
+    if (document.activeElement !== inp && !inp.dataset.dirty) inp.value = g && g.m ? (g.m[i] ?? '') : (m === null ? '' : (m ? pts(q) : 0));
+  });
+  const cm = el.querySelector('.cm');
+  if (document.activeElement !== cm && !cm.dataset.dirty) cm.value = g?.c || '';
+  el.querySelector('.stamp').textContent = g ? `${g.score}/${g.max}` : '';
+  el.querySelector('.ret').textContent = g ? 'Update mark' : 'Return mark';
+  sumCard(el, t);
+}
+function sumCard(el, t){
+  let s = 0, blank = 0;
+  el.querySelectorAll('.qa input').forEach(i => { if (i.value === '') blank++; else s += Number(i.value) || 0; });
+  el.querySelector('.sum').textContent = `Total ${s} / ${maxOf(t)}` + (blank ? ` · ${blank} to mark` : '');
+}
+function gradeDoc(sid, tid, g){
+  const cur = grades.get(sid) || {tasks:{}};
+  const next = {...cur, tasks: {...(cur.tasks || {}), [tid]: g}};
+  grades.set(sid, next);
+  write('grades/' + sid, next);
+}
+function returnMark(t, sid, el){
+  const m = [...el.querySelectorAll('.qa input')].map((i, ix) => Math.max(0, Math.min(pts(t.qs[ix]), Number(i.value) || 0)));
+  const score = m.reduce((a,b) => a + b, 0);
+  gradeDoc(sid, t.id, {m, score, max: maxOf(t), c: el.querySelector('.cm').value.trim(), at: Date.now()});
+  el.querySelectorAll('input').forEach(i => delete i.dataset.dirty);
+  const s = studentsFor(t).find(x => x.id === sid); if (s) fillCard(el, t, s);
+}
+function returnAll(){
+  const t = curTask(); if (!t) return;
+  let n = 0;
+  for (const s of studentsFor(t)) {
+    if (s.st !== 'submitted' || (grades.get(s.id)?.tasks || {})[t.id]) continue;
+    const m = t.qs.map((q,i) => autoMark(q, s.a[i]) ? pts(q) : 0);
+    gradeDoc(s.id, t.id, {m, score: m.reduce((a,b) => a + b, 0), max: maxOf(t), c: '', at: Date.now()}); n++;
+  }
+  say(n ? `Returned marks to ${n} student${n > 1 ? 's' : ''}.` : 'No new hand-ins to mark yet.', 4000);
+  updateCards();
+}
+
+/* ================ TEACHER: TASKS ================ */
+function renderTasks(){
+  if (view() !== 'tasks') return;
+  const list = [...tasks.values()].sort((a,b) => (b.created||0) - (a.created||0));
+  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Tasks</h1><button class="pri" id="bNew">New task</button></div>
+  ${list.length ? `<div class="tgrid">${list.map(t => `<div class="tc ${live.taskId===t.id?'on':''}">
+    <h3>${esc(t.title || 'Untitled')}</h3>
+    <div class="hint">${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.level?' · '+esc(t.level):''}</div>
+    ${live.taskId===t.id ? '<span class="pill g" style="align-self:start">On the board now</span>' : ''}
+    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':'Send to class'}</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
+  </div>`).join('')}</div>` : `<div class="empty">No tasks yet. Press <b>New task</b> to write your first exercise.</div>`}
+  <div id="edWrap"></div></main>`;
+  $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level:'', qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
+  root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => { write('live/current', {taskId: b.dataset.push, at: Date.now(), locked: false}); showKeyOn = false; location.hash = 'live'; });
+  root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(structuredClone(tasks.get(b.dataset.edit))));
+  root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); write('tasks/' + c.id, c); });
+  root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (b.dataset.sure) { db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); if (live.taskId === b.dataset.del) write('live/current', {taskId: null, at: Date.now()}); }
+    else { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; b.className = 'ghost'; } }, 3500); }
+  });
+  if (editing) drawEditor();
+}
+function openEditor(t){ editing = t; drawEditor(); $('#edWrap')?.scrollIntoView({behavior:'smooth', block:'start'}); }
+function snapshotEditor(){
+  const ed = $('#ed'); if (!ed || !editing) return;
+  editing.title = $('#eT').value; editing.ins = $('#eI').value; editing.level = $('#eL').value;
+  editing.qs = [...ed.querySelectorAll('.qe')].map(el => {
+    const t = el.querySelector('.qt').value, p = el.querySelector('.qp').value, pt = Number(el.querySelector('.qpts').value) || 1;
+    if (t === 'mc') {
+      const lines = el.querySelector('.qo').value.split('\n').map(s => s.trim()).filter(Boolean);
+      let k = lines.findIndex(l => l.startsWith('*')); if (k < 0) k = 0;
+      return {t, p, o: lines.map(l => l.replace(/^\*\s*/, '')), k, pts: pt};
+    }
+    if (t === 'gap') return {t, p, k: el.querySelector('.qk').value, pts: pt};
+    return {t, p, pts: pt};
+  });
+  try { sessionStorage.setItem('draft', JSON.stringify(editing)); } catch(e){}
+}
+function drawEditor(){
+  const w = $('#edWrap'); if (!w || !editing) return;
+  const t = editing;
+  w.innerHTML = `<form class="ed" id="ed">
+    <h2 style="font-size:26px">${tasks.has(t.id) ? 'Edit task' : 'New task'}</h2>
+    <div><label for="eT">Title</label><input id="eT" value="${esc(t.title)}" placeholder="e.g. Past simple — irregular verbs"></div>
+    <div class="meta"><div><label for="eI">Instructions for students</label><input id="eI" value="${esc(t.ins)}" placeholder="e.g. Choose the correct form."></div>
+    <div><label for="eL">Level (optional)</label><input id="eL" value="${esc(t.level)}" placeholder="A2"></div></div>
+    <div id="qs" style="display:grid;gap:12px">${(t.qs||[]).map((q,i) => qEditor(q,i)).join('')}</div>
+    <div class="bar"><button type="button" class="ghost" data-add="mc">+ Multiple choice</button><button type="button" class="ghost" data-add="gap">+ Gap fill</button><button type="button" class="ghost" data-add="write">+ Writing</button></div>
+    <div class="bar"><button class="pri" type="submit">Save task</button><button class="red" type="button" id="eSP">Save and send to class</button><button class="ghost" type="button" id="eX">Cancel</button><span class="hint" id="eMsg"></span></div>
+  </form>`;
+  const ed = $('#ed');
+  ed.addEventListener('input', snapshotEditor);
+  ed.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { snapshotEditor(); const ty = b.dataset.add; editing.qs.push(ty==='mc' ? {t:'mc',p:'',o:['','',''],k:0,pts:1} : ty==='gap' ? {t:'gap',p:'',k:'',pts:1} : {t:'write',p:'',pts:5}); drawEditor(); $('#qs').lastElementChild?.querySelector('.qp')?.focus(); });
+  ed.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { snapshotEditor(); editing.qs.splice(Number(b.dataset.rm), 1); drawEditor(); });
+  ed.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { snapshotEditor(); const i = Number(b.dataset.up); if (i > 0) { [editing.qs[i-1], editing.qs[i]] = [editing.qs[i], editing.qs[i-1]]; drawEditor(); } });
+  ed.querySelectorAll('.qt').forEach(s => s.onchange = () => { snapshotEditor(); const q = editing.qs[Number(s.dataset.i)]; if (q.t === 'mc' && !q.o) { q.o = ['','','']; q.k = 0; } drawEditor(); });
+  const save = push => {
+    snapshotEditor();
+    const t = editing;
+    if (!t.title.trim()) { $('#eMsg').textContent = 'Give the task a title.'; $('#eT').focus(); return; }
+    if (!t.qs.length) { $('#eMsg').textContent = 'Add at least one question.'; return; }
+    const bad = t.qs.findIndex(q => !q.p.trim() || (q.t === 'mc' && q.o.length < 2));
+    if (bad >= 0) { $('#eMsg').textContent = `Question ${bad+1} needs a prompt${t.qs[bad].t==='mc' ? ' and at least two options' : ''}.`; return; }
+    const d = {id: t.id, title: t.title.trim(), ins: t.ins.trim(), level: t.level.trim(), qs: t.qs, created: t.created || Date.now(), updated: Date.now()};
+    write('tasks/' + t.id, d); tasks.set(t.id, d);
+    if (push) { write('live/current', {taskId: t.id, at: Date.now(), locked: false}); showKeyOn = false; }
+    editing = null; try { sessionStorage.removeItem('draft'); } catch(e){}
+    if (push) location.hash = 'live'; else renderTasks();
+  };
+  ed.onsubmit = e => { e.preventDefault(); save(false); };
+  $('#eSP').onclick = () => save(true);
+  $('#eX').onclick = () => { editing = null; try { sessionStorage.removeItem('draft'); } catch(e){} w.innerHTML = ''; };
+}
+function qEditor(q, i){
+  const body = q.t === 'mc'
+    ? `<div><label for="o${i}">Options — one per line, put * before the correct one</label><textarea class="qo" id="o${i}" rows="4" placeholder="went&#10;*goed&#10;gone">${esc((q.o||[]).map((o,j) => (j===Number(q.k)?'*':'') + o).join('\n'))}</textarea></div>`
+    : q.t === 'gap'
+    ? `<div><label for="k${i}">Correct answer — separate accepted alternatives with /</label><input class="qk" id="k${i}" value="${esc(q.k)}" placeholder="went / had gone"></div>`
+    : `<p class="hint" style="margin:0">Students write freely; you give the points when marking.</p>`;
+  return `<div class="qe"><div class="top"><b>Q${i+1}</b><select class="qt" data-i="${i}" aria-label="Question type">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${q.t===k?'selected':''}>${v}</option>`).join('')}</select>
+    <span style="margin-left:auto"></span><button type="button" class="ghost" data-up="${i}" aria-label="Move question up" ${i?'':'disabled'}>↑</button><button type="button" class="ghost" data-rm="${i}">Remove</button></div>
+    <div class="two"><div><label for="p${i}">${q.t==='gap' ? 'Sentence — type ___ where the gap goes' : 'Question'}</label><textarea class="qp" id="p${i}" rows="2">${esc(q.p)}</textarea></div>
+    <div><label for="pt${i}">Points</label><input class="qpts" id="pt${i}" type="number" min="0.5" step="0.5" value="${esc(pts(q))}"></div></div>
+    ${body}</div>`;
+}
+
+/* ================ TEACHER: STUDENTS & MARKS ================ */
+function renderStudents(){
+  if (view() !== 'students') return;
+  const studs = [...students.entries()].sort((a,b) => (a[1].name||'').localeCompare(b[1].name||''));
+  const graded = [...tasks.values()].filter(t => studs.some(([id]) => (grades.get(id)?.tasks || {})[t.id])).sort((a,b) => (a.created||0) - (b.created||0));
+  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Students & marks</h1><span class="hint">${studs.length} student${studs.length===1?'':'s'} · code <b>${esc(klass.code||'')}</b></span></div>
+  ${studs.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th>${graded.map(t => `<th>${esc(t.title)}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${studs.map(([id, s]) => `<tr><td><b>${esc(s.name)}</b></td>${graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}
+    <td><button class="ghost" data-rm="${esc(id)}">Remove</button></td></tr>`).join('')}
+  </tbody></table></div><p class="hint">Removing a student signs them out of the class. They can join again with the class code.</p>`
+  : `<div class="empty">No students yet. Give them the web address and class code <b>${esc(klass.code||'')}</b>.</div>`}</main>`;
+  root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    if (b.dataset.sure) db.doc('students/' + b.dataset.rm).delete().catch(e => say('Could not remove: ' + e.message));
+    else { b.dataset.sure = 1; b.textContent = 'Sure?'; b.className = 'red'; }
+  });
+}
+
+/* ================ TEACHER: SETTINGS ================ */
+function renderSettings(){
+  if (view() !== 'settings') return;
+  if ($('#setf') && document.activeElement && $('#setf').contains(document.activeElement)) return;
+  const s = site;
+  const link = location.origin + location.pathname;
+  root.innerHTML = `<main><h1 style="font-size:clamp(26px,3.5vw,38px);margin-bottom:18px">Settings</h1>
+  <div class="ed" style="margin-top:0">
+    <h2 style="font-size:22px">Class code</h2>
+    <div class="codebox">${esc(klass.code || '…')}</div>
+    <p class="hint" style="margin:0">Students go to <b>${esc(link)}</b>, press <b>Join class</b> and type this code. Or send them this link: <b>${esc(link)}?code=${esc(klass.code||'')}#join</b></p>
+    <div class="bar"><button class="ghost" id="copyL">Copy join link</button><button class="ghost" id="newC">Make a new code</button><span class="hint">A new code signs everyone out — use it for a new group.</span></div>
+  </div>
+  <form class="ed set" id="setf">
+    <h2 style="font-size:22px">Your home page</h2>
+    <div><label for="sN">Site name (shown at the top)</label><input id="sN" maxlength="60" value="${esc(s.name)}" placeholder="e.g. English with Ms Lee"></div>
+    <div><label for="sH">Big headline</label><input id="sH" maxlength="100" value="${esc(s.headline)}" placeholder="Learn English with me — live, together."></div>
+    <div><label for="sT">Short line under the headline</label><textarea id="sT" rows="2" maxlength="240">${esc(s.tagline)}</textarea></div>
+    <div><label for="sAT">About section title</label><input id="sAT" maxlength="80" value="${esc(s.aboutTitle)}" placeholder="About your teacher"></div>
+    <div><label for="sA">About you and your classes</label><textarea id="sA" rows="6" maxlength="2000">${esc(s.about)}</textarea></div>
+    <div><label for="sC">Contact (email, phone or Telegram — shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
+    <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
+  </form></main>`;
+  $('#copyL').onclick = async () => { try { await navigator.clipboard.writeText(`${link}?code=${klass.code}#join`); say('Join link copied.', 2500); } catch(e){ say('Copy did not work — select the link above instead.', 3000); } };
+  $('#newC').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { write('settings/class', {code: newCode()}); delete b.dataset.sure; b.textContent = 'Make a new code'; } else { b.dataset.sure = 1; b.textContent = 'Sure? Everyone must rejoin'; } };
+  $('#setf').onsubmit = e => {
+    e.preventDefault();
+    const d = {name: $('#sN').value.trim(), headline: $('#sH').value.trim(), tagline: $('#sT').value.trim(), aboutTitle: $('#sAT').value.trim(), about: $('#sA').value.trim(), contact: $('#sC').value.trim()};
+    site = d; write('settings/site', d); $('#sMsg').textContent = 'Saved ✓'; drawNav('settings');
+  };
+}
+
+/* ================ TEACHER: PREVIEW ================ */
+function renderPreview(){
+  if (view() !== 'preview') return;
+  root.innerHTML = `<main><p class="hint" style="text-align:center">This is what students see right now. Nothing you type here is saved.</p><div id="stu"></div></main>`;
+  drawStudentTask($('#stu'), curTask(), {preview: true});
+}
+
+/* ================ STUDENT ================ */
+let stuDrawn = null, saveT = null;
+function renderStudent(force){
+  if (view() !== 'class') return;
+  const t = curTask();
+  const key = t ? t.id + ':' + (t.updated || 0) : 'none';
+  if (!force && stuDrawn === key && $('#stu')) { updateStudentStatus(); return; }
+  stuDrawn = key;
+  root.innerHTML = `<main><p class="hint" style="text-align:center;margin:0 0 12px">Hi, <b>${esc(myStudent?.name)}</b></p><div id="stu"></div></main>`;
+  drawStudentTask($('#stu'), t, {});
+}
+function drawStudentTask(box, t, {preview}){
+  if (!t) {
+    box.innerHTML = `<div class="st"><div class="wait"><div class="dot"></div><h2 style="font-size:32px">Waiting for your teacher</h2><p class="hint">Your next task will appear here by itself. Keep this page open.</p></div>${preview ? '' : marksHTML()}</div>`;
+    return;
+  }
+  const mine = preview ? {} : (myAns.tasks[t.id] || {});
+  const a = mine.a ? [...mine.a] : [];
+  box.innerHTML = `<div class="st">
+    <div class="sth"><h2>${esc(t.title)}</h2>${t.ins ? `<p style="font-size:18px;margin:10px 0 0">${esc(t.ins)}</p>` : ''}</div>
+    <div id="res"></div>
+    <form id="sf">${(t.qs||[]).map((q,i) => sqHTML(q, i, a[i])).join('')}
+    <div class="bar"><button class="pri" type="submit" id="sSub">Hand in</button><span class="save" id="sSave" role="status"></span></div></form>
+    ${preview ? '' : marksHTML()}</div>`;
+  const f = box.querySelector('#sf');
+  const collect = () => (t.qs||[]).map((q,i) => {
+    if (q.t === 'mc') { const c = f.querySelector(`input[name="q${i}"]:checked`); return c ? Number(c.value) : null; }
+    return f.querySelector(`#a${i}`)?.value ?? '';
+  });
+  f.addEventListener('input', () => {
+    if (preview) return;
+    $('#sSave').textContent = 'Saving…';
+    clearTimeout(saveT);
+    saveT = setTimeout(() => saveMine(t.id, {a: collect(), status: 'working', updated: Date.now()}), 700);
+  });
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (preview) { $('#sSave').textContent = 'Preview only — not handed in.'; return; }
+    clearTimeout(saveT);
+    const cur = myAns.tasks[t.id] || {};
+    if (cur.status === 'submitted') saveMine(t.id, {...cur, a: collect(), status: 'working', updated: Date.now()});
+    else saveMine(t.id, {a: collect(), status: 'submitted', updated: Date.now(), at: Date.now()});
+  };
+  if (!preview) updateStudentStatus();
+}
+function sqHTML(q, i, a){
+  let inner;
+  if (q.t === 'mc') {
+    inner = `<div class="p">${i+1}. ${esc(q.p)}</div><div class="ch" role="radiogroup">${(q.o||[]).map((o,j) => `<label><input type="radio" name="q${i}" value="${j}" ${a !== null && a !== undefined && a !== '' && Number(a) === j ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div>`;
+  } else if (q.t === 'gap') {
+    const field = `<input id="a${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a || '')}" aria-label="Answer for question ${i+1}">`;
+    inner = GAP.test(q.p) ? `<div class="p">${i+1}. ${esc(q.p).replace(GAP, field)}</div>` : `<div class="p">${i+1}. ${esc(q.p)}</div>${field}`;
+  } else {
+    inner = `<div class="p">${i+1}. ${esc(q.p)}</div><textarea id="a${i}" rows="6" aria-label="Your writing for question ${i+1}">${esc(a || '')}</textarea><div class="hint" id="wc${i}"></div>`;
+  }
+  return `<div class="sq" data-i="${i}">${inner}<div class="fbw"></div></div>`;
+}
+function saveMine(tid, entry){
+  myAns = {...myAns, tasks: {...myAns.tasks, [tid]: entry}};
+  updateStudentStatus();
+  whenLoaded(() => write('answers/' + me, myAns));
+}
+let loadedCbs = [];
+const whenLoaded = fn => myAnsLoaded ? fn() : loadedCbs.push(fn);
+function updateStudentStatus(){
+  const t = curTask(); if (!t || teacher) return;
+  const f = $('#sf'); if (!f) return;
+  const e = myAns.tasks[t.id] || {};
+  const g = (myGrade.tasks || {})[t.id];
+  const locked = !!live.locked || !!g || e.status === 'submitted';
+  f.querySelectorAll('input,textarea').forEach(x => x.disabled = locked);
+  const sub = $('#sSub'), sv = $('#sSave');
+  if (g) { sub.hidden = true; sv.textContent = ''; }
+  else if (e.status === 'submitted') { sub.hidden = false; sub.textContent = 'Change my answers'; sub.className = 'ghost'; sub.disabled = !!live.locked; sv.textContent = 'Handed in ✓ Your teacher can see your answers.'; }
+  else { sub.hidden = false; sub.textContent = 'Hand in'; sub.className = 'pri'; sub.disabled = !!live.locked; if (live.locked) sv.textContent = 'Your teacher has locked answers.'; else if (/Handed in|locked/.test(sv.textContent)) sv.textContent = ''; }
+  (t.qs||[]).forEach((q,i) => { if (q.t === 'write') { const ta = $('#a'+i), wc = $('#wc'+i); if (ta && wc) { const n = (ta.value.trim().match(/\S+/g) || []).length; wc.textContent = n + ' word' + (n === 1 ? '' : 's'); } } });
+  const res = $('#res');
+  if (g) {
+    res.innerHTML = `<div class="res"><div class="big">${esc(g.score)}/${esc(g.max)}</div><div class="cm"></div></div>`;
+    res.querySelector('.cm').textContent = g.c || (g.score === g.max ? 'Excellent — full marks!' : 'Marked. Check the corrections below.');
+    (t.qs||[]).forEach((q,i) => {
+      const w = f.querySelector(`.sq[data-i="${i}"] .fbw`); if (!w) return;
+      const got = g.m ? g.m[i] : 0, full = pts(q), ok = got >= full;
+      w.innerHTML = `<div class="fb ${ok ? 'y' : ''}"></div>`;
+      w.firstChild.textContent = (ok ? '✓ ' : '✗ ') + `${got ?? 0}/${full}` + (!ok && keyText(q) ? ` — answer: ${keyText(q)}` : '');
+    });
+  } else { res.innerHTML = ''; f.querySelectorAll('.fbw').forEach(w => w.innerHTML = ''); }
+  const mk = $('#marks'); if (mk) mk.outerHTML = marksHTML();
+}
+function marksHTML(){
+  const list = Object.entries(myGrade.tasks || {}).sort((a,b) => (b[1].at||0) - (a[1].at||0));
+  if (!list.length) return '<div id="marks"></div>';
+  return `<div class="marks" id="marks"><h3 style="font-size:20px">Your marks</h3><ul>${list.map(([tid,g]) => `<li><span>${esc(tasks.get(tid)?.title || 'Task')}</span><b class="mk n">${esc(g.score)}/${esc(g.max)}</b></li>`).join('')}</ul></div>`;
+}
+document.addEventListener('saved', e => { if (!teacher && e.detail === 'answers/' + me) { const sv = $('#sSave'); if (sv && sv.textContent === 'Saving…') sv.textContent = 'Saved'; } });
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#sf textarea')) updateStudentStatus(); });
+
+/* ================ SUBSCRIPTIONS ================ */
+function commonSubs(){
+  subs.push(db.collection('tasks').onSnapshot(s => {
+    tasks = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; }));
+    refresh('tasks');
+  }, onErr));
+  subs.push(db.doc('live/current').onSnapshot(s => {
+    const prev = JSON.stringify(live);
+    live = s.exists ? (s.data() || {}) : {};
+    if (prev !== JSON.stringify(live)) refresh('live');
+  }, onErr));
+}
+function onErr(e){
+  if (e && e.code === 'permission-denied' && !teacher && myStudent) {
+    stopSubs(); myStudent = null;
+    say('Your class code has changed, or your teacher removed you. Please join again.');
+    location.hash = 'join'; route();
+  } else say('Connection problem: ' + (e && e.message || e));
+}
+function refresh(what){
+  const v = view();
+  if (teacher) {
+    if (v === 'live') { if (what === 'answers' || what === 'grades' || what === 'students') updateCards(); else renderLive(); }
+    else if (v === 'tasks' && !editing && what !== 'answers') renderTasks();
+    else if (v === 'students' && what !== 'answers') renderStudents();
+    else if (v === 'preview' && (what === 'tasks' || what === 'live')) renderPreview();
+    else if (v === 'settings' && what === 'class') renderSettings();
+  } else if (v === 'class' && (what === 'tasks' || what === 'live')) renderStudent();
+}
+function becomeTeacher(){
+  teacher = true; stopSubs(); commonSubs();
+  subs.push(db.doc('settings/class').onSnapshot(s => { klass = s.exists ? s.data() : {}; refresh('class'); }, onErr));
+  subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); refresh('students'); }, onErr));
+  subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); refresh('answers'); }, onErr));
+  subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
+  try { const d = sessionStorage.getItem('draft'); if (d) editing = JSON.parse(d); } catch(e){}
+}
+function startStudent(){
+  stopSubs(); commonSubs();
+  subs.push(db.doc('answers/' + me).onSnapshot(s => {
+    if (s.metadata && s.metadata.fromCache && !myAnsLoaded) return;
+    if (!myAnsLoaded) {
+      const server = s.exists ? (s.data() || {}) : {};
+      myAns = {...server, tasks: {...(server.tasks || {}), ...(myAns.tasks || {})}, seen: Date.now()};
+      myAnsLoaded = true;
+      write('answers/' + me, myAns);
+      loadedCbs.splice(0).forEach(f => f());
+      stuDrawn = null; renderStudent();
+    }
+  }, onErr));
+  subs.push(db.doc('grades/' + me).onSnapshot(s => {
+    myGrade = s.exists ? {tasks:{}, ...s.data()} : {tasks:{}};
+    updateStudentStatus();
+    if (!curTask()) { const mk = $('#marks'); if (mk) mk.outerHTML = marksHTML(); }
+  }, () => {}));
+}
+
+/* ================ BOOT ================ */
+onSnapshot(doc(fs, 'settings/site'), s => { site = s.exists() ? s.data() : {}; drawNav(view()); if (view() === 'home') renderHome(); }, () => {});
+let booted = false;
+onAuthStateChanged(auth, async u => {
+  me = u ? u.uid : null; teacher = false; myStudent = null;
+  if (u && !u.isAnonymous) {
+    try { const s = await db.doc('settings/teacher').get(); teacherUid = s.exists ? s.data().uid : null; } catch(e){ teacherUid = null; }
+    if (teacherUid === u.uid) { becomeTeacher(); if (!TEACHER_VIEWS.includes(view())) location.hash = 'live'; }
+  } else if (u && u.isAnonymous) {
+    try { const s = await db.doc('students/' + u.uid).get(); if (s.exists) { myStudent = s.data(); startStudent(); if (['home','join',''].includes(view())) location.hash = 'class'; } }
+    catch(e){ myStudent = null; }
+  }
+  booted = true;
+  route();
+});
