@@ -91,5 +91,13 @@ service cloud.firestore {
         && request.resource.data.hidden == (resource.data.hidden || approveFirst()));
       allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
     }
+  
+    match /game/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
+    match /gameans/{id} {
+      allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
+      allow create, update: if isStudent() && request.resource.data.owner == request.auth.uid
+        && id == me().group + '__' + request.auth.uid && request.resource.data.gid == me().group;
+      allow delete: if isTeacher();
+    }
   }
 }

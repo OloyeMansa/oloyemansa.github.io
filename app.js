@@ -85,7 +85,7 @@ const keyText = q => q.t === 'mc' ? ((q.o||[])[q.k] ?? '') : q.t === 'gap' ? Str
 const curTask = () => live.taskId ? tasks.get(live.taskId) : null;
 
 /* ================ routing ================ */
-const TEACHER_VIEWS = ['live','tasks','homework','students','settings','preview'];
+const TEACHER_VIEWS = ['live','tasks','homework','students','settings','preview','quiz'];
 function route(){
   const v = location.hash.slice(1) || 'home';
   document.body.classList.remove('present');
@@ -99,6 +99,7 @@ function route(){
   if (TEACHER_VIEWS.includes(v)) {
     if (!teacher) return myStudent && v === 'homework' ? renderStudentHomework() : renderTeacherLogin();
     if (v === 'homework') return renderHomeworkT();
+    if (v === 'quiz') return renderQuizHost();
     if (v === 'tasks') return renderTasks();
     if (v === 'students') return renderStudents();
     if (v === 'settings') return renderSettings();
@@ -254,6 +255,7 @@ function renderLive(){
     ${t ? `<button id="bKey" class="ghost">${showKeyOn?'Hide answers':'Show answers'}</button>
     <button id="bLock" class="ghost">${live.locked?'Unlock answers':'Lock answers'}</button>
     <button id="bPres" class="pri">Present</button>
+    ${quizQs(t).length ? '<button id="bQuiz" class="red">Quiz race</button>' : ''}
     <button id="bClose" class="ghost">End task</button>` : ''}
   </div>
   <div class="live">
@@ -271,6 +273,7 @@ function renderLive(){
   $('#bLock').onclick = () => write(liveDoc(), {...live, locked: !live.locked});
   $('#bClose').onclick = () => write(liveDoc(), {taskId: null, at: Date.now()});
   $('#bPres').onclick = togglePresent;
+  $('#bQuiz')?.addEventListener('click', () => startQuiz(t.id));
   const ba = $('#bAuto'); if (ba) ba.onclick = returnAll;
   cardEls = new Map(); cardTask = t.id;
   updateCards();
@@ -400,7 +403,7 @@ function renderTasks(){
     <h3>${esc(t.title || 'Untitled')}</h3>
     <div class="hint">${t.level ? `<b>${esc(t.level)}</b> · ` : ''}${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.src==='lesson' ? ' · from your lessons' : ''}</div>
     ${live.taskId===t.id ? '<span class="pill g" style="align-self:start">On the board now</span>' : ''}
-    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button><button class="ghost" data-hw="${esc(t.id)}">Set as homework</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
+    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button>${quizQs(t).length ? `<button class="ghost" data-quiz="${esc(t.id)}">Quiz race</button>` : ''}<button class="ghost" data-hw="${esc(t.id)}">Set as homework</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
   </div>`).join('')}</div>` : `<div class="empty">No tasks ${levelFilter==='all'?'yet':'at this level'}. Press <b>New task</b>, or ask Claude for your next lesson — its exercises appear here by themselves.</div>`}
   <div id="edWrap"></div></main>`;
   bindGroupSelect();
@@ -408,6 +411,7 @@ function renderTasks(){
   $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level: g?.level || '', qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
   root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => { if (!curGroup) { say('Make a group in Settings first.', 4000); return; } write(liveDoc(), {taskId: b.dataset.push, at: Date.now(), locked: false}); showKeyOn = false; location.hash = 'live'; });
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(structuredClone(tasks.get(b.dataset.edit))));
+  root.querySelectorAll('[data-quiz]').forEach(b => b.onclick = () => startQuiz(b.dataset.quiz));
   root.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const t = tasks.get(b.dataset.hw); openHwEditor({id: uid(), title: t.title, ins: t.ins || '', due: '', groups: curGroup ? [curGroup] : [], pids: [], qs: structuredClone(t.qs || [])}); });
   root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); delete c.src; write('tasks/' + c.id, c); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -574,6 +578,8 @@ function renderPreview(){
 let stuDrawn = null, saveT = null;
 function renderStudent(force){
   if (view() !== 'class') return;
+  if (gameActive()) { ensureGameJoin(); if (force) stuDrawn = null; renderStudentGame(); return; }
+  if (String(stuDrawn || '').split(':').length > 2) { stuDrawn = null; clearInterval(quizTimer); quizTimer = null; }
   const t = curTask();
   const key = t ? t.id + ':' + (t.updated || 0) : 'none';
   if (!force && stuDrawn === key && $('#stu')) { updateStudentStatus(); return; }
@@ -1013,6 +1019,164 @@ function updateStudentHw(){
 }
 document.addEventListener('saved', e => { if (!teacher && String(e.detail).startsWith('hwsubs/')) { const sv = $('#hSave'); if (sv && sv.textContent === 'Saving…') sv.textContent = 'Saved'; } });
 
+/* ================ LIVE QUIZ RACE ================ */
+const QCOL = [['#d8231a','▲'],['#1d4ed8','◆'],['#c9971f','●'],['#138a4b','■'],['#7c3aed','★'],['#0e7490','✚']];
+let games = new Map(), gameAns = new Map(), myGame = null, myGA = null, quizTimer = null, qSeenAt = {}, gameHostDraw = null;
+const quizQs = t => (t?.qs || []).map((q, i) => ({...q, _i: i})).filter(q => q.t === 'mc' || q.t === 'gap');
+const ordinal = n => n + (['th','st','nd','rd'][(n % 100 - 20) % 10] || ['th','st','nd','rd'][n % 100] || 'th');
+function qPoints(q, a, dur){
+  if (!a || a.a === undefined || a.a === null || a.a === '') return 0;
+  if (!autoMark(q, a.a)) return 0;
+  const frac = Math.min(Math.max((a.ms || 0) / (dur * 1000), 0), 1);
+  return Math.round(1000 - 500 * frac);
+}
+function gamePlayers(g){
+  const out = [];
+  for (const [id, d] of gameAns) if (d.game === g.id && d.gid === g.gid) out.push({id, uid: d.owner, name: d.name || nameOf(d.owner), ans: d.ans || {}});
+  return out;
+}
+function gameScores(g, upto){
+  const t = tasks.get(g.taskId), qs = quizQs(t);
+  return gamePlayers(g).map(p => {
+    let s = 0, last = 0, right = 0;
+    for (let i = 0; i <= upto && i < qs.length; i++) { const pts = qPoints(qs[i], p.ans[i], g.dur); s += pts; if (pts) right++; if (i === upto) last = pts; }
+    return {...p, s, last, right};
+  }).sort((a,b) => b.s - a.s || a.name.localeCompare(b.name));
+}
+/* ---- teacher ---- */
+function startQuiz(taskId, dur){
+  if (!curGroup) { say('Make a group in Settings first.', 4000); return; }
+  const t = tasks.get(taskId); if (!quizQs(t).length) { say('This task has no multiple-choice or gap questions for a quiz.', 4000); return; }
+  const g = {id: uid(), gid: curGroup, taskId, title: t.title, state: 'lobby', qi: -1, dur: dur || 20, n: quizQs(t).length, at: Date.now(), scores: {}, top: []};
+  games.set(curGroup, g); write('game/' + curGroup, g);
+  location.hash = 'quiz';
+}
+function setGame(patch){ const g = {...games.get(curGroup), ...patch}; games.set(curGroup, g); write('game/' + curGroup, g); renderQuizHost(); }
+function publishScores(g, upto){
+  const sc = gameScores(g, upto), scores = {};
+  sc.forEach(p => { scores[p.uid] = {s: p.s, r: 1 + sc.filter(o => o.s > p.s).length, last: p.last, of: sc.length}; });
+  return {scores, top: sc.slice(0, 5).map(p => ({name: p.name, s: p.s}))};
+}
+function quizNext(){
+  const g = games.get(curGroup); if (!g) return;
+  if (g.state === 'lobby') return setGame({state: 'question', qi: 0, qAt: Date.now()});
+  if (g.state === 'question') return setGame({state: 'reveal', ...publishScores(g, g.qi)});
+  if (g.state === 'reveal') return setGame({state: 'board'});
+  if (g.state === 'board') return g.qi + 1 < g.n ? setGame({state: 'question', qi: g.qi + 1, qAt: Date.now()}) : setGame({state: 'final', ...publishScores(g, g.qi)});
+}
+function renderQuizHost(){
+  if (view() !== 'quiz') { clearInterval(quizTimer); quizTimer = null; return; }
+  const g = games.get(curGroup);
+  if (!g || g.state === 'off') { root.innerHTML = `<main><div class="empty">No quiz running for this group. On <a href="#tasks">Tasks</a>, press <b>Quiz race</b> on a task.</div></main>`; return; }
+  const t = tasks.get(g.taskId), qs = quizQs(t), q = qs[g.qi], players = gamePlayers(g);
+  const link = location.host + location.pathname.replace(/\/$/, '');
+  let body = '';
+  if (g.state === 'lobby') {
+    body = `<div class="qz-lobby"><div class="qz-eyebrow">Quiz race</div><h1>${esc(g.title)}</h1>
+      <p class="qz-join">Go to <b>${esc(link)}</b> and join with code <b class="qz-code">${esc(gcode())}</b></p>
+      <div class="qz-players">${players.length ? players.map(p => `<span class="qz-chip"></span>`).join('') : '<span class="qz-wait">Waiting for players…</span>'}</div>
+      <p class="qz-count"><b>${players.length}</b> player${players.length === 1 ? '' : 's'} ready · ${g.n} questions · ${g.dur} seconds each</p></div>`;
+  } else if (g.state === 'question' && q) {
+    const answered = players.filter(p => p.ans[g.qi] !== undefined).length;
+    body = `<div class="qz-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span class="qz-tleft" id="qzT">${g.dur}</span><span>${answered} / ${players.length} answered</span></div>
+      <div class="qz-timebar"><b id="qzBar"></b></div>
+      <h1 class="qz-prompt">${esc(q.p).replace(GAP, '<span class="qz-gap">_____</span>')}</h1>
+      ${q.t === 'mc' ? `<div class="qz-opts">${(q.o||[]).map((o,i) => `<div class="qz-opt" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span>${esc(o)}</div>`).join('')}</div>` : `<p class="qz-type">Type your answer on your phone</p>`}</div>`;
+  } else if (g.state === 'reveal' && q) {
+    const counts = (q.o || []).map((_, i) => players.filter(p => p.ans[g.qi] && Number(p.ans[g.qi].a) === i).length);
+    const right = players.filter(p => p.ans[g.qi] && autoMark(q, p.ans[g.qi].a)).length;
+    body = `<div class="qz-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span>${right} of ${players.length} got it right</span></div>
+      <h1 class="qz-prompt">${esc(q.p).replace(GAP, `<span class="qz-gap ok">${esc(keyText(q))}</span>`)}</h1>
+      ${q.t === 'mc' ? `<div class="qz-opts">${(q.o||[]).map((o,i) => `<div class="qz-opt ${i === Number(q.k) ? 'right' : 'dim'}" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span>${esc(o)}<span class="qz-n">${counts[i]}</span></div>`).join('')}</div>`
+        : `<p class="qz-type">Answer: <b>${esc(keyText(q))}</b></p>`}</div>`;
+  } else if (g.state === 'board') {
+    const sc = gameScores(g, g.qi);
+    body = `<div class="qz-board"><div class="qz-eyebrow">Leaderboard · after question ${g.qi + 1} of ${g.n}</div>
+      <ol>${sc.slice(0, 5).map(p => `<li><span class="qz-nm"></span><span class="qz-gain">${p.last ? '+' + p.last : ''}</span><b>${p.s}</b></li>`).join('')}</ol></div>`;
+  } else if (g.state === 'final') {
+    const sc = gameScores(g, g.n - 1), pod = [sc[1], sc[0], sc[2]];
+    body = `<div class="qz-final"><div class="qz-eyebrow">Final results</div><h1>${sc[0] ? 'Winner!' : 'No players'}</h1>
+      <div class="qz-podium">${pod.map((p, i) => p ? `<div class="qz-pod p${[2,1,3][i]}"><div class="qz-pname"></div><div class="qz-pscore">${p.s}</div><div class="qz-block">${[2,1,3][i]}</div></div>` : '<div></div>').join('')}</div>
+      ${sc.length > 3 ? `<p class="hint">${sc.slice(3).map((p,i) => `${i + 4}. <span class="qz-rest"></span> ${p.s}`).join(' · ')}</p>` : ''}
+      <div class="qz-confetti" aria-hidden="true">${Array.from({length: 40}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .35}s;--c:${QCOL[i % 4][0]}"></i>`).join('')}</div></div>`;
+  }
+  const btn = g.state === 'lobby' ? 'Start quiz' : g.state === 'question' ? 'Show answer' : g.state === 'reveal' ? 'Leaderboard' : g.state === 'board' ? (g.qi + 1 < g.n ? 'Next question' : 'Final results') : '';
+  root.innerHTML = `<main class="qz-wrap"><div class="qz-stage">${body}</div>
+    <div class="bar qz-ctrl">${btn ? `<button class="pri" id="qzNext">${btn}</button>` : ''}
+      ${g.state === 'lobby' ? `<label class="chk">Seconds per question <select id="qzDur">${[10,15,20,30,45].map(s => `<option ${s === g.dur ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
+      ${g.state === 'final' ? '<button class="pri" id="qzAgain">Play again</button>' : ''}
+      <button class="ghost" id="qzFs">Full screen</button><button class="ghost" id="qzEnd">${g.state === 'final' ? 'Close game' : 'End game'}</button>
+      <span class="hint">Space = next</span></div></main>`;
+  // names via textContent
+  if (g.state === 'lobby') root.querySelectorAll('.qz-chip').forEach((c, i) => c.textContent = players[i].name);
+  if (g.state === 'board') { const sc = gameScores(g, g.qi); root.querySelectorAll('.qz-nm').forEach((c, i) => c.textContent = sc[i].name); }
+  if (g.state === 'final') { const sc = gameScores(g, g.n - 1), pod = [sc[1], sc[0], sc[2]].filter(Boolean); root.querySelectorAll('.qz-pname').forEach((c, i) => c.textContent = pod[i].name); root.querySelectorAll('.qz-rest').forEach((c, i) => c.textContent = sc[i + 3].name); }
+  $('#qzNext')?.addEventListener('click', quizNext);
+  $('#qzDur')?.addEventListener('change', e => setGame({dur: Number(e.target.value)}));
+  $('#qzAgain')?.addEventListener('click', () => startQuiz(g.taskId, g.dur));
+  $('#qzEnd').onclick = e => { const b = e.currentTarget; if (g.state !== 'final' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? End game'; return; } write('game/' + curGroup, {...g, state: 'off'}); games.set(curGroup, {...g, state: 'off'}); location.hash = 'live'; };
+  $('#qzFs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e){} };
+  clearInterval(quizTimer); quizTimer = null;
+  if (g.state === 'question') {
+    const tick = () => {
+      const left = Math.max(0, g.dur - (Date.now() - g.qAt) / 1000);
+      const el = $('#qzT'), bar = $('#qzBar'); if (el) el.textContent = Math.ceil(left); if (bar) bar.style.width = (left / g.dur * 100) + '%';
+      const ps = gamePlayers(g), done = ps.length && ps.every(p => p.ans[g.qi] !== undefined);
+      if (left <= 0 || done) { clearInterval(quizTimer); quizTimer = null; const cur = games.get(curGroup); if (cur && cur.id === g.id && cur.state === 'question' && cur.qi === g.qi) quizNext(); }
+    };
+    tick(); quizTimer = setInterval(tick, 250);
+  }
+}
+document.addEventListener('keydown', e => { if (teacher && view() === 'quiz' && (e.key === ' ' || e.key === 'Enter') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); quizNext(); } });
+/* ---- student ---- */
+function gameActive(){ return myGame && myGame.state && myGame.state !== 'off' && tasks.has(myGame.taskId); }
+function ensureGameJoin(){
+  if (!gameActive() || !myStudent) return;
+  if (myGA && myGA.game === myGame.id) return;
+  myGA = {owner: me, gid: myStudent.group, game: myGame.id, name: myStudent.name || 'Player', ans: {}};
+  write('gameans/' + myStudent.group + '__' + me, myGA);
+}
+function renderStudentGame(){
+  const g = myGame, t = tasks.get(g.taskId), qs = quizQs(t), q = qs[g.qi];
+  const sc = (g.scores || {})[me];
+  const mine = myGA && myGA.game === g.id ? (myGA.ans || {})[g.qi] : undefined;
+  const key = [g.id, g.state, g.qi, mine ? 1 : 0].join(':');
+  if (stuDrawn === key && $('#qzs')) return;
+  stuDrawn = key;
+  let html = '';
+  if (g.state === 'lobby') html = `<div class="qz-s-wait"><div class="dot"></div><h2>You're in, <span id="qzMe"></span>!</h2><p>Look at the big screen. The quiz starts soon.</p></div>`;
+  else if (g.state === 'question' && q) {
+    if (!qSeenAt[g.id + ':' + g.qi]) qSeenAt[g.id + ':' + g.qi] = performance.now();
+    if (mine !== undefined) html = `<div class="qz-s-wait"><div class="dot"></div><h2>Answer sent!</h2><p>Waiting for everyone…</p></div>`;
+    else html = `<div class="qz-s-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span id="qzSL"></span></div><div class="qz-timebar"><b id="qzSB"></b></div>
+      <p class="qz-s-prompt">${esc(q.p).replace(GAP, '_____')}</p>
+      ${q.t === 'mc' ? `<div class="qz-s-opts">${(q.o||[]).map((o,i) => `<button class="qz-s-opt" data-a="${i}" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span><span>${esc(o)}</span></button>`).join('')}</div>`
+        : `<form id="qzGap" class="bar"><input id="qzIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" aria-label="Your answer" style="flex:1"><button class="pri">Send</button></form>`}</div>`;
+  } else if ((g.state === 'reveal' || g.state === 'board') && q) {
+    const ok = mine !== undefined && autoMark(q, mine.a);
+    html = `<div class="qz-s-res ${ok ? 'ok' : 'no'}"><h2>${mine === undefined ? 'Too slow!' : ok ? 'Correct!' : 'Not this time'}</h2>
+      ${sc ? `<p class="qz-s-pts">${ok ? '+' + sc.last : '+0'}</p><p>Total <b>${sc.s}</b> · you're <b>${ordinal(sc.r)}</b> of ${sc.of}</p>` : ''}
+      ${!ok ? `<p>Answer: <b>${esc(keyText(q))}</b></p>` : ''}</div>`;
+  } else if (g.state === 'final') {
+    html = `<div class="qz-s-res final"><h2>${sc ? (sc.r === 1 ? 'You won!' : `You came ${ordinal(sc.r)}!`) : 'Game over'}</h2>${sc ? `<p class="qz-s-pts">${sc.s}</p><p>points · ${sc.of} players</p>` : ''}<p>Great game! Wait for your teacher.</p></div>`;
+  }
+  root.innerHTML = `<main><div class="st" id="qzs"><div class="qz-eyebrow">Quiz race · ${esc(g.title)}</div>${html}</div></main>`;
+  const n = $('#qzMe'); if (n) n.textContent = myStudent?.name || '';
+  const send = a => {
+    const ms = performance.now() - (qSeenAt[g.id + ':' + g.qi] || performance.now());
+    myGA = {...myGA, ans: {...(myGA.ans || {}), [g.qi]: {a, ms: Math.round(ms)}}};
+    write('gameans/' + myStudent.group + '__' + me, myGA); renderStudentGame();
+  };
+  root.querySelectorAll('.qz-s-opt').forEach(b => b.onclick = () => send(Number(b.dataset.a)));
+  const gf = $('#qzGap'); if (gf) { gf.onsubmit = e => { e.preventDefault(); const v = $('#qzIn').value.trim(); if (v) send(v); }; $('#qzIn').focus(); }
+  clearInterval(quizTimer); quizTimer = null;
+  if (g.state === 'question' && mine === undefined) {
+    const seen = qSeenAt[g.id + ':' + g.qi];
+    const tick = () => { const left = Math.max(0, g.dur - (performance.now() - seen) / 1000); const l = $('#qzSL'), b = $('#qzSB'); if (l) l.textContent = Math.ceil(left) + 's'; if (b) b.style.width = (left / g.dur * 100) + '%'; if (left <= 0) { clearInterval(quizTimer); quizTimer = null; } };
+    tick(); quizTimer = setInterval(tick, 250);
+  }
+}
+
 /* ================ SUBSCRIPTIONS ================ */
 function commonSubs(){
   subs.push(db.collection('tasks').onSnapshot(s => {
@@ -1077,9 +1241,10 @@ function refresh(what){
     else if (v === 'students' && what === 'profiles') renderStudents();
     else if (v === 'homework' && !hwEditing && ['homework','hwsubs','hwgrades','profiles','students'].includes(what)) renderHomeworkT();
     else if (v.startsWith('hw-') && ['homework','hwsubs','hwgrades','profiles'].includes(what)) { const a = document.activeElement; if (!(a && a.closest && a.closest('#hwCards') && /INPUT|TEXTAREA/.test(a.tagName))) renderHwMark(v.slice(3)); }
+    if (v === 'quiz' && ['game','gameans','tasks','students','groups'].includes(what)) renderQuizHost();
     if (what === 'groups' && v !== 'settings') route();
   } else {
-    if (v === 'class' && (what === 'tasks' || what === 'live')) renderStudent();
+    if (v === 'class' && (what === 'tasks' || what === 'live' || what === 'game' || what === 'gameans')) renderStudent();
     if (['homework','hwsubs','hwgrades'].includes(what)) {
       drawNav(v);
       if (v === 'homework') renderStudentHomework();
@@ -1105,6 +1270,8 @@ function becomeTeacher(){
   subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); refresh('students'); }, onErr));
   subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); refresh('answers'); }, onErr));
   subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
+  subs.push(db.collection('game').onSnapshot(s => { games = new Map(s.docs.map(d => [d.id, d.data()])); refresh('game'); }, onErr));
+  subs.push(db.collection('gameans').onSnapshot(s => { gameAns = new Map(s.docs.map(d => [d.id, d.data()])); refresh('gameans'); }, onErr));
   subs.push(db.collection('profiles').onSnapshot(s => { profiles = new Map(s.docs.map(d => [d.id, d.data()])); refresh('profiles'); }, onErr));
   subs.push(db.collection('homework').onSnapshot(s => { homework = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; })); refresh('homework'); }, onErr));
   subs.push(db.collection('hwsubs').onSnapshot(s => { hwSubs = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwsubs'); }, onErr));
@@ -1127,6 +1294,8 @@ function startStudent(){
       stuDrawn = null; renderStudent();
     }
   }, onErr));
+  subs.push(db.doc('game/' + myStudent.group).onSnapshot(s => { myGame = s.exists ? s.data() : null; refresh('game'); }, e => console.warn('game', e)));
+  subs.push(db.doc('gameans/' + myStudent.group + '__' + me).onSnapshot(s => { const d = s.exists ? s.data() : null; if (d && (!myGA || myGA.game !== d.game || Object.keys(d.ans || {}).length > Object.keys(myGA.ans || {}).length)) { myGA = d; refresh('gameans'); } }, e => console.warn('gameans', e)));
   const hwA = new Map(), hwB = new Map(), mergeHw = () => { stuHw = new Map([...hwA, ...hwB]); refresh('homework'); };
   subs.push(db.query('homework', 'groups', 'array-contains', myStudent.group).onSnapshot(s => { hwA.clear(); s.docs.forEach(d => hwA.set(d.data().id || d.id, {...d.data(), id: d.data().id || d.id})); mergeHw(); }, e => console.warn('hw', e)));
   if (myStudent.pid) subs.push(db.query('homework', 'pids', 'array-contains', myStudent.pid).onSnapshot(s => { hwB.clear(); s.docs.forEach(d => hwB.set(d.data().id || d.id, {...d.data(), id: d.data().id || d.id})); mergeHw(); }, e => console.warn('hw2', e)));

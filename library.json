@@ -1280,6 +1280,264 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "b1-quiz-grammar-1",
+   "level": "B1",
+   "title": "B1 Quiz race 1 · Grammar mix",
+   "ins": "Choose the correct answer. Be quick!",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "I ___ my homework yet.",
+     "o": [
+      "didn't finish",
+      "haven't finished",
+      "don't finish"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She has lived in Lagos ___ 2019.",
+     "o": [
+      "for",
+      "from",
+      "since"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This film is ___ than the book.",
+     "o": [
+      "more exciting",
+      "most exciting",
+      "excitinger"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "If it rains tomorrow, we ___ at home.",
+     "o": [
+      "stay",
+      "would stay",
+      "will stay"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "If I ___ a million dollars, I would travel the world.",
+     "o": [
+      "had",
+      "have",
+      "will have"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "When I was a child, I ___ play football every day.",
+     "o": [
+      "use to",
+      "used to",
+      "was used"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "English ___ in many countries around the world.",
+     "o": [
+      "speaks",
+      "is speaking",
+      "is spoken"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "You ___ wear a seatbelt in the car. It's the law.",
+     "o": [
+      "must",
+      "mustn't",
+      "don't have to"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She told me that she ___ tired.",
+     "o": [
+      "is",
+      "has",
+      "was"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "You're coming to the party, ___?",
+     "o": [
+      "aren't you",
+      "are you",
+      "don't you"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "That's the girl ___ won the competition.",
+     "o": [
+      "which",
+      "who",
+      "whose"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I was watching TV when the phone ___.",
+     "o": [
+      "was ringing",
+      "rings",
+      "rang"
+     ],
+     "k": 2,
+     "pts": 1
+    }
+   ]
+  },
+  {
+   "id": "b1-quiz-vocab-1",
+   "level": "B1",
+   "title": "B1 Quiz race 2 · Vocabulary and phrasal verbs",
+   "ins": "Choose the correct answer. Be quick!",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "Can you ___ my cat while I'm on holiday?",
+     "o": [
+      "look for",
+      "look after",
+      "look up"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'm not feeling well. I think I'm ___ a cold.",
+     "o": [
+      "catching",
+      "making",
+      "taking"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Please ___ your phone during the exam.",
+     "o": [
+      "turn up",
+      "turn into",
+      "turn off"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He's very ___. He always tells the truth.",
+     "o": [
+      "generous",
+      "honest",
+      "lazy"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "We need to ___ a decision before Friday.",
+     "o": [
+      "make",
+      "do",
+      "say"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I ran ___ of milk, so I went to the shop.",
+     "o": [
+      "off",
+      "away",
+      "out"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "A person who writes news stories is a ___.",
+     "o": [
+      "journalist",
+      "librarian",
+      "plumber"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "It's ___ to drive without a licence.",
+     "o": [
+      "unusual",
+      "illegal",
+      "impatient"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Can you ___ me up from the station at six?",
+     "o": [
+      "take",
+      "bring",
+      "pick"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My sister and I ___ well. We never argue.",
+     "o": [
+      "get on",
+      "get up",
+      "get over"
+     ],
+     "k": 0,
+     "pts": 1
+    }
+   ]
   }
  ]
 }
