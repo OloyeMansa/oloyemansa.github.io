@@ -718,6 +718,7 @@ async function drawReviewForm(){
   const u = auth.currentUser;
   if (u && !u.isAnonymous && teacher) { w.innerHTML = `<p class="hint">You're signed in as the teacher. Manage reviews in Settings.</p>`; return; }
   if (u && myReview === null) { try { const s = await db.doc('reviews/' + u.uid).get(); myReview = s.exists ? s.data() : false; } catch(e){ myReview = false; } }
+  if (!w.isConnected) return;
   const r = myReview || {};
   w.innerHTML = `<details class="rvform" ${myReview ? '' : ''}><summary class="pri">${myReview ? 'Edit your review' : 'Write a review'}</summary>
     <form id="rvF" class="set" style="margin-top:14px">
