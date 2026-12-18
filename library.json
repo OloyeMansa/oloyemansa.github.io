@@ -47,5 +47,7 @@
      {"t": "gap", "p": "1st = ___", "k": "first", "pts": 1},
      {"t": "mc", "p": "What is the date today? It is the ___ of May.", "o": ["five", "5th", "fifth of"], "k": 1, "pts": 1},
      {"t": "write", "p": "When is your birthday? Write the full sentence.", "pts": 2}
-   ]}
+   ]},
+ {"id": "a1-l11-does", "lesson": 11, "level": "A1", "title": "Lesson 11 · Do or Does?", "ins": "Choose or write the right word.", "qs": [{"t": "mc", "p": "___ she cook?", "o": ["Do", "Does", "Is"], "k": 1, "pts": 1}, {"t": "mc", "p": "___ you like fish?", "o": ["Do", "Does", "Are"], "k": 0, "pts": 1}, {"t": "gap", "p": "Does Mia ___ rice? (eat)", "k": "eat", "pts": 1}, {"t": "mc", "p": "Does Tom run? Yes, he ___.", "o": ["do", "does", "runs"], "k": 1, "pts": 1}, {"t": "gap", "p": "Does Anna sleep? No, she ___.", "k": "doesn't/doesnt/does not", "pts": 1}, {"t": "write", "p": "Write 2 questions about your mom. Use Does. Example: Does your mom cook?", "pts": 2}]},
+ {"id": "a1-l12-time", "lesson": 12, "level": "A1", "title": "Lesson 12 · What time does he …?", "ins": "Choose or write the right word.", "qs": [{"t": "mc", "p": "What time ___ Tom get up?", "o": ["do", "does", "is"], "k": 1, "pts": 1}, {"t": "gap", "p": "He gets up ___ 7 o'clock.", "k": "at", "pts": 1}, {"t": "mc", "p": "She ___ to school at 8 o'clock.", "o": ["go", "goes", "gos"], "k": 1, "pts": 1}, {"t": "gap", "p": "Sam ___ TV at 6 o'clock. (watch)", "k": "watches", "pts": 1}, {"t": "mc", "p": "Does Mia go to bed at 9? Yes, she ___.", "o": ["do", "does", "goes"], "k": 1, "pts": 1}, {"t": "write", "p": "Write 3 sentences about your day with times. Example: I get up at 7 o'clock.", "pts": 3}]}
 ]}
