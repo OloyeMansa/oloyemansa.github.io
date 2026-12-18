@@ -1101,6 +1101,185 @@
      "pts": 2
     }
    ]
+  },
+  {
+   "id": "a1-l12-homework",
+   "lesson": 12,
+   "level": "A1",
+   "title": "Lesson 12 · Homework: What time does he…?",
+   "ins": "Read Nina's Day first. Nina is eleven. She gets up at 6 o'clock. She eats bread and an egg and drinks tea. She goes to school at 7 o'clock. At 5 o'clock she watches TV. Nina doesn't cook, but her brother cooks! She goes to bed at 9 o'clock.  Questions 1-5 are about the text. In questions 16-20 write the whole sentence.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "What time does Nina get up?",
+     "o": [
+      "5 o'clock",
+      "6 o'clock",
+      "7 o'clock"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What does Nina drink?",
+     "o": [
+      "milk",
+      "water",
+      "tea"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What time does she go to school?",
+     "o": [
+      "6 o'clock",
+      "7 o'clock",
+      "8 o'clock"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does Nina cook?",
+     "o": [
+      "Yes, she does.",
+      "No, she doesn't.",
+      "Yes, he does."
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Who cooks?",
+     "o": [
+      "her mom",
+      "her sister",
+      "her brother"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What time ___ he get up?",
+     "o": [
+      "do",
+      "does",
+      "gets"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She ___ to school.",
+     "o": [
+      "go",
+      "gos",
+      "goes"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Tom ___ TV at 6 o'clock.",
+     "o": [
+      "watches",
+      "watch",
+      "watchs"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does Max sleep? Yes, he ___.",
+     "o": [
+      "do",
+      "does",
+      "is"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "A clock shows 9. He goes to bed at ___.",
+     "o": [
+      "8 o'clock",
+      "9 o'clock",
+      "10 o'clock"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Sam doesn't cook, ___ his sister cooks. (at / but / does / goes / watches)",
+     "k": "but",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What time ___ she get up? (at / but / does / goes / watches)",
+     "k": "does",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She gets up ___ 7 o'clock. (at / but / does / goes / watches)",
+     "k": "at",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "He ___ to bed at 9 o'clock. (at / but / does / goes / watches)",
+     "k": "goes",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Mia ___ TV at 5 o'clock. (at / but / does / goes / watches)",
+     "k": "watches",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: gets up / Tom / at / 7 o'clock → ___",
+     "k": "Tom gets up at 7 o'clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: does / What / she / time / get up → ___",
+     "k": "What time does she get up",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: to bed / He / at / 9 o'clock / goes → ___",
+     "k": "He goes to bed at 9 o'clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: watches / at / Mia / TV / 5 o'clock → ___",
+     "k": "Mia watches TV at 5 o'clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: but / Sam / cook / his sister / cooks / doesn't → ___",
+     "k": "Sam doesn't cook, but his sister cooks/Sam doesnt cook but his sister cooks",
+     "pts": 1
+    }
+   ]
   }
  ]
 }
