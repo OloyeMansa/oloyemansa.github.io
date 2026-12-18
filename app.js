@@ -1,7 +1,7 @@
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $ = s => document.querySelector(s);
 const root = $('#app'), banner = $('#banner'), navEl = $('#nav');
@@ -30,7 +30,8 @@ const db = {
     get: async () => wrapDoc(await getDoc(doc(fs, p))),
     onSnapshot: (cb, err) => onSnapshot(doc(fs, p), s => cb(wrapDoc(s)), err)
   }),
-  collection: p => ({ onSnapshot: (cb, err) => onSnapshot(collection(fs, p), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) })
+  collection: p => ({ onSnapshot: (cb, err) => onSnapshot(collection(fs, p), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) }),
+  query: (p, field, op, val) => ({ onSnapshot: (cb, err) => onSnapshot(query(collection(fs, p), where(field, op, val)), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) })
 };
 const writers = {};
 function write(path, data){
@@ -84,7 +85,7 @@ const keyText = q => q.t === 'mc' ? ((q.o||[])[q.k] ?? '') : q.t === 'gap' ? Str
 const curTask = () => live.taskId ? tasks.get(live.taskId) : null;
 
 /* ================ routing ================ */
-const TEACHER_VIEWS = ['live','tasks','students','settings','preview'];
+const TEACHER_VIEWS = ['live','tasks','homework','students','settings','preview'];
 function route(){
   const v = location.hash.slice(1) || 'home';
   document.body.classList.remove('present');
@@ -92,8 +93,12 @@ function route(){
   if (v === 'join') return renderJoin();
   if (v === 'teacher') return renderTeacherLogin();
   if (v === 'class') return myStudent ? renderStudent(true) : (location.hash = 'join');
+  if (!teacher && myStudent && v === 'homework') return renderStudentHomework();
+  if (!teacher && myStudent && v.startsWith('hw-')) return renderStudentHw(v.slice(3));
+  if (teacher && v.startsWith('hw-')) return renderHwMark(v.slice(3));
   if (TEACHER_VIEWS.includes(v)) {
-    if (!teacher) return renderTeacherLogin();
+    if (!teacher) return myStudent && v === 'homework' ? renderStudentHomework() : renderTeacherLogin();
+    if (v === 'homework') return renderHomeworkT();
     if (v === 'tasks') return renderTasks();
     if (v === 'students') return renderStudents();
     if (v === 'settings') return renderSettings();
@@ -106,10 +111,11 @@ addEventListener('hashchange', route);
 const view = () => location.hash.slice(1) || 'home';
 function drawNav(v){
   let items;
-  if (teacher) items = [['live','Live class'],['tasks','Tasks'],['students','Students & marks'],['settings','Settings'],['preview','Student view'],['out','Sign out']];
-  else if (myStudent) items = [['class','My class'],['leave','Leave']];
+  if (teacher) items = [['live','Live class'],['tasks','Tasks'],['homework','Homework'],['students','Students & marks'],['settings','Settings'],['preview','Student view'],['out','Sign out']];
+  else if (myStudent) { const todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)).length; items = [['class','My class'],['homework', 'Homework' + (todo ? ` (${todo})` : '')],['leave','Leave']]; }
   else items = [['home','Home'],['join','Join class']];
-  navEl.innerHTML = items.map(([h,l]) => `<a href="#${h}" data-v="${h}" ${h===v?'aria-current="page"':''}>${l}</a>`).join('');
+  const cur = v.startsWith('hw-') ? 'homework' : v;
+  navEl.innerHTML = items.map(([h,l]) => `<a href="#${h}" data-v="${h}" ${h===cur?'aria-current="page"':''}>${l}</a>`).join('');
   const out = navEl.querySelector('[data-v=out]'), leave = navEl.querySelector('[data-v=leave]');
   if (out) out.onclick = e => { e.preventDefault(); signOut(auth).then(() => { location.hash = 'home'; location.reload(); }); };
   if (leave) leave.onclick = async e => { e.preventDefault();
@@ -142,6 +148,7 @@ function renderHome(){
     <div><div class="n">2</div><h3>Answer live</h3><p>Exercises appear on your screen the moment your teacher sends them. Your answers save as you type.</p></div>
     <div><div class="n">3</div><h3>Get your mark</h3><p>Your teacher marks your work during the lesson and you see the result and comments right away.</p></div>
   </section>
+  ${reviewsHTML()}
   <section class="about" id="about"><div class="in ab">
     <img class="me" src="teacher.jpg" width="600" height="600" alt="${esc(s.name || 'Your teacher')}">
     <div>
@@ -154,6 +161,8 @@ function renderHome(){
   <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(s.name || 'English class')}</span><a href="#teacher">Teacher sign-in</a></div></footer>
   ${tgBtn('float')}`;
   const ab = $('#toAbout'); if (ab) ab.onclick = e => { e.preventDefault(); $('#about').scrollIntoView({behavior: 'smooth'}); };
+  if (!teacher) startPublicReviews();
+  drawReviewList(); drawReviewForm();
 }
 
 /* ================ JOIN (students) ================ */
@@ -161,9 +170,9 @@ function renderJoin(){
   if (myStudent) { location.hash = 'class'; return; }
   root.innerHTML = `<main><form class="panel" id="jf">
     <h1>Join your class</h1>
-    <p class="hint" style="margin:0">Ask your teacher for the class code.</p>
+    <p class="hint" style="margin:0">Type the class code or your personal code from your teacher.</p>
     <div><label for="jn">Your name</label><input id="jn" maxlength="40" autocomplete="name" required placeholder="e.g. Anna K."></div>
-    <div><label for="jc">Class code</label><input id="jc" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
+    <div><label for="jc">Code</label><input id="jc" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
     <p class="err" id="je" role="alert"></p>
     <button class="pri" type="submit" id="jb">Join</button>
   </form></main>`;
@@ -178,9 +187,10 @@ function renderJoin(){
       me = auth.currentUser.uid;
       const c = await db.doc('codes/' + code).get();
       if (!c.exists) { const e = new Error('bad code'); e.code = 'permission-denied'; throw e; }
-      const group = c.data().group;
-      await db.doc('students/' + me).set({ name, code, group, joined: Date.now() });
-      myStudent = { name, code, group };
+      const group = c.data().group, pid = c.data().pid;
+      const sd = { name, code, group, joined: Date.now(), ...(pid ? {pid} : {}) };
+      await db.doc('students/' + me).set(sd);
+      myStudent = sd;
       startStudent();
       location.hash = 'class';
     } catch(err) {
@@ -390,7 +400,7 @@ function renderTasks(){
     <h3>${esc(t.title || 'Untitled')}</h3>
     <div class="hint">${t.level ? `<b>${esc(t.level)}</b> · ` : ''}${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.src==='lesson' ? ' · from your lessons' : ''}</div>
     ${live.taskId===t.id ? '<span class="pill g" style="align-self:start">On the board now</span>' : ''}
-    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
+    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button><button class="ghost" data-hw="${esc(t.id)}">Set as homework</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
   </div>`).join('')}</div>` : `<div class="empty">No tasks ${levelFilter==='all'?'yet':'at this level'}. Press <b>New task</b>, or ask Claude for your next lesson — its exercises appear here by themselves.</div>`}
   <div id="edWrap"></div></main>`;
   bindGroupSelect();
@@ -398,6 +408,7 @@ function renderTasks(){
   $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level: g?.level || '', qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
   root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => { if (!curGroup) { say('Make a group in Settings first.', 4000); return; } write(liveDoc(), {taskId: b.dataset.push, at: Date.now(), locked: false}); showKeyOn = false; location.hash = 'live'; });
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(structuredClone(tasks.get(b.dataset.edit))));
+  root.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const t = tasks.get(b.dataset.hw); openHwEditor({id: uid(), title: t.title, ins: t.ins || '', due: '', groups: curGroup ? [curGroup] : [], pids: [], qs: structuredClone(t.qs || [])}); });
   root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); delete c.src; write('tasks/' + c.id, c); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     if (b.dataset.sure) { db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); for (const [gid, l] of lives) if (l.taskId === b.dataset.del) write('live/' + gid, {taskId: null, at: Date.now()}); }
@@ -475,13 +486,15 @@ function renderStudents(){
   if (view() !== 'students') return;
   const studs = [...students.entries()].filter(([,s]) => s.group === curGroup).sort((a,b) => (a[1].name||'').localeCompare(b[1].name||''));
   const graded = [...tasks.values()].filter(t => studs.some(([id]) => (grades.get(id)?.tasks || {})[t.id])).sort((a,b) => (a.created||0) - (b.created||0));
+  const hwCols = [...homework.values()].filter(h => studs.some(([id, st]) => hwGrades.has(subId(h.id, st.pid || id)))).sort((a,b) => (a.due||'').localeCompare(b.due||''));
   root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Students & marks</h1>${groupSelect()}<span class="hint">${studs.length} student${studs.length===1?'':'s'} · code <b>${esc(gcode())}</b></span></div>
-  ${studs.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th>${graded.map(t => `<th>${esc(t.title)}</th>`).join('')}<th></th></tr></thead><tbody>
-  ${studs.map(([id, s]) => `<tr><td><b>${esc(s.name)}</b></td>${graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}
+  ${studs.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th>${graded.map(t => `<th>${esc(t.title)}</th>`).join('')}${hwCols.map(h => `<th>HW: ${esc(h.title)}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${studs.map(([id, s]) => `<tr><td><b>${esc(s.name)}</b></td>${graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}${hwCols.map(h => { const g = hwGrades.get(subId(h.id, s.pid || id)); return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}
     <td><button class="ghost" data-rm="${esc(id)}">Remove</button></td></tr>`).join('')}
   </tbody></table></div><p class="hint">Removing a student signs them out. They can join again with the group's code.</p>`
-  : `<div class="empty">No students in this group yet. Give them the web address and code <b>${esc(gcode())}</b>.</div>`}</main>`;
-  bindGroupSelect();
+  : `<div class="empty">No students in this group yet. Give them the web address and code <b>${esc(gcode())}</b>.</div>`}
+  ${profilesHTML()}</main>`;
+  bindGroupSelect(); bindProfiles();
   root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
     if (b.dataset.sure) db.doc('students/' + b.dataset.rm).delete().catch(e => say('Could not remove: ' + e.message));
     else { b.dataset.sure = 1; b.textContent = 'Sure?'; b.className = 'red'; }
@@ -493,7 +506,7 @@ function renderStudents(){
 function renderSettings(){
   if (view() !== 'settings') return;
   const act = document.activeElement;
-  if (act && act.closest && act.closest('#setf, #grps') && /INPUT|TEXTAREA|SELECT/.test(act.tagName)) return;
+  if (act && act.closest && act.closest('#setf, #grps, #pcodes') && /INPUT|TEXTAREA|SELECT/.test(act.tagName)) return;
   const s = site;
   const link = location.origin + location.pathname;
   root.innerHTML = `<main><h1 style="font-size:clamp(26px,3.5vw,38px);margin-bottom:18px">Settings</h1>
@@ -518,7 +531,9 @@ function renderSettings(){
     <div><label for="sTg">Telegram username (adds a "Message me on Telegram" button)</label><input id="sTg" maxlength="33" value="${esc(s.telegram || tgUser())}" placeholder="@yourname" autocapitalize="off" spellcheck="false"></div>
     <div><label for="sC">Other contact (optional, shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
     <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
-  </form></main>`;
+  </form>
+  ${teacherReviewsHTML()}</main>`;
+  bindTeacherReviews();
   root.querySelectorAll('[data-g]').forEach(row => {
     const id = row.dataset.g, g = () => groups.get(id) || {};
     row.querySelector('.gSave').onclick = () => { write('groups/' + id, {...g(), name: row.querySelector('.gN').value.trim() || 'Group', level: row.querySelector('.gL').value.trim()}); say('Group saved.', 2000); };
@@ -543,7 +558,7 @@ function renderSettings(){
   $('#setf').onsubmit = e => {
     e.preventDefault();
     const d = {name: $('#sN').value.trim(), headline: $('#sH').value.trim(), tagline: $('#sT').value.trim(), aboutTitle: $('#sAT').value.trim(), about: $('#sA').value.trim(), contact: $('#sC').value.trim(), telegram: $('#sTg').value.trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '')};
-    site = d; write('settings/site', d); $('#sMsg').textContent = 'Saved ✓'; drawNav('settings');
+    site = {...site, ...d}; write('settings/site', site); $('#sMsg').textContent = 'Saved ✓'; drawNav('settings');
   };
 }
 
@@ -652,6 +667,351 @@ function marksHTML(){
 document.addEventListener('saved', e => { if (!teacher && e.detail === 'answers/' + me) { const sv = $('#sSave'); if (sv && sv.textContent === 'Saving…') sv.textContent = 'Saved'; } });
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#sf textarea')) updateStudentStatus(); });
 
+/* ================ SHARED QUESTION EDITOR HELPERS ================ */
+function parseQs(box){
+  return [...box.querySelectorAll('.qe')].map(el => {
+    const t = el.querySelector('.qt').value, p = el.querySelector('.qp').value, pt = Number(el.querySelector('.qpts').value) || 1;
+    if (t === 'mc') {
+      const lines = el.querySelector('.qo').value.split('\n').map(s => s.trim()).filter(Boolean);
+      let k = lines.findIndex(l => l.startsWith('*')); if (k < 0) k = 0;
+      return {t, p, o: lines.map(l => l.replace(/^\*\s*/, '')), k, pts: pt};
+    }
+    if (t === 'gap') return {t, p, k: el.querySelector('.qk').value, pts: pt};
+    return {t, p, pts: pt};
+  });
+}
+const fmtDue = d => { if (!d) return 'No due date'; const x = new Date(d + 'T00:00'); return isNaN(x) ? d : x.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'}); };
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const isLate = (due, at) => { if (!due) return false; const end = new Date(due + 'T23:59:59').getTime(); return (at || Date.now()) > end; };
+const STARS = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+
+/* ================ REVIEWS ================ */
+let reviews = new Map(), myReview = null, rvSub = null, rvAllSub = null;
+function startPublicReviews(){
+  if (rvSub) return;
+  rvSub = db.query('reviews', 'hidden', '==', false).onSnapshot(s => {
+    reviews = new Map(s.docs.map(d => [d.id, d.data()]));
+    drawReviewList();
+  }, () => {});
+}
+function reviewsHTML(){
+  return `<section class="reviews" id="reviews"><div class="in">
+    <div class="bar"><h2 class="grow">What students say</h2><span class="hint" id="rvAvg"></span></div>
+    <div class="rvgrid" id="rvList"><p class="hint">Loading reviews…</p></div>
+    <button class="ghost" id="rvMore" hidden>Show all reviews</button>
+    <div id="rvFormWrap"></div>
+  </div></section>`;
+}
+let rvShowAll = false;
+function drawReviewList(){
+  const box = $('#rvList'); if (!box) return;
+  const list = [...reviews.values()].filter(r => !r.hidden).sort((a,b) => (b.created||0) - (a.created||0));
+  const shown = rvShowAll ? list : list.slice(0, 6);
+  box.innerHTML = list.length ? shown.map(r => `<figure class="rv"><div class="rvst" aria-label="${Number(r.stars)||0} out of 5 stars">${STARS(Math.max(1, Math.min(5, Number(r.stars)||0)))}</div><blockquote>${esc(r.text)}</blockquote><figcaption>— ${esc(r.name)}</figcaption></figure>`).join('')
+    : `<p class="hint">No reviews yet. Be the first to write one!</p>`;
+  const avg = list.length ? (list.reduce((s,r) => s + (Number(r.stars)||0), 0) / list.length) : 0;
+  const a = $('#rvAvg'); if (a) a.textContent = list.length ? `${avg.toFixed(1)} ★ from ${list.length} review${list.length>1?'s':''}` : '';
+  const more = $('#rvMore'); if (more) { more.hidden = list.length <= 6 || rvShowAll; more.onclick = () => { rvShowAll = true; drawReviewList(); }; }
+}
+async function drawReviewForm(){
+  const w = $('#rvFormWrap'); if (!w) return;
+  const u = auth.currentUser;
+  if (u && !u.isAnonymous && teacher) { w.innerHTML = `<p class="hint">You're signed in as the teacher. Manage reviews in Settings.</p>`; return; }
+  if (u && myReview === null) { try { const s = await db.doc('reviews/' + u.uid).get(); myReview = s.exists ? s.data() : false; } catch(e){ myReview = false; } }
+  const r = myReview || {};
+  w.innerHTML = `<details class="rvform" ${myReview ? '' : ''}><summary class="pri">${myReview ? 'Edit your review' : 'Write a review'}</summary>
+    <form id="rvF" class="set" style="margin-top:14px">
+      ${myReview && myReview.hidden ? `<p class="hint" style="margin:0">Your review is waiting for the teacher to approve it.</p>` : ''}
+      <div><label for="rvN">Your name</label><input id="rvN" maxlength="40" required value="${esc(r.name || myStudent?.name || '')}" placeholder="e.g. Anna K."></div>
+      <fieldset class="stars"><legend>Your rating</legend>${[5,4,3,2,1].map(n => `<input type="radio" name="rvS" id="rvS${n}" value="${n}" ${Number(r.stars||5)===n?'checked':''}><label for="rvS${n}" title="${n} star${n>1?'s':''}">★</label>`).join('')}</fieldset>
+      <div><label for="rvT">Your review</label><textarea id="rvT" rows="4" maxlength="600" minlength="3" required placeholder="What do you like about the lessons?">${esc(r.text || '')}</textarea></div>
+      <div class="bar"><button class="pri" type="submit" id="rvB">${myReview ? 'Update review' : 'Post review'}</button>${myReview ? '<button class="ghost" type="button" id="rvDel">Delete my review</button>' : ''}<span class="hint" id="rvMsg" role="status"></span></div>
+    </form></details>`;
+  $('#rvF').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#rvN').value.trim().replace(/\s+/g,' ').slice(0,40), text = $('#rvT').value.trim().slice(0,600);
+    const stars = Number((document.querySelector('input[name=rvS]:checked') || {}).value || 5);
+    if (!name || text.length < 3) return;
+    const btn = $('#rvB'), msgEl = $('#rvMsg');
+    const show = t => { if (msgEl.isConnected) msgEl.textContent = t; else say(t, 5000); };
+    btn.disabled = true; msgEl.textContent = 'Posting…';
+    try {
+      if (!auth.currentUser) await signInAnonymously(auth);
+      const id = auth.currentUser.uid;
+      const approve = !!site.approveReviews;
+      const hidden = myReview ? (!!myReview.hidden || approve) : approve;
+      const d = {name, stars, text, hidden, created: myReview?.created || Date.now(), updated: Date.now()};
+      await db.doc('reviews/' + id).set(d);
+      myReview = d;
+      show(hidden ? 'Thank you! Your review will appear after the teacher approves it.' : 'Thank you for your review!');
+      setTimeout(drawReviewForm, 2500);
+    } catch(err) { if (btn.isConnected) btn.disabled = false; show('Could not post: ' + (err.message || err)); }
+  };
+  const del = $('#rvDel'); if (del) del.onclick = async () => {
+    if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Sure? Delete'; return; }
+    try { await db.doc('reviews/' + auth.currentUser.uid).delete(); myReview = false; drawReviewForm(); } catch(err){ say('Could not delete: ' + err.message); }
+  };
+}
+function teacherReviewsHTML(){
+  const list = [...reviews.values()].map((r,i) => r).length ? [...reviews.entries()].sort((a,b) => (b[1].created||0) - (a[1].created||0)) : [];
+  return `<div class="ed" id="rvAdmin">
+    <h2 style="font-size:22px">Reviews</h2>
+    <label class="chk"><input type="checkbox" id="rvApprove" ${site.approveReviews ? 'checked' : ''}> Approve new reviews before they appear on the home page</label>
+    ${list.length ? list.map(([id, r]) => `<div class="qe rvrow" data-rv="${esc(id)}">
+      <div class="bar"><b class="grow">${esc(r.name)} · <span class="rvst">${STARS(Math.max(1, Math.min(5, Number(r.stars)||0)))}</span></b><span class="pill ${r.hidden ? '' : 's'}">${r.hidden ? 'Hidden' : 'Showing'}</span></div>
+      <p style="margin:0;white-space:pre-wrap"></p>
+      <div class="bar"><span class="hint grow">${r.created ? new Date(r.created).toLocaleDateString() : ''}</span><button class="ghost rvTog">${r.hidden ? 'Show on home page' : 'Hide'}</button><button class="ghost rvDel">Delete</button></div>
+    </div>`).join('') : '<p class="hint" style="margin:0">No reviews yet.</p>'}
+  </div>`;
+}
+function bindTeacherReviews(){
+  const ap = $('#rvApprove'); if (ap) ap.onchange = () => { site = {...site, approveReviews: ap.checked}; write('settings/site', site); say(ap.checked ? 'New reviews now wait for your approval.' : 'New reviews now appear straight away.', 3000); };
+  root.querySelectorAll('[data-rv]').forEach(row => {
+    const id = row.dataset.rv, r = reviews.get(id); if (!r) return;
+    row.querySelector('p').textContent = r.text;
+    row.querySelector('.rvTog').onclick = () => write('reviews/' + id, {...r, hidden: !r.hidden});
+    row.querySelector('.rvDel').onclick = e => { const b = e.currentTarget;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red rvDel'; return; }
+      db.doc('reviews/' + id).delete().catch(err => say('Could not delete: ' + err.message)); };
+  });
+}
+
+/* ================ PERSONAL CODES (teacher) ================ */
+let profiles = new Map();
+function profilesHTML(){
+  const link = location.origin + location.pathname;
+  const list = [...profiles.entries()].sort((a,b) => (a[1].name||'').localeCompare(b[1].name||''));
+  return `<div class="ed" id="pcodes">
+    <h2 style="font-size:22px">Personal codes</h2>
+    <p class="hint" style="margin:0">A personal code belongs to one student. They use it instead of the group code, it works on any phone or computer, and you can give homework to that student alone. Put them in a group, or give them their own one-to-one group.</p>
+    ${list.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th><th>Group</th><th>Code</th><th></th></tr></thead><tbody>
+      ${list.map(([pid, p]) => `<tr data-p="${esc(pid)}"><td><b>${esc(p.name)}</b></td><td>${esc(gName(p.group))}</td><td class="codecell">${esc(p.code)}</td>
+      <td><div class="bar" style="margin:0;flex-wrap:nowrap"><button class="ghost pCopy">Copy link</button><button class="ghost pNew">New code</button><button class="ghost pDel">Delete</button></div></td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+    <form class="bar" id="pAdd"><div class="grow"><label for="pN">Student name</label><input id="pN" maxlength="40" placeholder="e.g. Anna K."></div>
+      <div><label for="pG">Group</label><select id="pG"><option value="__own">Their own (one-to-one)</option>${groupList().map(([id,g]) => `<option value="${esc(id)}">${esc(g.name)}${g.level?' ('+esc(g.level)+')':''}</option>`).join('')}</select></div>
+      <div style="width:90px"><label for="pL">Level</label><input id="pL" maxlength="12" placeholder="A2"></div>
+      <button class="pri" type="submit" style="align-self:end">Make code</button></form>
+  </div>`;
+}
+function bindProfiles(){
+  const link = location.origin + location.pathname;
+  root.querySelectorAll('[data-p]').forEach(row => {
+    const pid = row.dataset.p, p = () => profiles.get(pid) || {};
+    row.querySelector('.pCopy').onclick = async () => { try { await navigator.clipboard.writeText(`${link}?code=${p().code}#join`); say('Join link copied.', 2500); } catch(e){ say('Copy did not work — the code is ' + p().code, 4000); } };
+    row.querySelector('.pNew').onclick = async e => { const b = e.currentTarget;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Old code stops'; return; }
+      const old = p().code, code = newCode();
+      try { await db.doc('codes/' + code).set({group: p().group, pid}); await db.doc('profiles/' + pid).set({...p(), code}); if (old) await db.doc('codes/' + old).delete(); } catch(err){ say('Could not change code: ' + err.message); } };
+    row.querySelector('.pDel').onclick = async e => { const b = e.currentTarget;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red pDel'; return; }
+      try { if (p().code) await db.doc('codes/' + p().code).delete(); await db.doc('profiles/' + pid).delete(); } catch(err){ say('Could not delete: ' + err.message); } };
+  });
+  const f = $('#pAdd'); if (f) f.onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#pN').value.trim().slice(0,40); if (!name) { $('#pN').focus(); return; }
+    let gid = $('#pG').value; const level = $('#pL').value.trim();
+    try {
+      if (gid === '__own') { gid = uid(); const gc = newCode(); await db.doc('codes/' + gc).set({group: gid}); await db.doc('groups/' + gid).set({name: name + ' (1-to-1)', level, code: gc, solo: true}); }
+      const pid = uid(), code = newCode();
+      await db.doc('codes/' + code).set({group: gid, pid});
+      await db.doc('profiles/' + pid).set({name, group: gid, code, created: Date.now()});
+      say(`Personal code for ${name}: ${code}`, 6000);
+    } catch(err){ say('Could not make the code: ' + err.message); }
+  };
+}
+
+/* ================ HOMEWORK: shared state ================ */
+let homework = new Map(), hwSubs = new Map(), hwGrades = new Map(), hwEditing = null;
+const mySid = () => myStudent?.pid || me;
+const subId = (hid, sid) => hid + '__' + sid;
+function hwAssignees(h){
+  // teacher view: everyone who should do this homework, keyed by sid
+  const out = new Map();
+  for (const [u, s] of students) {
+    const sid = s.pid || u;
+    if ((h.groups || []).includes(s.group) || (s.pid && (h.pids || []).includes(s.pid))) out.set(sid, {sid, name: s.pid ? (profiles.get(s.pid)?.name || s.name) : s.name});
+  }
+  for (const pid of (h.pids || [])) if (!out.has(pid)) out.set(pid, {sid: pid, name: profiles.get(pid)?.name || 'Student', notJoined: true});
+  return [...out.values()].sort((a,b) => a.name.localeCompare(b.name));
+}
+const assignLabel = h => [...(h.groups || []).map(g => gName(g)), ...(h.pids || []).map(p => profiles.get(p)?.name || 'a student')].join(', ') || 'nobody yet';
+
+/* ================ HOMEWORK: teacher list + editor ================ */
+function renderHomeworkT(){
+  if (view() !== 'homework') return;
+  const list = [...homework.values()].sort((a,b) => (b.due||'').localeCompare(a.due||'') || (b.created||0) - (a.created||0));
+  root.innerHTML = `<main><div class="bar"><h1 class="grow" style="font-size:clamp(26px,3.5vw,38px)">Homework</h1><button class="pri" id="hNew">New homework</button></div>
+  <p class="hint" style="margin-top:0">Tip: on the Tasks page, any task can be turned into homework with "Set as homework".</p>
+  ${list.length ? `<div class="tgrid">${list.map(h => {
+    const who = hwAssignees(h), done = who.filter(w => hwSubs.get(subId(h.id, w.sid))?.status === 'submitted').length, marked = who.filter(w => hwGrades.has(subId(h.id, w.sid))).length;
+    const over = h.due && h.due < todayStr();
+    return `<div class="tc"><h3>${esc(h.title)}</h3>
+      <div class="hint"><b>Due ${esc(fmtDue(h.due))}</b>${over ? ' · closed' : ''} · ${(h.qs||[]).length} questions · ${maxOf(h)} points</div>
+      <div class="hint">For: ${esc(assignLabel(h))}</div>
+      <div class="prog"><b style="width:${who.length ? done/who.length*100 : 0}%"></b></div>
+      <div class="hint">${done} of ${who.length} handed in · ${marked} marked</div>
+      <div class="row"><button class="red" data-hopen="${esc(h.id)}">Mark</button><button class="ghost" data-hedit="${esc(h.id)}">Edit</button><button class="ghost" data-hdel="${esc(h.id)}">Delete</button></div></div>`; }).join('')}</div>`
+  : `<div class="empty">No homework yet. Press <b>New homework</b>, or use "Set as homework" on any task.</div>`}
+  <div id="hwEdWrap"></div></main>`;
+  $('#hNew').onclick = () => openHwEditor({id: uid(), title: '', ins: '', due: '', groups: curGroup ? [curGroup] : [], pids: [], qs: [{t:'write', p:'', pts:5}]});
+  root.querySelectorAll('[data-hopen]').forEach(b => b.onclick = () => { location.hash = 'hw-' + b.dataset.hopen; });
+  root.querySelectorAll('[data-hedit]').forEach(b => b.onclick = () => openHwEditor(structuredClone(homework.get(b.dataset.hedit))));
+  root.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red'; return; }
+    db.doc('homework/' + b.dataset.hdel).delete().catch(e => say('Could not delete: ' + e.message));
+  });
+  if (hwEditing) drawHwEditor();
+}
+function openHwEditor(h){ hwEditing = h; if (view() !== 'homework') { location.hash = 'homework'; return; } drawHwEditor(); $('#hwEdWrap')?.scrollIntoView({behavior:'smooth', block:'start'}); }
+function snapshotHw(){
+  const ed = $('#hwEd'); if (!ed || !hwEditing) return;
+  hwEditing.title = $('#hT').value; hwEditing.ins = $('#hI').value; hwEditing.due = $('#hD').value;
+  hwEditing.groups = [...ed.querySelectorAll('input[name=hg]:checked')].map(i => i.value);
+  hwEditing.pids = [...ed.querySelectorAll('input[name=hp]:checked')].map(i => i.value);
+  hwEditing.qs = parseQs($('#hqs'));
+}
+function drawHwEditor(){
+  const w = $('#hwEdWrap'); if (!w || !hwEditing) return;
+  const h = hwEditing;
+  w.innerHTML = `<form class="ed" id="hwEd">
+    <h2 style="font-size:26px">${homework.has(h.id) ? 'Edit homework' : 'New homework'}</h2>
+    <div><label for="hT">Title</label><input id="hT" maxlength="100" value="${esc(h.title)}" placeholder="e.g. Unit 3 — comparatives practice"></div>
+    <div class="meta"><div><label for="hI">Instructions</label><input id="hI" maxlength="300" value="${esc(h.ins)}" placeholder="e.g. Do it before Thursday's lesson."></div>
+    <div><label for="hD">Due date</label><input id="hD" type="date" value="${esc(h.due)}"></div></div>
+    <fieldset class="assign"><legend>Give it to</legend>
+      <div class="chips">${groupList().map(([id,g]) => `<label class="chk"><input type="checkbox" name="hg" value="${esc(id)}" ${(h.groups||[]).includes(id)?'checked':''}> ${esc(g.name)}${g.level?' ('+esc(g.level)+')':''}</label>`).join('')}</div>
+      ${profiles.size ? `<div class="hint" style="margin:8px 0 4px">Or individual students (personal codes):</div><div class="chips">${[...profiles.entries()].sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([pid,p]) => `<label class="chk"><input type="checkbox" name="hp" value="${esc(pid)}" ${(h.pids||[]).includes(pid)?'checked':''}> ${esc(p.name)}</label>`).join('')}</div>` : ''}
+    </fieldset>
+    <div id="hqs" style="display:grid;gap:12px">${(h.qs||[]).map((q,i) => qEditor(q,i)).join('')}</div>
+    <div class="bar"><button type="button" class="ghost" data-add="mc">+ Multiple choice</button><button type="button" class="ghost" data-add="gap">+ Gap fill</button><button type="button" class="ghost" data-add="write">+ Writing</button></div>
+    <div class="bar"><button class="pri" type="submit">Save and give homework</button><button class="ghost" type="button" id="hX">Cancel</button><span class="hint" id="hMsg"></span></div>
+  </form>`;
+  const ed = $('#hwEd');
+  ed.addEventListener('input', snapshotHw); ed.addEventListener('change', snapshotHw);
+  ed.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { snapshotHw(); const ty = b.dataset.add; hwEditing.qs.push(ty==='mc' ? {t:'mc',p:'',o:['','',''],k:0,pts:1} : ty==='gap' ? {t:'gap',p:'',k:'',pts:1} : {t:'write',p:'',pts:5}); drawHwEditor(); $('#hqs').lastElementChild?.querySelector('.qp')?.focus(); });
+  ed.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { snapshotHw(); hwEditing.qs.splice(Number(b.dataset.rm), 1); drawHwEditor(); });
+  ed.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { snapshotHw(); const i = Number(b.dataset.up); if (i > 0) { [hwEditing.qs[i-1], hwEditing.qs[i]] = [hwEditing.qs[i], hwEditing.qs[i-1]]; drawHwEditor(); } });
+  ed.querySelectorAll('.qt').forEach(s => s.onchange = () => { snapshotHw(); const q = hwEditing.qs[Number(s.dataset.i)]; if (q.t === 'mc' && !q.o) { q.o = ['','','']; q.k = 0; } drawHwEditor(); });
+  ed.onsubmit = e => {
+    e.preventDefault(); snapshotHw();
+    const h = hwEditing, msg = $('#hMsg');
+    if (!h.title.trim()) { msg.textContent = 'Give the homework a title.'; $('#hT').focus(); return; }
+    if (!h.groups.length && !h.pids.length) { msg.textContent = 'Choose at least one group or student.'; return; }
+    if (!h.qs.length) { msg.textContent = 'Add at least one question.'; return; }
+    const bad = h.qs.findIndex(q => !q.p.trim() || (q.t === 'mc' && q.o.length < 2));
+    if (bad >= 0) { msg.textContent = `Question ${bad+1} needs a prompt${h.qs[bad].t==='mc' ? ' and at least two options' : ''}.`; return; }
+    const d = {id: h.id, title: h.title.trim(), ins: h.ins.trim(), due: h.due || '', groups: h.groups, pids: h.pids, qs: h.qs, created: h.created || Date.now(), updated: Date.now()};
+    write('homework/' + h.id, d); homework.set(h.id, d);
+    hwEditing = null; renderHomeworkT(); say('Homework saved. Students see it under Homework.', 4000);
+  };
+  $('#hX').onclick = () => { hwEditing = null; w.innerHTML = ''; };
+}
+
+/* ================ HOMEWORK: teacher marking ================ */
+function renderHwMark(hid){
+  const h = homework.get(hid);
+  if (!h) { root.innerHTML = `<main><p class="hint">Loading homework…</p></main>`; return; }
+  const who = hwAssignees(h);
+  root.innerHTML = `<main><div class="bar"><a href="#homework" class="hint">← All homework</a></div>
+    <div class="bar"><div class="grow"><h1 style="font-size:clamp(26px,3.5vw,38px)">${esc(h.title)}</h1><div class="hint">Due ${esc(fmtDue(h.due))} · for ${esc(assignLabel(h))}</div></div>
+    ${!(h.qs||[]).some(q => q.t === 'write') ? '<button class="red" id="hAuto">Return auto-marks</button>' : ''}</div>
+    <div class="cards hwcards" id="hwCards">${who.length ? '' : '<div class="empty">No students in the chosen groups yet.</div>'}</div></main>`;
+  const box = $('#hwCards');
+  who.forEach(w => { const el = hwCard(h, w); box.append(el); });
+  const ba = $('#hAuto'); if (ba) ba.onclick = () => {
+    let n = 0;
+    for (const w of who) { const sub = hwSubs.get(subId(hid, w.sid)); if (sub?.status !== 'submitted' || hwGrades.has(subId(hid, w.sid))) continue;
+      const m = h.qs.map((q,i) => autoMark(q, (sub.a||[])[i]) ? pts(q) : 0);
+      write('hwgrades/' + subId(hid, w.sid), {hw: hid, owner: w.sid, m, score: m.reduce((a,b)=>a+b,0), max: maxOf(h), c: '', at: Date.now()}); n++; }
+    say(n ? `Returned marks to ${n} student${n>1?'s':''}.` : 'No new hand-ins to mark.', 4000);
+  };
+}
+function hwCard(h, w){
+  const sid = w.sid, sub = hwSubs.get(subId(h.id, sid)), g = hwGrades.get(subId(h.id, sid));
+  const el = document.createElement('div'); el.className = 'sc' + (g ? ' done' : sub?.status === 'submitted' ? ' sub' : '');
+  const st = g ? 'Marked' : sub?.status === 'submitted' ? 'Handed in' + (isLate(h.due, sub.at) ? ' (late)' : '') : sub ? 'Started' : w.notJoined ? 'Has not joined yet' : 'Not started';
+  el.innerHTML = `<header><b class="nm"></b><span class="pill ${g ? 'g' : sub?.status === 'submitted' ? 's' : sub ? 'w' : ''}">${esc(st)}</span></header>
+    ${sub ? `<div class="rows">${(h.qs||[]).map((q,i) => `<div class="qa"><span class="hint">${i+1}.</span><span class="ans"></span><input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})"></div>`).join('')}</div>
+    <div class="tot"><span class="stamp"></span><span class="hint sum"></span></div>
+    <div class="tot"><input class="cm" placeholder="Comment for the student (optional)" aria-label="Comment"><button class="red ret">${g ? 'Update mark' : 'Return mark'}</button></div>` : ''}`;
+  el.querySelector('.nm').textContent = w.name;
+  if (!sub) return el;
+  (h.qs||[]).forEach((q,i) => {
+    const row = el.querySelectorAll('.qa')[i], a = (sub.a||[])[i], at = ansText(q, a), m = autoMark(q, a);
+    const span = row.querySelector('.ans'); span.textContent = at || '—'; span.classList.toggle('blank', !at);
+    if (m !== null && at) { const k = document.createElement('span'); k.className = 'mk ' + (m ? 'y' : 'n'); k.textContent = m ? ' ✓' : ' ✗'; span.append(k);
+      if (!m && keyText(q)) { const kk = document.createElement('span'); kk.className = 'hint'; kk.textContent = ' (' + keyText(q) + ')'; span.append(kk); } }
+    row.querySelector('input').value = g && g.m ? (g.m[i] ?? '') : (m === null ? '' : (m ? pts(q) : 0));
+  });
+  el.querySelector('.cm').value = g?.c || '';
+  el.querySelector('.stamp').textContent = g ? `${g.score}/${g.max}` : '';
+  const sum = () => { let s = 0, blank = 0; el.querySelectorAll('.qa input').forEach(i => { if (i.value === '') blank++; else s += Number(i.value)||0; }); el.querySelector('.sum').textContent = `Total ${s} / ${maxOf(h)}` + (blank ? ` · ${blank} to mark` : ''); };
+  el.querySelectorAll('.qa input').forEach(i => i.addEventListener('input', sum)); sum();
+  el.querySelector('.ret').onclick = () => {
+    const m = [...el.querySelectorAll('.qa input')].map((i, ix) => Math.max(0, Math.min(pts(h.qs[ix]), Number(i.value) || 0)));
+    const d = {hw: h.id, owner: sid, m, score: m.reduce((a,b)=>a+b,0), max: maxOf(h), c: el.querySelector('.cm').value.trim(), at: Date.now()};
+    write('hwgrades/' + subId(h.id, sid), d); hwGrades.set(subId(h.id, sid), d);
+    el.querySelector('.stamp').textContent = `${d.score}/${d.max}`; el.querySelector('.ret').textContent = 'Update mark'; el.className = 'sc done';
+    say(`Mark returned to ${w.name}.`, 2500);
+  };
+  return el;
+}
+
+/* ================ HOMEWORK: student ================ */
+let stuHw = new Map(), hwSaveT = null, hwShown = null;
+function myHwList(){ return [...stuHw.values()].sort((a,b) => (a.due||'9').localeCompare(b.due||'9')); }
+function hwStatus(h){
+  const sid = mySid(), sub = hwSubs.get(subId(h.id, sid)), g = hwGrades.get(subId(h.id, sid));
+  if (g) return {k:'g', t:`Marked ${g.score}/${g.max}`};
+  if (sub?.status === 'submitted') return {k:'s', t:'Handed in'};
+  if (h.due && h.due < todayStr()) return {k:'n', t:'Overdue'};
+  if (sub) return {k:'w', t:'Started'};
+  return {k:'', t:'To do'};
+}
+function renderStudentHomework(){
+  if (view() !== 'homework') return;
+  const list = myHwList();
+  root.innerHTML = `<main><div class="st"><h1 style="font-size:clamp(30px,5vw,44px);margin-bottom:14px">Your homework</h1>
+    ${list.length ? `<div class="hwlist">${list.map(h => { const s = hwStatus(h); return `<a class="hwitem" href="#hw-${esc(h.id)}"><div class="grow"><b>${esc(h.title)}</b><div class="hint">Due ${esc(fmtDue(h.due))} · ${(h.qs||[]).length} questions</div></div><span class="pill ${s.k === 'n' ? 'late' : s.k}">${esc(s.t)}</span></a>`; }).join('')}</div>`
+    : `<div class="empty">No homework right now. 🎉</div>`}</div></main>`;
+}
+function renderStudentHw(hid){
+  const h = stuHw.get(hid);
+  if (!h) { root.innerHTML = `<main><div class="st"><p class="hint">Loading… If this stays, the homework may have been removed.</p><a href="#homework">← Back to homework</a></div></main>`; return; }
+  hwShown = hid;
+  const sid = mySid(), sub = hwSubs.get(subId(hid, sid)) || {}, a = sub.a ? [...sub.a] : [];
+  root.innerHTML = `<main><div class="st"><a href="#homework" class="hint">← All homework</a>
+    <div class="sth" style="margin-top:10px"><h2>${esc(h.title)}</h2><p style="margin:8px 0 0">Due ${esc(fmtDue(h.due))}${h.ins ? ' · ' + esc(h.ins) : ''}</p></div>
+    <div id="hres"></div>
+    <form id="hf">${(h.qs||[]).map((q,i) => sqHTML(q, i, a[i])).join('')}
+    <div class="bar"><button class="pri" type="submit" id="hSub">Hand in</button><span class="save" id="hSave" role="status"></span></div></form></div></main>`;
+  const f = $('#hf');
+  const collect = () => (h.qs||[]).map((q,i) => { if (q.t === 'mc') { const c = f.querySelector(`input[name="q${i}"]:checked`); return c ? Number(c.value) : null; } return f.querySelector(`#a${i}`)?.value ?? ''; });
+  const save = status => { const cur = hwSubs.get(subId(hid, sid)) || {}; const d = {hw: hid, owner: sid, name: myStudent?.name || '', a: collect(), status, updated: Date.now(), at: status === 'submitted' ? Date.now() : (cur.at || null)}; hwSubs.set(subId(hid, sid), d); write('hwsubs/' + subId(hid, sid), d); updateStudentHw(); };
+  f.addEventListener('input', () => { $('#hSave').textContent = 'Saving…'; clearTimeout(hwSaveT); hwSaveT = setTimeout(() => save('working'), 800); });
+  f.onsubmit = e => { e.preventDefault(); clearTimeout(hwSaveT); const cur = hwSubs.get(subId(hid, sid)); save(cur?.status === 'submitted' ? 'working' : 'submitted'); };
+  updateStudentHw();
+}
+function updateStudentHw(){
+  const hid = hwShown, h = stuHw.get(hid), f = $('#hf'); if (!h || !f || view() !== 'hw-' + hid) return;
+  const sid = mySid(), sub = hwSubs.get(subId(hid, sid)) || {}, g = hwGrades.get(subId(hid, sid));
+  const locked = !!g || sub.status === 'submitted';
+  f.querySelectorAll('input,textarea').forEach(x => x.disabled = locked);
+  const b = $('#hSub'), sv = $('#hSave');
+  if (g) { b.hidden = true; sv.textContent = ''; }
+  else if (sub.status === 'submitted') { b.hidden = false; b.textContent = 'Change my answers'; b.className = 'ghost'; sv.textContent = 'Handed in ✓' + (isLate(h.due, sub.at) ? ' (after the due date)' : '') + ' Your teacher will mark it.'; }
+  else { b.hidden = false; b.textContent = 'Hand in'; b.className = 'pri'; if (/Handed in/.test(sv.textContent)) sv.textContent = ''; }
+  const res = $('#hres');
+  if (g) {
+    res.innerHTML = `<div class="res"><div class="big">${esc(g.score)}/${esc(g.max)}</div><div class="cm"></div></div>`;
+    res.querySelector('.cm').textContent = g.c || (g.score === g.max ? 'Excellent — full marks!' : 'Marked. Check the corrections below.');
+    (h.qs||[]).forEach((q,i) => { const w = f.querySelector(`.sq[data-i="${i}"] .fbw`); if (!w) return; const got = g.m ? g.m[i] : 0, full = pts(q), ok = got >= full;
+      w.innerHTML = `<div class="fb ${ok ? 'y' : ''}"></div>`; w.firstChild.textContent = (ok ? '✓ ' : '✗ ') + `${got ?? 0}/${full}` + (!ok && keyText(q) ? ` — answer: ${keyText(q)}` : ''); });
+  } else res.innerHTML = '';
+}
+document.addEventListener('saved', e => { if (!teacher && String(e.detail).startsWith('hwsubs/')) { const sv = $('#hSave'); if (sv && sv.textContent === 'Saving…') sv.textContent = 'Saved'; } });
+
 /* ================ SUBSCRIPTIONS ================ */
 function commonSubs(){
   subs.push(db.collection('tasks').onSnapshot(s => {
@@ -712,9 +1072,19 @@ function refresh(what){
     else if (v === 'tasks' && !editing && what !== 'answers') renderTasks();
     else if (v === 'students' && what !== 'answers') renderStudents();
     else if (v === 'preview' && (what === 'tasks' || what === 'live')) renderPreview();
-    else if (v === 'settings' && what === 'groups') renderSettings();
+    else if (v === 'settings' && (what === 'groups' || what === 'reviews')) renderSettings();
+    else if (v === 'students' && what === 'profiles') renderStudents();
+    else if (v === 'homework' && !hwEditing && ['homework','hwsubs','hwgrades','profiles','students'].includes(what)) renderHomeworkT();
+    else if (v.startsWith('hw-') && ['homework','hwsubs','hwgrades','profiles'].includes(what)) { const a = document.activeElement; if (!(a && a.closest && a.closest('#hwCards') && /INPUT|TEXTAREA/.test(a.tagName))) renderHwMark(v.slice(3)); }
     if (what === 'groups' && v !== 'settings') route();
-  } else if (v === 'class' && (what === 'tasks' || what === 'live')) renderStudent();
+  } else {
+    if (v === 'class' && (what === 'tasks' || what === 'live')) renderStudent();
+    if (['homework','hwsubs','hwgrades'].includes(what)) {
+      drawNav(v);
+      if (v === 'homework') renderStudentHomework();
+      else if (v.startsWith('hw-')) { if (what === 'homework' && hwShown !== v.slice(3)) renderStudentHw(v.slice(3)); else if (hwShown === v.slice(3) && stuHw.has(hwShown) && $('#hf')) updateStudentHw(); else renderStudentHw(v.slice(3)); }
+    }
+  }
 }
 function becomeTeacher(){
   teacher = true; stopSubs(); commonSubs();
@@ -734,6 +1104,11 @@ function becomeTeacher(){
   subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); refresh('students'); }, onErr));
   subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); refresh('answers'); }, onErr));
   subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
+  subs.push(db.collection('profiles').onSnapshot(s => { profiles = new Map(s.docs.map(d => [d.id, d.data()])); refresh('profiles'); }, onErr));
+  subs.push(db.collection('homework').onSnapshot(s => { homework = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; })); refresh('homework'); }, onErr));
+  subs.push(db.collection('hwsubs').onSnapshot(s => { hwSubs = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwsubs'); }, onErr));
+  subs.push(db.collection('hwgrades').onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwgrades'); }, onErr));
+  subs.push(db.collection('reviews').onSnapshot(s => { reviews = new Map(s.docs.map(d => [d.id, d.data()])); refresh('reviews'); if (view() === 'home') drawReviewList(); }, onErr));
   try { const d = sessionStorage.getItem('draft'); if (d) editing = JSON.parse(d); } catch(e){}
 }
 function startStudent(){
@@ -751,6 +1126,11 @@ function startStudent(){
       stuDrawn = null; renderStudent();
     }
   }, onErr));
+  const hwA = new Map(), hwB = new Map(), mergeHw = () => { stuHw = new Map([...hwA, ...hwB]); refresh('homework'); };
+  subs.push(db.query('homework', 'groups', 'array-contains', myStudent.group).onSnapshot(s => { hwA.clear(); s.docs.forEach(d => hwA.set(d.data().id || d.id, {...d.data(), id: d.data().id || d.id})); mergeHw(); }, e => console.warn('hw', e)));
+  if (myStudent.pid) subs.push(db.query('homework', 'pids', 'array-contains', myStudent.pid).onSnapshot(s => { hwB.clear(); s.docs.forEach(d => hwB.set(d.data().id || d.id, {...d.data(), id: d.data().id || d.id})); mergeHw(); }, e => console.warn('hw2', e)));
+  subs.push(db.query('hwsubs', 'owner', '==', mySid()).onSnapshot(s => { const fresh = new Map(s.docs.map(d => [d.id, d.data()])); for (const [k, v] of hwSubs) if (!fresh.has(k) || (v.updated || 0) > (fresh.get(k).updated || 0)) fresh.set(k, v); hwSubs = fresh; refresh('hwsubs'); }, e => console.warn('hwsubs', e)));
+  subs.push(db.query('hwgrades', 'owner', '==', mySid()).onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwgrades'); }, e => console.warn('hwgrades', e)));
   subs.push(db.doc('grades/' + me).onSnapshot(s => {
     myGrade = s.exists ? {tasks:{}, ...s.data()} : {tasks:{}};
     updateStudentStatus();

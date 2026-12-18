@@ -189,3 +189,34 @@ footer a{color:var(--gold)}
 .sth h2{font-size:clamp(30px,5.5vw,46px)}
 @media(min-width:701px){a.tg.float{display:none}}
 .brand img{height:44px}
+/* ===== Reviews ===== */
+.reviews{background:var(--paper);border-top:1px solid light-dark(#ece6d8,#232a4a)}
+.reviews .in{max-width:1240px;margin:0 auto;padding:56px clamp(16px,3vw,32px)}
+.reviews h2{font-size:clamp(30px,4vw,44px)}
+.rvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin:10px 0 16px}
+.rv{margin:0;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:8px}
+.rv blockquote{margin:0;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rv figcaption{color:var(--mute);font-weight:700}
+.rvst{color:#c9971f;letter-spacing:2px;font-size:18px}
+.rvform{margin-top:8px}
+.rvform summary{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;list-style:none}
+.rvform summary::-webkit-details-marker{display:none}
+.rvform form{max-width:620px}
+fieldset.stars{border:0;padding:0;margin:0;display:inline-flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+fieldset.stars legend{font-weight:700;font-size:14px;margin-bottom:4px;float:left;width:100%}
+fieldset.stars input{position:absolute;opacity:0;width:1px;height:1px}
+fieldset.stars label{font-size:34px;line-height:1;color:var(--line);cursor:pointer;margin:0;padding:4px}
+fieldset.stars input:checked~label,fieldset.stars label:hover,fieldset.stars label:hover~label{color:#c9971f}
+fieldset.stars input:focus-visible+label{outline:3px solid var(--gold);border-radius:6px}
+.chk{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:16px;margin:0 14px 6px 0;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+/* ===== Homework ===== */
+fieldset.assign{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+fieldset.assign legend{font-weight:700;padding:0 6px}
+.hwlist{display:grid;gap:10px}
+.hwitem{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;background:var(--card)}
+.hwitem:hover{border-color:var(--blue)}
+.hwitem b{font-size:18px}
+.pill.late{background:var(--red);color:#fff}
+td.codecell{font-family:Sora,sans-serif;font-weight:800;letter-spacing:.12em;color:var(--blue)}
+.rvrow p{overflow-wrap:anywhere}
