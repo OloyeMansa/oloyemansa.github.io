@@ -1538,6 +1538,127 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l13-there",
+   "lesson": 13,
+   "level": "A1",
+   "title": "Lesson 13 · There is / There are",
+   "ins": "Choose the right word or write is / are.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "There ___ a bed in the bedroom.",
+     "o": [
+      "is",
+      "are",
+      "am"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There ___ four chairs in the kitchen.",
+     "o": [
+      "is",
+      "are",
+      "do"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What is it? You sleep in it.",
+     "o": [
+      "a bed",
+      "a fridge",
+      "a door"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What is it? It has milk, fish and eggs.",
+     "o": [
+      "a sofa",
+      "a fridge",
+      "a lamp"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ there a TV in the living room?",
+     "o": [
+      "Is",
+      "Are",
+      "Does"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ there two windows? Yes, there are.",
+     "o": [
+      "Is",
+      "Are",
+      "Do"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Choose the correct sentence.",
+     "o": [
+      "There is two lamps.",
+      "There are two lamps.",
+      "There are a lamp."
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Is there a sofa in the kitchen? No, ___.",
+     "o": [
+      "there isn't",
+      "there aren't",
+      "it isn't"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There ___ a table in the kitchen. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There ___ three windows in the living room. (is / are)",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "___ there a lamp in your bedroom? (Is / Are)",
+     "k": "Is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Are there two chairs? Yes, there ___. (is / are)",
+     "k": "are",
+     "pts": 1
+    }
+   ]
   }
  ]
 }
