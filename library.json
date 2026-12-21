@@ -1659,6 +1659,366 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l12-homework-b",
+   "lesson": 12,
+   "level": "A1",
+   "title": "Lesson 12 · Homework (story box)",
+   "ins": "Read the story. Then answer questions 1-5. Questions 6-10: choose. Questions 11-15: write the missing word. Questions 16-20: write the whole sentence.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "What time does Nina get up?",
+     "o": [
+      "5 o'clock",
+      "6 o'clock",
+      "7 o'clock"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What does Nina drink?",
+     "o": [
+      "milk",
+      "water",
+      "tea"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What time does she go to school?",
+     "o": [
+      "6 o'clock",
+      "7 o'clock",
+      "8 o'clock"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does Nina cook?",
+     "o": [
+      "Yes, she does.",
+      "No, she doesn't.",
+      "Yes, he does."
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Who cooks?",
+     "o": [
+      "her mom",
+      "her sister",
+      "her brother"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What time ___ he get up?",
+     "o": [
+      "do",
+      "does",
+      "gets"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She ___ to school.",
+     "o": [
+      "go",
+      "gos",
+      "goes"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Tom ___ TV at 6 o'clock.",
+     "o": [
+      "watches",
+      "watch",
+      "watchs"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does Max sleep? Yes, he ___.",
+     "o": [
+      "do",
+      "does",
+      "is"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "A clock shows 9. He goes to bed at ___.",
+     "o": [
+      "8 o'clock",
+      "9 o'clock",
+      "10 o'clock"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Sam doesn't cook, ___ his sister cooks. (at / but / does / goes / watches)",
+     "k": "but",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What time ___ she get up? (at / but / does / goes / watches)",
+     "k": "does",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She gets up ___ 7 o'clock. (at / but / does / goes / watches)",
+     "k": "at",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "He ___ to bed at 9 o'clock. (at / but / does / goes / watches)",
+     "k": "goes",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Mia ___ TV at 5 o'clock. (at / but / does / goes / watches)",
+     "k": "watches",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: gets up / Tom / at / 7 o'clock → ___",
+     "k": "Tom gets up at 7 o'clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: does / What / she / time / get up → ___",
+     "k": "What time does she get up",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: to bed / He / at / 9 o'clock / goes → ___",
+     "k": "He goes to bed at 9 o'clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: watches / at / Mia / TV / 5 o'clock → ___",
+     "k": "Mia watches TV at 5 o'clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: but / Sam / cook / his sister / cooks / doesn't → ___",
+     "k": "Sam doesn't cook, but his sister cooks/Sam doesnt cook but his sister cooks",
+     "pts": 1
+    }
+   ],
+   "text": "Nina's Day\nNina is eleven. She gets up at 6 o'clock. She eats bread and an egg and drinks tea. She goes to school at 7 o'clock. At 5 o'clock she watches TV. Nina doesn't cook, but her brother cooks! She goes to bed at 9 o'clock."
+  },
+  {
+   "id": "a1-l13-homework",
+   "lesson": 13,
+   "level": "A1",
+   "title": "Lesson 13 · Homework: Max's House",
+   "ins": "Read the story. Then answer questions 1-5. Questions 6-10: choose. Questions 11-15: write the missing word. Questions 16-20: write the whole sentence.",
+   "text": "Max's House\nMax is a cat. He has a house. There are three rooms. In the kitchen there is a table and there are four chairs. Max eats fish in the kitchen. In the bedroom there is a bed. Max sleeps at 9 o'clock. In the living room there is a TV, but there isn't a sofa! Max watches TV at 6 o'clock.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "Is there a table in the kitchen?",
+     "o": [
+      "Yes, there is.",
+      "No, there isn't.",
+      "Yes, there are."
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "How many chairs are there in the kitchen?",
+     "o": [
+      "two",
+      "three",
+      "four"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What does Max eat in the kitchen?",
+     "o": [
+      "bread",
+      "fish",
+      "rice"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Is there a sofa in the living room?",
+     "o": [
+      "Yes, there is.",
+      "No, there isn't.",
+      "No, there aren't."
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What time does Max sleep?",
+     "o": [
+      "6 o'clock",
+      "8 o'clock",
+      "9 o'clock"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There ___ two lamps in my bedroom.",
+     "o": [
+      "is",
+      "are",
+      "do"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ there a fridge in the kitchen?",
+     "o": [
+      "Is",
+      "Are",
+      "Does"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What is it? You watch it in the living room.",
+     "o": [
+      "a TV",
+      "a bed",
+      "a fridge"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Are there three windows? No, ___.",
+     "o": [
+      "there isn't",
+      "there aren't",
+      "they aren't"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Choose the correct sentence.",
+     "o": [
+      "There is four chairs.",
+      "There are four chairs.",
+      "There are a chair."
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There ___ a lamp in the living room. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There ___ two beds in the bedroom. (is / are)",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "___ there a sofa in your living room? (Is / Are)",
+     "k": "Is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Are there two chairs? No, there ___. (isn't / aren't)",
+     "k": "aren't/arent",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Max eats fish in the ___. (kitchen / bedroom)",
+     "k": "kitchen",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: chairs / four / are / There → ___",
+     "k": "There are four chairs",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: there / Is / a / sofa → ___",
+     "k": "Is there a sofa",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: a / is / There / bed → ___",
+     "k": "There is a bed",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: two / Are / windows / there → ___",
+     "k": "Are there two windows",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: in the living room / lamp / is / There / a → ___",
+     "k": "There is a lamp in the living room",
+     "pts": 1
+    }
+   ]
   }
  ]
 }

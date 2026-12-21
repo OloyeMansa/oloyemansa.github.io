@@ -282,3 +282,9 @@ td.codecell{font-family:Sora,sans-serif;font-weight:800;letter-spacing:.12em;col
 .qz-s-pts{font-family:Sora,sans-serif;font-weight:800;font-size:48px;margin:6px 0}
 @media(max-width:700px){.qz-podium{grid-template-columns:repeat(3,minmax(0,1fr))}.qz-block{font-size:30px}.p1 .qz-block{height:130px}.p2 .qz-block{height:95px}.p3 .qz-block{height:70px}}
 .qz-final .hint{color:#d7dbeb;font-size:18px}
+
+.passage{background:#fff8e6;border:2px solid #e6c36a;border-radius:14px;padding:16px 20px;margin:14px 0;color:#222}
+.passage .ptag{display:inline-block;background:#e6c36a;color:#3b2a00;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:2px 10px;border-radius:99px;margin-bottom:8px}
+.passage p{margin:0;font-size:20px;line-height:1.6;white-space:pre-wrap}
+.passage ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:4px;font-size:17px}
+.board .passage{background:rgba(255,255,255,.95);margin:10px 0 18px}
