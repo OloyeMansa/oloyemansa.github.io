@@ -256,7 +256,7 @@ function renderLive(){
     ${t ? `<button id="bKey" class="ghost">${showKeyOn?'Hide answers':'Show answers'}</button>
     <button id="bLock" class="ghost">${live.locked?'Unlock answers':'Lock answers'}</button>
     <button id="bPres" class="pri">Present</button>
-    ${quizQs(t).length ? '<button id="bQuiz" class="red">Quiz race</button>' : ''}
+    ${quizQs(t).length ? '<button id="bQuiz" class="red">Quiz race</button><button id="bTeam" class="red">Team battle</button>' : ''}
     <button id="bClose" class="ghost">End task</button>` : ''}
   </div>
   <div class="live">
@@ -275,6 +275,7 @@ function renderLive(){
   $('#bClose').onclick = () => write(liveDoc(), {taskId: null, at: Date.now()});
   $('#bPres').onclick = togglePresent;
   $('#bQuiz')?.addEventListener('click', () => startQuiz(t.id));
+  $('#bTeam')?.addEventListener('click', () => startQuiz(t.id, 20, 'teams'));
   const ba = $('#bAuto'); if (ba) ba.onclick = returnAll;
   cardEls = new Map(); cardTask = t.id;
   updateCards();
@@ -404,7 +405,7 @@ function renderTasks(){
     <h3>${esc(t.title || 'Untitled')}</h3>
     <div class="hint">${t.level ? `<b>${esc(t.level)}</b> · ` : ''}${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.src==='lesson' ? ' · from your lessons' : ''}</div>
     ${live.taskId===t.id ? '<span class="pill g" style="align-self:start">On the board now</span>' : ''}
-    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button>${quizQs(t).length ? `<button class="ghost" data-quiz="${esc(t.id)}">Quiz race</button>` : ''}<button class="ghost" data-hw="${esc(t.id)}">Set as homework</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
+    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Re-send':esc(send)}</button>${quizQs(t).length ? `<button class="ghost" data-quiz="${esc(t.id)}">Quiz race</button><button class="ghost" data-team="${esc(t.id)}">Team battle</button>` : ''}<button class="ghost" data-hw="${esc(t.id)}">Set as homework</button><button class="ghost" data-edit="${esc(t.id)}">Edit</button><button class="ghost" data-dup="${esc(t.id)}">Copy</button><button class="ghost" data-del="${esc(t.id)}">Delete</button></div>
   </div>`).join('')}</div>` : `<div class="empty">No tasks ${levelFilter==='all'?'yet':'at this level'}. Press <b>New task</b>, or ask Claude for your next lesson — its exercises appear here by themselves.</div>`}
   <div id="edWrap"></div></main>`;
   bindGroupSelect();
@@ -413,6 +414,7 @@ function renderTasks(){
   root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => { if (!curGroup) { say('Make a group in Settings first.', 4000); return; } write(liveDoc(), {taskId: b.dataset.push, at: Date.now(), locked: false}); showKeyOn = false; location.hash = 'live'; });
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(structuredClone(tasks.get(b.dataset.edit))));
   root.querySelectorAll('[data-quiz]').forEach(b => b.onclick = () => startQuiz(b.dataset.quiz));
+  root.querySelectorAll('[data-team]').forEach(b => b.onclick = () => startQuiz(b.dataset.team, 20, 'teams'));
   root.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const t = tasks.get(b.dataset.hw); openHwEditor({id: uid(), title: t.title, ins: t.ins || '', text: t.text || '', due: '', groups: curGroup ? [curGroup] : [], pids: [], qs: structuredClone(t.qs || [])}); });
   root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); delete c.src; write('tasks/' + c.id, c); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -1029,63 +1031,107 @@ function updateStudentHw(){
 }
 document.addEventListener('saved', e => { if (!teacher && String(e.detail).startsWith('hwsubs/')) { const sv = $('#hSave'); if (sv && sv.textContent === 'Saving…') sv.textContent = 'Saved'; } });
 
-/* ================ LIVE QUIZ RACE ================ */
+/* ================ LIVE QUIZ RACE + TEAM BATTLE ================ */
 const QCOL = [['#d8231a','▲'],['#1d4ed8','◆'],['#c9971f','●'],['#138a4b','■'],['#7c3aed','★'],['#0e7490','✚']];
+const TEAMS = [{n:'Red', c:'#d8231a'}, {n:'Blue', c:'#1d4ed8'}, {n:'Gold', c:'#b8860b'}, {n:'Green', c:'#138a4b'}];
 let games = new Map(), gameAns = new Map(), myGame = null, myGA = null, quizTimer = null, qSeenAt = {}, gameHostDraw = null;
 const quizQs = t => (t?.qs || []).map((q, i) => ({...q, _i: i})).filter(q => q.t === 'mc' || q.t === 'gap');
 const ordinal = n => n + (['th','st','nd','rd'][(n % 100 - 20) % 10] || ['th','st','nd','rd'][n % 100] || 'th');
+const MAXP = 20;
+/* Correct answers score 20 points if answered at once, losing 1 point per twentieth of the time (1 point per second at 20 s), never below 1. */
 function qPoints(q, a, dur){
   if (!a || a.a === undefined || a.a === null || a.a === '') return 0;
   if (!autoMark(q, a.a)) return 0;
-  const frac = Math.min(Math.max((a.ms || 0) / (dur * 1000), 0), 1);
-  return Math.round(1000 - 500 * frac);
+  const frac = Math.min(Math.max((a.ms || 0) / (dur * 1000), 0), 0.9999);
+  return Math.max(1, MAXP - Math.floor(frac * MAXP));
 }
 function gamePlayers(g){
   const out = [];
   for (const [id, d] of gameAns) if (d.game === g.id && d.gid === g.gid) out.push({id, uid: d.owner, name: d.name || nameOf(d.owner), ans: d.ans || {}});
-  return out;
+  return out.sort((a,b) => a.name.localeCompare(b.name));
 }
 function gameScores(g, upto){
   const t = tasks.get(g.taskId), qs = quizQs(t);
   return gamePlayers(g).map(p => {
     let s = 0, last = 0, right = 0;
     for (let i = 0; i <= upto && i < qs.length; i++) { const pts = qPoints(qs[i], p.ans[i], g.dur); s += pts; if (pts) right++; if (i === upto) last = pts; }
-    return {...p, s, last, right};
+    return {...p, s, last, right, team: (g.teams || {})[p.uid]};
   }).sort((a,b) => b.s - a.s || a.name.localeCompare(b.name));
 }
+function teamTotals(g, upto){
+  const sc = gameScores(g, upto);
+  const ts = Array.from({length: g.nt || 3}, (_, i) => ({i, n: TEAMS[i].n, c: TEAMS[i].c, s: 0, last: 0, members: []}));
+  for (const p of sc) { const t = ts[p.team]; if (t) { t.s += p.s; t.last += p.last; t.members.push(p); } }
+  ts.forEach(t => t.r = 1 + ts.filter(o => o.s > t.s).length);
+  return ts;
+}
 /* ---- teacher ---- */
-function startQuiz(taskId, dur){
+function startQuiz(taskId, dur, mode){
   if (!curGroup) { say('Make a group in Settings first.', 4000); return; }
   const t = tasks.get(taskId); if (!quizQs(t).length) { say('This task has no multiple-choice or gap questions for a quiz.', 4000); return; }
-  const g = {id: uid(), gid: curGroup, taskId, title: t.title, state: 'lobby', qi: -1, dur: dur || 20, n: quizQs(t).length, at: Date.now(), scores: {}, top: []};
+  const g = {id: uid(), gid: curGroup, taskId, title: t.title, mode: mode || 'race', nt: 3, teams: {}, roster: {}, state: 'lobby', qi: -1, dur: dur || 20, n: quizQs(t).length, at: Date.now(), scores: {}, top: [], teamScores: []};
   games.set(curGroup, g); write('game/' + curGroup, g);
   location.hash = 'quiz';
 }
 function setGame(patch){ const g = {...games.get(curGroup), ...patch}; games.set(curGroup, g); write('game/' + curGroup, g); renderQuizHost(); }
+function shuffled(a){ a = [...a]; for (let i = a.length - 1; i > 0; i--) { const r = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[r]] = [a[r], a[i]]; } return a; }
+function makeTeams(g){
+  const ps = shuffled(gamePlayers(g)), teams = {}, roster = {};
+  const offset = crypto.getRandomValues(new Uint32Array(1))[0] % g.nt;
+  ps.forEach((p, i) => { teams[p.uid] = (i + offset) % g.nt; roster[p.uid] = {n: p.name, t: teams[p.uid]}; });
+  return {teams, roster};
+}
+/* players who joined after teams were made go into the smallest team */
+function fillTeams(g){
+  if (g.mode !== 'teams' || !g.teams || !Object.keys(g.teams).length) return null;
+  const ps = gamePlayers(g), teams = {...g.teams}, roster = {...(g.roster || {})};
+  let changed = false;
+  for (const p of ps) if (teams[p.uid] === undefined) {
+    const sizes = Array.from({length: g.nt}, (_, i) => Object.values(teams).filter(v => v === i).length);
+    const min = Math.min(...sizes), opts = sizes.map((s, i) => s === min ? i : -1).filter(i => i >= 0);
+    teams[p.uid] = opts[crypto.getRandomValues(new Uint32Array(1))[0] % opts.length]; roster[p.uid] = {n: p.name, t: teams[p.uid]}; changed = true;
+  }
+  return changed ? {teams, roster} : null;
+}
 function publishScores(g, upto){
   const sc = gameScores(g, upto), scores = {};
   sc.forEach(p => { scores[p.uid] = {s: p.s, r: 1 + sc.filter(o => o.s > p.s).length, last: p.last, of: sc.length}; });
-  return {scores, top: sc.slice(0, 5).map(p => ({name: p.name, s: p.s}))};
+  const out = {scores, top: sc.slice(0, 5).map(p => ({name: p.name, s: p.s}))};
+  if (g.mode === 'teams') out.teamScores = teamTotals(g, upto).map(t => ({n: t.n, s: t.s, r: t.r, last: t.last}));
+  return out;
 }
 function quizNext(){
   const g = games.get(curGroup); if (!g) return;
-  if (g.state === 'lobby') return setGame({state: 'question', qi: 0, qAt: Date.now()});
+  if (g.state === 'lobby') {
+    let patch = {state: 'question', qi: 0, qAt: Date.now()};
+    if (g.mode === 'teams' && !Object.keys(g.teams || {}).length) Object.assign(patch, makeTeams(g));
+    return setGame(patch);
+  }
   if (g.state === 'question') return setGame({state: 'reveal', ...publishScores(g, g.qi)});
-  if (g.state === 'reveal') return setGame({state: 'board'});
-  if (g.state === 'board') return g.qi + 1 < g.n ? setGame({state: 'question', qi: g.qi + 1, qAt: Date.now()}) : setGame({state: 'final', ...publishScores(g, g.qi)});
+  if (g.state === 'reveal' || g.state === 'board') return g.qi + 1 < g.n ? setGame({state: 'question', qi: g.qi + 1, qAt: Date.now()}) : setGame({state: 'final', ...publishScores(g, g.qi)});
+}
+function teamBarsHTML(ts, big){
+  const max = Math.max(1, ...ts.map(t => t.s));
+  return `<div class="tb ${big ? 'big' : ''}">${[...ts].sort((a,b) => b.s - a.s).map(t => `<div class="tb-row"><span class="tb-name" style="--c:${t.c}">Team ${esc(t.n)}</span><span class="tb-track"><b style="width:${Math.max(3, t.s / max * 100)}%;background:${t.c}"></b></span><span class="tb-s">${t.s}${t.last ? `<small> +${t.last}</small>` : ''}</span></div>`).join('')}</div>`;
 }
 function renderQuizHost(){
   if (view() !== 'quiz') { clearInterval(quizTimer); quizTimer = null; return; }
-  const g = games.get(curGroup);
-  if (!g || g.state === 'off') { root.innerHTML = `<main><div class="empty">No quiz running for this group. On <a href="#tasks">Tasks</a>, press <b>Quiz race</b> on a task.</div></main>`; return; }
+  let g = games.get(curGroup);
+  if (!g || g.state === 'off') { root.innerHTML = `<main><div class="empty">No game running for this group. On <a href="#tasks">Tasks</a>, press <b>Quiz race</b> or <b>Team battle</b> on a task.</div></main>`; return; }
+  const fill = fillTeams(g); if (fill) { setGame(fill); return; }
+  const isT = g.mode === 'teams', label = isT ? 'Team battle' : 'Quiz race';
   const t = tasks.get(g.taskId), qs = quizQs(t), q = qs[g.qi], players = gamePlayers(g);
   const link = location.host + location.pathname.replace(/\/$/, '');
+  const teamsMade = isT && Object.keys(g.teams || {}).length > 0;
   let body = '';
   if (g.state === 'lobby') {
-    body = `<div class="qz-lobby"><div class="qz-eyebrow">Quiz race</div><h1>${esc(g.title)}</h1>
+    const lobbyPlayers = teamsMade
+      ? `<div class="qz-teams">${Array.from({length: g.nt}, (_, i) => `<div class="qz-team" style="--c:${TEAMS[i].c}"><h3>Team ${TEAMS[i].n}</h3>${players.filter(p => g.teams[p.uid] === i).map(p => `<span class="qz-chip" data-u="${esc(p.uid)}"></span>`).join('')}</div>`).join('')}</div>`
+      : `<div class="qz-players">${players.length ? players.map(p => `<span class="qz-chip" data-u="${esc(p.uid)}"></span>`).join('') : '<span class="qz-wait">Waiting for players…</span>'}</div>`;
+    body = `<div class="qz-lobby"><div class="qz-eyebrow">${label}</div><h1>${esc(g.title)}</h1>
       <p class="qz-join">Go to <b>${esc(link)}</b> and join with code <b class="qz-code">${esc(gcode())}</b></p>
-      <div class="qz-players">${players.length ? players.map(p => `<span class="qz-chip"></span>`).join('') : '<span class="qz-wait">Waiting for players…</span>'}</div>
-      <p class="qz-count"><b>${players.length}</b> player${players.length === 1 ? '' : 's'} ready · ${g.n} questions · ${g.dur} seconds each</p></div>`;
+      ${lobbyPlayers}
+      <p class="qz-count"><b>${players.length}</b> player${players.length === 1 ? '' : 's'} ready · ${g.n} questions · ${g.dur} seconds each · ${MAXP} points down to 1 for a right answer${isT ? ` · ${g.nt} teams` : ''}</p></div>`;
   } else if (g.state === 'question' && q) {
     const answered = players.filter(p => p.ans[g.qi] !== undefined).length;
     body = `<div class="qz-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span class="qz-tleft" id="qzT">${g.dur}</span><span>${answered} / ${players.length} answered</span></div>
@@ -1098,32 +1144,57 @@ function renderQuizHost(){
     body = `<div class="qz-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span>${right} of ${players.length} got it right</span></div>
       <h1 class="qz-prompt">${esc(q.p).replace(GAP, `<span class="qz-gap ok">${esc(keyText(q))}</span>`)}</h1>
       ${q.t === 'mc' ? `<div class="qz-opts">${(q.o||[]).map((o,i) => `<div class="qz-opt ${i === Number(q.k) ? 'right' : 'dim'}" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span>${esc(o)}<span class="qz-n">${counts[i]}</span></div>`).join('')}</div>`
-        : `<p class="qz-type">Answer: <b>${esc(keyText(q))}</b></p>`}</div>`;
+        : `<p class="qz-type">Answer: <b>${esc(keyText(q))}</b></p>`}
+      ${isT ? teamBarsHTML(teamTotals(g, g.qi), false) : ''}</div>`;
   } else if (g.state === 'board') {
     const sc = gameScores(g, g.qi);
-    body = `<div class="qz-board"><div class="qz-eyebrow">Leaderboard · after question ${g.qi + 1} of ${g.n}</div>
+    body = isT
+      ? `<div class="qz-board"><div class="qz-eyebrow">Team scores · after question ${g.qi + 1} of ${g.n}</div>${teamBarsHTML(teamTotals(g, g.qi), true)}
+         <p class="qz-mvp">Top players: ${sc.slice(0, 3).map((p, i) => `<span class="qz-nm" style="--c:${TEAMS[p.team]?.c || '#fff'}"></span> ${p.s}`).join(' · ')}</p></div>`
+      : `<div class="qz-board"><div class="qz-eyebrow">Leaderboard · after question ${g.qi + 1} of ${g.n}</div>
       <ol>${sc.slice(0, 5).map(p => `<li><span class="qz-nm"></span><span class="qz-gain">${p.last ? '+' + p.last : ''}</span><b>${p.s}</b></li>`).join('')}</ol></div>`;
   } else if (g.state === 'final') {
-    const sc = gameScores(g, g.n - 1), pod = [sc[1], sc[0], sc[2]];
-    body = `<div class="qz-final"><div class="qz-eyebrow">Final results</div><h1>${sc[0] ? 'Winner!' : 'No players'}</h1>
-      <div class="qz-podium">${pod.map((p, i) => p ? `<div class="qz-pod p${[2,1,3][i]}"><div class="qz-pname"></div><div class="qz-pscore">${p.s}</div><div class="qz-block">${[2,1,3][i]}</div></div>` : '<div></div>').join('')}</div>
-      ${sc.length > 3 ? `<p class="hint">${sc.slice(3).map((p,i) => `${i + 4}. <span class="qz-rest"></span> ${p.s}`).join(' · ')}</p>` : ''}
-      <div class="qz-confetti" aria-hidden="true">${Array.from({length: 40}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .35}s;--c:${QCOL[i % 4][0]}"></i>`).join('')}</div></div>`;
+    const sc = gameScores(g, g.n - 1);
+    if (isT) {
+      const ts = teamTotals(g, g.n - 1).sort((a,b) => b.s - a.s), top = ts.filter(x => x.r === 1);
+      const win = top.length > 1 ? `It's a draw: ${top.map(x => 'Team ' + x.n).join(' and ')}!` : `Team ${ts[0].n} wins!`;
+      body = `<div class="qz-final"><div class="qz-eyebrow">Final results</div><h1 style="color:${top.length > 1 ? '#fff' : ts[0].c};text-shadow:0 2px 0 #fff">${esc(win)}</h1>
+        ${teamBarsHTML(ts, true)}
+        ${sc[0] ? `<p class="qz-mvp">Star player: <span class="qz-nm" style="--c:${TEAMS[sc[0].team]?.c || '#fff'}"></span> with ${sc[0].s} points</p>` : ''}
+        <div class="qz-confetti" aria-hidden="true">${Array.from({length: 40}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .35}s;--c:${top.length > 1 ? QCOL[i % 4][0] : ts[0].c}"></i>`).join('')}</div></div>`;
+    } else {
+      const pod = [sc[1], sc[0], sc[2]];
+      body = `<div class="qz-final"><div class="qz-eyebrow">Final results</div><h1>${sc[0] ? 'Winner!' : 'No players'}</h1>
+        <div class="qz-podium">${pod.map((p, i) => p ? `<div class="qz-pod p${[2,1,3][i]}"><div class="qz-pname"></div><div class="qz-pscore">${p.s}</div><div class="qz-block">${[2,1,3][i]}</div></div>` : '<div></div>').join('')}</div>
+        ${sc.length > 3 ? `<p class="hint">${sc.slice(3).map((p,i) => `${i + 4}. <span class="qz-rest"></span> ${p.s}`).join(' · ')}</p>` : ''}
+        <div class="qz-confetti" aria-hidden="true">${Array.from({length: 40}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .35}s;--c:${QCOL[i % 4][0]}"></i>`).join('')}</div></div>`;
+    }
   }
-  const btn = g.state === 'lobby' ? 'Start quiz' : g.state === 'question' ? 'Show answer' : g.state === 'reveal' ? 'Leaderboard' : g.state === 'board' ? (g.qi + 1 < g.n ? 'Next question' : 'Final results') : '';
+  const last = g.qi + 1 >= g.n;
+  const btn = g.state === 'lobby' ? (isT && !teamsMade ? 'Make teams and start' : 'Start') : g.state === 'question' ? 'Show answer' : (g.state === 'reveal' || g.state === 'board') ? (last ? 'Final results' : 'Next question') : '';
   root.innerHTML = `<main class="qz-wrap"><div class="qz-stage">${body}</div>
     <div class="bar qz-ctrl">${btn ? `<button class="pri" id="qzNext">${btn}</button>` : ''}
+      ${g.state === 'reveal' ? `<button class="ghost" id="qzBoard">${isT ? 'Team scores' : 'Leaderboard'}</button>` : ''}
+      ${g.state === 'lobby' && isT ? `<button class="ghost" id="qzMake">${teamsMade ? 'Shuffle teams' : 'Make teams'}</button><label class="chk">Teams <select id="qzNt">${[2,3,4].map(n => `<option ${n === g.nt ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       ${g.state === 'lobby' ? `<label class="chk">Seconds per question <select id="qzDur">${[10,15,20,30,45].map(s => `<option ${s === g.dur ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
       ${g.state === 'final' ? '<button class="pri" id="qzAgain">Play again</button>' : ''}
       <button class="ghost" id="qzFs">Full screen</button><button class="ghost" id="qzEnd">${g.state === 'final' ? 'Close game' : 'End game'}</button>
       <span class="hint">Space = next</span></div></main>`;
   // names via textContent
-  if (g.state === 'lobby') root.querySelectorAll('.qz-chip').forEach((c, i) => c.textContent = players[i].name);
+  const nameByUid = Object.fromEntries(players.map(p => [p.uid, p.name]));
+  root.querySelectorAll('.qz-chip[data-u]').forEach(c => c.textContent = nameByUid[c.dataset.u] || '');
   if (g.state === 'board') { const sc = gameScores(g, g.qi); root.querySelectorAll('.qz-nm').forEach((c, i) => c.textContent = sc[i].name); }
-  if (g.state === 'final') { const sc = gameScores(g, g.n - 1), pod = [sc[1], sc[0], sc[2]].filter(Boolean); root.querySelectorAll('.qz-pname').forEach((c, i) => c.textContent = pod[i].name); root.querySelectorAll('.qz-rest').forEach((c, i) => c.textContent = sc[i + 3].name); }
+  if (g.state === 'final') {
+    const sc = gameScores(g, g.n - 1);
+    if (isT) { const c = root.querySelector('.qz-nm'); if (c && sc[0]) c.textContent = sc[0].name; }
+    else { const pod = [sc[1], sc[0], sc[2]].filter(Boolean); root.querySelectorAll('.qz-pname').forEach((c, i) => c.textContent = pod[i].name); root.querySelectorAll('.qz-rest').forEach((c, i) => c.textContent = sc[i + 3].name); }
+  }
   $('#qzNext')?.addEventListener('click', quizNext);
+  $('#qzBoard')?.addEventListener('click', () => setGame({state: 'board'}));
+  $('#qzMake')?.addEventListener('click', () => { if (!players.length) { say('Wait for players to join first.', 3000); return; } setGame(makeTeams(games.get(curGroup))); });
+  $('#qzNt')?.addEventListener('change', e => { const nt = Number(e.target.value); const g2 = {...games.get(curGroup), nt}; setGame(Object.keys(g2.teams || {}).length ? {nt, ...makeTeams(g2)} : {nt}); });
   $('#qzDur')?.addEventListener('change', e => setGame({dur: Number(e.target.value)}));
-  $('#qzAgain')?.addEventListener('click', () => startQuiz(g.taskId, g.dur));
+  $('#qzAgain')?.addEventListener('click', () => startQuiz(g.taskId, g.dur, g.mode));
   $('#qzEnd').onclick = e => { const b = e.currentTarget; if (g.state !== 'final' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? End game'; return; } write('game/' + curGroup, {...g, state: 'off'}); games.set(curGroup, {...g, state: 'off'}); location.hash = 'live'; };
   $('#qzFs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e){} };
   clearInterval(quizTimer); quizTimer = null;
@@ -1148,13 +1219,18 @@ function ensureGameJoin(){
 }
 function renderStudentGame(){
   const g = myGame, t = tasks.get(g.taskId), qs = quizQs(t), q = qs[g.qi];
-  const sc = (g.scores || {})[me];
+  const isT = g.mode === 'teams', myT = isT ? (g.teams || {})[me] : undefined, team = myT !== undefined ? TEAMS[myT] : null;
+  const sc = (g.scores || {})[me], tsc = team ? (g.teamScores || [])[myT] : null;
   const mine = myGA && myGA.game === g.id ? (myGA.ans || {})[g.qi] : undefined;
-  const key = [g.id, g.state, g.qi, mine ? 1 : 0].join(':');
+  const key = [g.id, g.state, g.qi, mine ? 1 : 0, myT ?? '-', Object.keys(g.teams || {}).length].join(':');
   if (stuDrawn === key && $('#qzs')) return;
   stuDrawn = key;
+  const teamTag = team ? `<div class="qz-s-team" style="--c:${team.c}">Team ${team.n}</div>` : '';
+  const mates = team ? Object.entries(g.roster || {}).filter(([u, r]) => r.t === myT && u !== me).map(([, r]) => r.n) : [];
   let html = '';
-  if (g.state === 'lobby') html = `<div class="qz-s-wait"><div class="dot"></div><h2>You're in, <span id="qzMe"></span>!</h2><p>Look at the big screen. The quiz starts soon.</p></div>`;
+  if (g.state === 'lobby') html = `<div class="qz-s-wait">${team ? '' : '<div class="dot"></div>'}<h2>You're in, <span id="qzMe"></span>!</h2>
+    ${team ? `<p>You're in <b style="color:${team.c}">Team ${team.n}</b>${mates.length ? ' with <span id="qzMates"></span>' : ''}.</p>` : isT ? '<p>Your teacher will put you in a team soon.</p>' : ''}
+    <p>Look at the big screen. The game starts soon.</p></div>`;
   else if (g.state === 'question' && q) {
     if (!qSeenAt[g.id + ':' + g.qi]) qSeenAt[g.id + ':' + g.qi] = performance.now();
     if (mine !== undefined) html = `<div class="qz-s-wait"><div class="dot"></div><h2>Answer sent!</h2><p>Waiting for everyone…</p></div>`;
@@ -1165,13 +1241,16 @@ function renderStudentGame(){
   } else if ((g.state === 'reveal' || g.state === 'board') && q) {
     const ok = mine !== undefined && autoMark(q, mine.a);
     html = `<div class="qz-s-res ${ok ? 'ok' : 'no'}"><h2>${mine === undefined ? 'Too slow!' : ok ? 'Correct!' : 'Not this time'}</h2>
-      ${sc ? `<p class="qz-s-pts">${ok ? '+' + sc.last : '+0'}</p><p>Total <b>${sc.s}</b> · you're <b>${ordinal(sc.r)}</b> of ${sc.of}</p>` : ''}
+      ${sc ? `<p class="qz-s-pts">${ok ? '+' + sc.last : '+0'}</p><p>You: <b>${sc.s}</b> points${isT ? '' : ` · you're <b>${ordinal(sc.r)}</b> of ${sc.of}`}</p>` : ''}
+      ${tsc ? `<p>Team ${team.n}: <b>${tsc.s}</b> points · <b>${ordinal(tsc.r)}</b> of ${(g.teamScores || []).length}</p>` : ''}
       ${!ok ? `<p>Answer: <b>${esc(keyText(q))}</b></p>` : ''}</div>`;
   } else if (g.state === 'final') {
-    html = `<div class="qz-s-res final"><h2>${sc ? (sc.r === 1 ? 'You won!' : `You came ${ordinal(sc.r)}!`) : 'Game over'}</h2>${sc ? `<p class="qz-s-pts">${sc.s}</p><p>points · ${sc.of} players</p>` : ''}<p>Great game! Wait for your teacher.</p></div>`;
+    if (isT && tsc) html = `<div class="qz-s-res final" style="background:${team.c}"><h2>${tsc.r === 1 ? `Team ${team.n} wins!` : `Team ${team.n} came ${ordinal(tsc.r)}`}</h2><p class="qz-s-pts">${tsc.s}</p><p>team points</p>${sc ? `<p>You scored <b>${sc.s}</b> for your team.</p>` : ''}<p>Great game! Wait for your teacher.</p></div>`;
+    else html = `<div class="qz-s-res final"><h2>${sc ? (sc.r === 1 ? 'You won!' : `You came ${ordinal(sc.r)}!`) : 'Game over'}</h2>${sc ? `<p class="qz-s-pts">${sc.s}</p><p>points · ${sc.of} players</p>` : ''}<p>Great game! Wait for your teacher.</p></div>`;
   }
-  root.innerHTML = `<main><div class="st" id="qzs"><div class="qz-eyebrow">Quiz race · ${esc(g.title)}</div>${html}</div></main>`;
+  root.innerHTML = `<main><div class="st" id="qzs">${teamTag}<div class="qz-eyebrow">${isT ? 'Team battle' : 'Quiz race'} · ${esc(g.title)}</div>${html}</div></main>`;
   const n = $('#qzMe'); if (n) n.textContent = myStudent?.name || '';
+  const m = $('#qzMates'); if (m) m.textContent = mates.join(', ');
   const send = a => {
     const ms = performance.now() - (qSeenAt[g.id + ':' + g.qi] || performance.now());
     myGA = {...myGA, ans: {...(myGA.ans || {}), [g.qi]: {a, ms: Math.round(ms)}}};

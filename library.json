@@ -2019,6 +2019,614 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "b1b2-team-battle-50",
+   "level": "B1-B2",
+   "title": "B1–B2 Team battle · 50 questions",
+   "ins": "Grammar and vocabulary. Choose the correct answer. Be quick!",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "By the time we arrived, the film ___.",
+     "o": [
+      "was already starting",
+      "had already started",
+      "already started",
+      "has already started"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I ___ here for three years, and I still love it.",
+     "o": [
+      "am living",
+      "have been living",
+      "lived",
+      "live"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "If I had known about the party, I ___.",
+     "o": [
+      "will come",
+      "would come",
+      "came",
+      "would have come"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I wish I ___ speak French. It would be so useful.",
+     "o": [
+      "would",
+      "will",
+      "can",
+      "could"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The new bridge ___ next year.",
+     "o": [
+      "is building",
+      "will be built",
+      "will build",
+      "builds"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She said she ___ call me the next day.",
+     "o": [
+      "shall",
+      "is going",
+      "will",
+      "would"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He isn't answering. He ___ be asleep.",
+     "o": [
+      "can't",
+      "should",
+      "mustn't",
+      "must"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "That ___ be Tom at the door. He's in London today.",
+     "o": [
+      "should",
+      "must",
+      "might",
+      "can't"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'm really looking forward to ___ you.",
+     "o": [
+      "seeing",
+      "seen",
+      "see",
+      "be seeing"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She managed ___ the exam despite being ill.",
+     "o": [
+      "to pass",
+      "passed",
+      "pass",
+      "passing"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Do you mind ___ the window?",
+     "o": [
+      "opened",
+      "to open",
+      "opening",
+      "open"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'm not used to ___ up so early.",
+     "o": [
+      "be getting",
+      "getting",
+      "got",
+      "get"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This is the house ___ I grew up.",
+     "o": [
+      "what",
+      "who",
+      "which",
+      "where"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My brother, ___ lives in Canada, is a doctor.",
+     "o": [
+      "who",
+      "whose",
+      "that",
+      "which"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "You ___ have told me! I would have helped.",
+     "o": [
+      "should",
+      "will",
+      "can",
+      "must"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "We didn't go out ___ the heavy rain.",
+     "o": [
+      "although",
+      "because of",
+      "despite of",
+      "so"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ being tired, she finished the race.",
+     "o": [
+      "Although",
+      "Even",
+      "Despite",
+      "However"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'll lend you the money ___ you pay me back next week.",
+     "o": [
+      "even if",
+      "unless",
+      "as long as",
+      "in case"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Take an umbrella ___ it rains.",
+     "o": [
+      "even",
+      "in case",
+      "so that",
+      "unless"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Hardly ___ arrived when the phone rang.",
+     "o": [
+      "did I",
+      "had I",
+      "I have",
+      "I had"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She asked me where ___.",
+     "o": [
+      "did I live",
+      "I lived",
+      "do I live",
+      "did I lived"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "It's time we ___ home.",
+     "o": [
+      "went",
+      "go",
+      "will go",
+      "going"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'd rather you ___ smoke in here.",
+     "o": [
+      "not",
+      "didn't",
+      "won't",
+      "don't"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He got his car ___ last week.",
+     "o": [
+      "repairing",
+      "repair",
+      "to repair",
+      "repaired"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This time tomorrow, I ___ on a beach.",
+     "o": [
+      "lie",
+      "will lie",
+      "will be lying",
+      "am lying"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "By 2030, scientists ___ a cure, I hope.",
+     "o": [
+      "have found",
+      "will have found",
+      "find",
+      "will find"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There's ___ milk left. We need to buy some.",
+     "o": [
+      "few",
+      "a few",
+      "a lot",
+      "little"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Everyone in my class ___ a smartphone.",
+     "o": [
+      "have",
+      "has",
+      "having",
+      "are having"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She's the ___ person I've ever met.",
+     "o": [
+      "kinder",
+      "kindest",
+      "more kind",
+      "most kind"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The more you practise, the ___ you get.",
+     "o": [
+      "best",
+      "good",
+      "better",
+      "more good"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Can you ___ a favour for me?",
+     "o": [
+      "give",
+      "do",
+      "take",
+      "make"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "We need to ___ a decision soon.",
+     "o": [
+      "do",
+      "take part",
+      "make",
+      "get"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I can't ___ up with this noise any more!",
+     "o": [
+      "make",
+      "put",
+      "get",
+      "take"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The meeting has been ___ until Friday.",
+     "o": [
+      "put out",
+      "set up",
+      "put off",
+      "called up"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Please ___ in this form with your details.",
+     "o": [
+      "full",
+      "feel",
+      "fill",
+      "fall"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She ___ her mother. They have the same eyes.",
+     "o": [
+      "looks after",
+      "looks up",
+      "takes after",
+      "takes up"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I ___ across an old photo while cleaning.",
+     "o": [
+      "came",
+      "got",
+      "took",
+      "went"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "It was a very ___ film. I almost fell asleep.",
+     "o": [
+      "bore",
+      "boring",
+      "boredom",
+      "bored"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Her ___ to help others is amazing.",
+     "o": [
+      "willing",
+      "willingly",
+      "willingness",
+      "will"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The ___ of the city has grown fast.",
+     "o": [
+      "populate",
+      "population",
+      "popularity",
+      "popular"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He's very ___. He never gives up.",
+     "o": [
+      "determined",
+      "determination",
+      "determining",
+      "determine"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Don't ___ attention to what they say.",
+     "o": [
+      "take",
+      "make",
+      "give",
+      "pay"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Let's ___ the most of the sunny weather.",
+     "o": [
+      "have",
+      "take",
+      "do",
+      "make"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'm ___ of spiders.",
+     "o": [
+      "scaring",
+      "scare",
+      "scared",
+      "scary"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The prices ___ by 10% last year.",
+     "o": [
+      "rose",
+      "arose",
+      "risen",
+      "raised"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Could you ___ me your pen for a minute?",
+     "o": [
+      "rent",
+      "lend",
+      "give back",
+      "borrow"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'll ___ you know as soon as I hear anything.",
+     "o": [
+      "make",
+      "let",
+      "have",
+      "get"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He ___ his driving test on his first try.",
+     "o": [
+      "won",
+      "passed",
+      "succeeded",
+      "past"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "It's a ___ of time arguing about it.",
+     "o": [
+      "loss",
+      "waste",
+      "lack",
+      "miss"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The flight was cancelled ___ to bad weather.",
+     "o": [
+      "due",
+      "since",
+      "because",
+      "despite"
+     ],
+     "k": 0,
+     "pts": 1
+    }
+   ]
   }
  ]
 }

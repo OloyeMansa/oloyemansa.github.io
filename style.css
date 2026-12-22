@@ -288,3 +288,22 @@ td.codecell{font-family:Sora,sans-serif;font-weight:800;letter-spacing:.12em;col
 .passage p{margin:0;font-size:20px;line-height:1.6;white-space:pre-wrap}
 .passage ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:4px;font-size:17px}
 .board .passage{background:rgba(255,255,255,.95);margin:10px 0 18px}
+/* ===== Team battle ===== */
+.qz-teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:24px 0;text-align:left}
+.qz-team{background:rgba(255,255,255,.07);border-top:8px solid var(--c);border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;min-height:120px}
+.qz-team h3{width:100%;color:#fff;font-size:24px;margin-bottom:4px}
+.qz-team .qz-chip{font-size:18px;padding:6px 14px}
+.tb{display:grid;gap:12px;margin:18px auto 0;max-width:900px;width:100%}
+.tb-row{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:14px;align-items:center}
+.tb-name{font-weight:800;font-size:20px;color:#fff;border-left:8px solid var(--c);padding-left:10px}
+.tb-track{height:22px;background:rgba(255,255,255,.12);border-radius:12px;overflow:hidden}
+.tb-track b{display:block;height:100%;border-radius:12px;transition:width .6s ease}
+.tb-s{font-family:Sora,sans-serif;font-weight:800;font-size:24px;color:#fff;text-align:right}
+.tb-s small{font-size:14px;color:#8fe3ad;font-family:Atkinson Hyperlegible,sans-serif}
+.tb.big .tb-row{grid-template-columns:200px minmax(0,1fr) 140px}
+.tb.big .tb-name{font-size:30px}.tb.big .tb-track{height:44px}.tb.big .tb-s{font-size:40px}
+.qz-mvp{color:#fff;font-size:22px;margin-top:22px}
+.qz-mvp .qz-nm{font-weight:800;border-bottom:4px solid var(--c)}
+.qz-s-team{background:var(--c);color:#fff;font-weight:800;text-align:center;border-radius:12px;padding:10px;font-size:20px;margin-bottom:10px}
+@media(max-width:700px){.tb-row,.tb.big .tb-row{grid-template-columns:90px minmax(0,1fr) 70px}.tb.big .tb-name,.tb-name{font-size:16px}.tb.big .tb-s,.tb-s{font-size:20px}.tb.big .tb-track{height:24px}}
+.qz-q .tb{margin-top:16px}.qz-q .qz-opt{min-height:72px}
