@@ -34,4 +34,4 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (OFL).
-- After changing a `.js` or `.css` file, raise the `?v=20` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=21` number everywhere it appears, so phones load the new file.

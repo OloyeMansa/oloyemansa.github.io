@@ -1,15 +1,38 @@
 /* Words, example sentences and the level test.
    One line per word:  word | meaning | example sentence | picture (optional)
    Every example sentence is also used in "Build the sentence" and "Listen and write". */
+/* other correct orders of an example sentence, for "Build the sentence" */
+const ALT = {
+  'We have rice and fish today.': ['We have fish and rice today.'],
+  'My bedroom is small and warm.': ['My bedroom is warm and small.'],
+  'They go to school by bus.': ['They go by bus to school.'],
+  'Put on your coat, please.': ['Put your coat on, please.', 'Please put on your coat.', 'Please put your coat on.'],
+  'Please close the door.': ['Close the door please.'],
+  'My new shoes are blue.': ['My blue shoes are new.'],
+  'The climate is changing quickly.': ['The climate is quickly changing.'],
+  'Air pollution is a serious problem here.': ['Air pollution here is a serious problem.'],
+  'He gave up smoking last year.': ['He gave smoking up last year.'],
+  'I found out the truth by accident.': ['I found the truth out by accident.'],
+  'They put off the meeting until Monday.': ['They put the meeting off until Monday.'],
+  'She turned down the job offer.': ['She turned the job offer down.'],
+  'She pointed out a mistake in my essay.': ['She pointed a mistake out in my essay.'],
+  'He is ambitious and works hard.': ['He works hard and is ambitious.'],
+  'I often have lunch with a colleague.': ['I have lunch with a colleague often.'],
+  'I commute to the city by train.': ['I commute by train to the city.'],
+  'We rely on our phones too much.': ['We rely too much on our phones.'],
+  'We only eat out once in a blue moon.': ['We eat out only once in a blue moon.'],
+  'The party soon got out of hand.': ['The party got out of hand soon.'],
+  'The champion was charming and self-effacing.': ['The champion was self-effacing and charming.']
+};
 const W = {
 A1: {
   family: ['My family', `
-mother|the woman who has a child|My mother is a doctor.|👩
-father|the man who has a child|His father works in a bank.|👨
+mother|your parent, a woman|My mother is a doctor.|👩
+father|your parent, a man|His father works in a bank.|👨
 sister|a girl with the same parents as you|My sister is ten years old.|👧
 brother|a boy with the same parents as you|Her brother likes football.|👦
-grandmother|your mother's mother|My grandmother makes good soup.|👵
-grandfather|your father's father|My grandfather has a big garden.|👴
+grandmother|the mother of your mum or dad|My grandmother makes good soup.|👵
+grandfather|the father of your mum or dad|My grandfather has a big garden.|👴
 baby|a very young child|The baby is asleep.|👶
 husband|the man a woman is married to|Her husband is very tall.|🤵
 wife|the woman a man is married to|His wife is a teacher.|👰
@@ -40,7 +63,7 @@ play football|do a sport with a ball and two teams|We play football on Saturday.
 kitchen|the room where you cook|There is a table in the kitchen.|🍽️
 bedroom|the room where you sleep|My bedroom is small and warm.|🛌
 bathroom|the room where you wash|The bathroom is next to my room.|🛁
-chair|you sit on it|There are four chairs here.|🪑
+chair|a seat for one person|There are four chairs here.|🪑
 door|you open it to go into a room|Please close the door.|🚪
 window|glass in the wall; you look out of it|The cat is sitting at the window.|🪟
 bed|you sleep in it|Your phone is on the bed.|🛏️
@@ -258,7 +281,7 @@ widespread|existing in many places or among many people|The decision met with wi
 export const LEVELS = ['A1','A2','B1','B2','C1'];
 export const SETS = Object.fromEntries(LEVELS.map(l => [l, Object.entries(W[l]).map(([id, [title, raw]]) => ({
   id, title, level: l,
-  words: raw.trim().split('\n').map(x => { const [w, m, s, e] = x.split('|'); return {w, m, s, e: e || '', key: l + ':' + w, level: l, set: id}; })
+  words: raw.trim().split('\n').map(x => { const [w, m, s, e] = x.split('|'); return {alt: ALT[s], w, m, s, e: e || '', key: l + ':' + w, level: l, set: id}; })
 }))]));
 export const ALLWORDS = LEVELS.flatMap(l => SETS[l].flatMap(s => s.words));
 export const LEVEL_INFO = {
@@ -273,6 +296,6 @@ export const TEST = {
 A1: [['My name ___ Daniel.','is','are','am','be'],['She ___ two brothers.','has','have','is','does'],['___ you like coffee?','Do','Does','Are','Is'],['There ___ three books on the table.','are','is','be','has'],["I get up ___ seven o'clock.",'at','on','in','to']],
 A2: [['Yesterday we ___ to the beach.','went','go','gone','goes'],["I'm ___ than my brother.",'taller','more tall','tallest','tall'],["Be quiet! The baby ___.",'is sleeping','sleeps','sleep','slept'],["You ___ smoke in a hospital. It isn't allowed.","mustn't","don't have to","needn't",'might'],['How ___ sugar do you need?','much','many','few','lot']],
 B1: [['I ___ in this city since 2015.','have lived','live','am living','lived'],["If it ___ tomorrow, we'll stay at home.",'rains','will rain','rained','would rain'],['This bridge ___ in 1902.','was built','built','has built','is building'],['She asked me ___.','where I lived','where did I live','where do I live','where lived I'],['He gave ___ smoking last year.','up','off','over','down']],
-B2: [['If I had studied harder, I ___ the exam last week.','would have passed','would pass','will pass','had passed'],['He denied ___ the money.','taking','to take','take','took'],['By next June, she ___ here for ten years.','will have worked','will work','has worked','is working'],['___ the rain, the match went ahead.','Despite','Although','However','Even'],["I'd rather you ___ anyone about this.","didn't tell","don't tell","won't tell",'not tell']],
+B2: [['If I had studied harder, I ___ the exam last week.','would have passed','would pass','will pass','had passed'],['He denied ___ the money.','taking','to take','take','took'],['By next June, she ___ here for ten years.','will have worked','will work','has worked','is working'],['___ the rain, the match went ahead.','Despite','Although','However','Even'],["I'm not used to ___ up so early.",'getting','get','got','have got']],
 C1: [['Not until I got home ___ that my phone was missing.','did I realise','I realised','I did realise','realised I'],['Had we known about the delay, we ___ a later train.','would have taken','will take','had taken','took'],['The evidence is far ___ conclusive.','from','to','off','by'],['She has a natural ___ for languages.','flair','gist','glimpse','hint'],['He is widely ___ as the best player of his generation.','regarded','claimed','thought','believed']]
 };

@@ -2292,12 +2292,12 @@
     },
     {
      "t": "mc",
-     "p": "I'd rather you ___ smoke in here.",
+     "p": "You ___ better see a doctor.",
      "o": [
-      "not",
-      "didn't",
-      "won't",
-      "don't"
+      "would",
+      "had",
+      "have",
+      "should"
      ],
      "k": 1,
      "pts": 1
@@ -2627,6 +2627,24 @@
      "pts": 1
     }
    ]
+  }
+ ],
+ "fixes": [
+  {
+   "id": "b1b2-team-battle-50",
+   "p": "I'd rather you ___ smoke in here.",
+   "q": {
+    "t": "mc",
+    "p": "You ___ better see a doctor.",
+    "o": [
+     "would",
+     "had",
+     "have",
+     "should"
+    ],
+    "k": 1,
+    "pts": 1
+   }
   }
  ]
 }
