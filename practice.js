@@ -1,0 +1,262 @@
+/* Practice zone + level test. Works for students (saved with their class account)
+   and for visitors (saved in their browser). */
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=20';
+import { ic } from './icons.js?v=20';
+
+/* ---------- speech: the phone or computer reads the English aloud ---------- */
+let voice = null;
+const synth = window.speechSynthesis;
+function pickVoice(){
+  if (!synth) return;
+  const vs = synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
+  voice = vs.find(v => /en[-_]GB/i.test(v.lang) && /google|natural|premium|enhanced|siri/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0] || null;
+}
+if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
+export const canSpeak = () => { if (synth && !voice) pickVoice(); return !!voice; };
+export function speak(text, slow){
+  if (!synth || !text) return false;
+  try {
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/_{3,}/g, ' ... '));
+    u.lang = voice?.lang || 'en-GB'; if (voice) u.voice = voice;
+    u.rate = slow ? 0.55 : 0.9; synth.speak(u); return true;
+  } catch(e){ return false; }
+}
+export const sayBtns = text => `<span class="says"><button type="button" class="sayb" data-say="${attr(text)}" aria-label="Listen">${ic('volume-2', 22)}</button><button type="button" class="sayb slow" data-say="${attr(text)}" data-slow="1" aria-label="Listen slowly">${ic('turtle', 22)}</button></span>`;
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-say]'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b.dataset.slow); });
+
+/* ---------- helpers ---------- */
+export const attr = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[.,!?;:"“”]/g, '').replace(/\s+/g, ' ').trim();
+export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const day = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const STEP = [0, 1, 3, 7, 16, 40], GOAL = 30;
+const blankP = () => ({xp: 0, days: {}, box: {}, fix: {}});
+export function streakOf(p){
+  const d = p?.days || {}; let n = 0, i = d[day()] ? 0 : -1;
+  while (d[day(i)]) { n++; i--; }
+  return n;
+}
+export const xpToday = p => (p?.days || {})[day()] || 0;
+export const xpWeek = p => Array.from({length: 7}, (_, i) => (p?.days || {})[day(-i)] || 0).reduce((a, b) => a + b, 0);
+export const wordsKnown = p => Object.values(p?.box || {}).filter(b => b[0] >= 3).length;
+
+/* sentence tiles, also used inside class tasks and homework */
+export function tilesHTML(sentence, value, id){
+  const words = String(sentence).trim().split(/\s+/);
+  let seed = 7; for (const c of sentence) seed = (seed * 31 + c.charCodeAt(0)) % 9973;
+  let bank = words.map((w, i) => ({w, i})), rnd = () => (seed = (seed * 137 + 71) % 9973) / 9973;
+  for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
+  if (words.length > 2 && bank.every((b, i) => b.w === words[i])) bank.push(bank.shift());
+  const line = [];
+  for (const w of String(value || '').trim().split(/\s+/).filter(Boolean)) { const k = bank.findIndex(b => b.w === w && !line.includes(b)); if (k >= 0) line.push(bank[k]); }
+  const tok = b => `<button type="button" class="tok">${attr(b.w)}</button>`;
+  return `<div class="ord"><input type="hidden" ${id ? `id="${id}"` : ''} value="${attr(line.map(b => b.w).join(' '))}"><div class="ord-line" aria-label="Your sentence">${line.map(tok).join('')}</div><div class="ord-bank" aria-label="Words">${bank.filter(b => !line.includes(b)).map(tok).join('')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('.tok'); if (!t || t.disabled) return;
+  const o = t.closest('.ord'), line = o.querySelector('.ord-line'), bank = o.querySelector('.ord-bank'), inp = o.querySelector('input');
+  (t.parentElement === line ? bank : line).append(t); t.focus();
+  inp.value = [...line.children].map(x => x.textContent).join(' ');
+  inp.dispatchEvent(new Event('input', {bubbles: true}));
+});
+
+/* ---------- the zone ---------- */
+export function initPractice(ctx){
+  const { root, view, loadP, saveP, mistakes, tg, studentName } = ctx;
+  let lvl = null, timer = null;
+  const P = () => ({...blankP(), ...(loadP() || {})});
+  const level = () => { if (lvl) return lvl; const p = P(); return LEVELS.includes(p.lv) ? p.lv : 'A1'; };
+  function award(xp, more){
+    const p = P(), d = day(); p.xp = (p.xp || 0) + xp; p.days = {...p.days, [d]: ((p.days || {})[d] || 0) + xp};
+    const keep = Object.keys(p.days).sort().slice(-90); p.days = Object.fromEntries(keep.map(k => [k, p.days[k]]));
+    if (more) more(p); saveP(p);
+  }
+  function mark(p, key, ok){ const b = (p.box || {})[key] || [0, '']; const n = ok ? Math.min(5, b[0] + 1) : 0; p.box = {...p.box, [key]: [n, day(STEP[n])]}; }
+  const due = p => ALLWORDS.filter(w => { const b = p.box[w.key]; return b && b[1] <= day(); });
+  const openMistakes = p => mistakes().filter(m => ((p.fix || {})[m.id] || 0) < 2);
+
+  function hub(){
+    const p = P(), L = level(), t = xpToday(p), s = streakOf(p), d = due(p).length, mk = openMistakes(p).length;
+    const pct = Math.min(100, t / GOAL * 100);
+    root.innerHTML = `<main class="pz">
+      <section class="pz-top"><div class="ring" style="--p:${pct}" role="img" aria-label="${t} of ${GOAL} points today"><b>${t}</b><small>${t >= GOAL ? 'points today' : `of ${GOAL} today`}</small></div>
+        <div class="grow"><h1>Practice</h1>
+          <p class="pz-stats"><span>${ic('flame', 18)} <b>${s}</b> day${s === 1 ? '' : 's'} in a row</span><span>${ic('star', 18)} <b>${p.xp || 0}</b> points</span><span>${ic('check', 18)} <b>${wordsKnown(p)}</b> words learned</span></p>
+          <a class="btn red" href="#p-daily">${ic('play', 18)} Start today's mix</a>
+          <p class="hint">${d ? `${d} word${d === 1 ? '' : 's'} to review` : 'Ten quick questions'}${mk ? ` and ${mk} mistake${mk === 1 ? '' : 's'} to fix` : ''}</p></div></section>
+      ${mk ? `<a class="pz-fix" href="#p-fix">${ic('wrench', 24)}<span class="grow"><b>Fix your mistakes</b><br>${mk} question${mk === 1 ? '' : 's'} you got wrong in class or homework. Get each one right twice.</span><span class="btn">Fix them</span></a>` : ''}
+      <div class="bar"><h2 class="grow">Words and sentences</h2><div class="lvls" role="group" aria-label="Level">${LEVELS.map(l => `<button data-l="${l}" ${l === L ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${l}</button>`).join('')}</div></div>
+      <div class="sets">${SETS[L].map(x => { const k = x.words.filter(w => (p.box[w.key] || [0])[0] >= 3).length, seen = x.words.filter(w => p.box[w.key]).length;
+        return `<a class="set" href="#p-${L}-${x.id}"><span class="set-pic" aria-hidden="true">${x.words.slice(0, 3).map(w => w.e).filter(Boolean).join('') || attr(x.words[0].w)}</span><b>${attr(x.title)}</b><span class="prog"><b style="width:${k * 10}%"></b></span><span class="hint">${k === 10 ? 'All 10 learned' : seen ? `${k} of 10 learned` : '10 words'}</span></a>`; }).join('')}</div>
+      <p class="hint">Not sure which level is yours? <a href="#level">Take the level test</a></p>
+    </main>`;
+    root.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lvl = b.dataset.l; const q = P(); q.lv = lvl; saveP(q); hub(); });
+  }
+
+  const findSet = v => { const [, l, id, mode] = v.split('-'); const s = (SETS[l] || []).find(x => x.id === id); return s ? {s, mode} : null; };
+  function setPage(s){
+    const p = P(), base = `#p-${s.level}-${s.id}`, sp = canSpeak();
+    const G = [['cards','layers','Flashcards','Learn the words first'],['match','puzzle','Match','Words and meanings, against the clock'],['choose','target','Choose','Pick the right word'],['spell','spell-check','Spell it', sp ? 'Listen and type the word' : 'Read the meaning, type the word'],['build','shuffle','Build the sentence','Put the words in order'], ...(sp ? [['listen','headphones','Listen and write','Write the sentence you hear']] : [])];
+    root.innerHTML = `<main class="pz"><p><a href="#practice">← Practice</a></p><h1>${attr(s.title)} <span class="lv">${s.level}</span></h1>
+      <div class="modes">${G.map(([m, i, t, d]) => `<a class="mode" href="${base}-${m}">${ic(i, 26)}<b>${t}</b><span class="hint">${d}</span></a>`).join('')}</div>
+      <h2>The words</h2><ul class="wl">${s.words.map(w => { const b = (p.box[w.key] || [0])[0]; return `<li>${w.e ? `<span class="we" aria-hidden="true">${w.e}</span>` : ''}<div class="grow"><b>${attr(w.w)}</b> <span class="hint">${attr(w.m)}</span><br><i>${attr(w.s)}</i></div><span class="dots" title="${b} of 5" aria-label="Strength ${b} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>${sp ? `<button type="button" class="sayb" data-say="${attr(w.w + '. ' + w.s)}" aria-label="Listen to ${attr(w.w)}">${ic('volume-2', 20)}</button>` : ''}</li>`; }).join('')}</ul></main>`;
+  }
+
+  function cards(s){
+    let q = shuffle(s.words), known = 0, seen = 0, flipped = false; const total = q.length;
+    const draw = () => {
+      if (!q.length) return finish({title: 'Cards finished', right: known, total, xp: known, back: `#p-${s.level}-${s.id}`, again: () => cards(s), next: [`#p-${s.level}-${s.id}-match`, 'Now play Match']});
+      const w = q[0];
+      root.innerHTML = `<main class="pz play">${topbar(known, total, `#p-${s.level}-${s.id}`)}
+        <button class="card3 ${flipped ? 'flip' : ''}" id="cd" aria-label="Turn the card">${flipped ? `<span class="cm">${attr(w.m)}</span><i>${attr(w.s)}</i>` : `${w.e ? `<span class="ce" aria-hidden="true">${w.e}</span>` : ''}<span class="cw">${attr(w.w)}</span><span class="hint">Tap to see the meaning</span>`}</button>
+        <div class="bar mid">${canSpeak() ? sayBtns(flipped ? w.s : w.w) : ''}</div>
+        <div class="two-b"><button class="ghost" id="cn">Still learning</button><button class="pri" id="cy">I know it</button></div></main>`;
+      root.querySelector('#cd').onclick = () => { flipped = !flipped; draw(); if (flipped) speak(w.s); };
+      const go = ok => { if (seen < total * 3) seen++; award(ok ? 1 : 0, p => mark(p, w.key, ok)); q.shift(); if (ok) known++; else q.push(w); flipped = false; if (seen >= total * 3) q = []; draw(); };
+      root.querySelector('#cn').onclick = () => go(false); root.querySelector('#cy').onclick = () => go(true);
+    };
+    draw();
+  }
+
+  function match(s){
+    const ws = shuffle(s.words).slice(0, 6), t0 = Date.now(); let left = ws.length, miss = 0, sel = null;
+    const A = shuffle(ws), B = shuffle(ws);
+    root.innerHTML = `<main class="pz play"><div class="pz-bar"><a class="xb" href="#p-${s.level}-${s.id}" aria-label="Stop">${ic('x')}</a><b class="grow">Match the words</b><span id="mt">0s</span></div>
+      <div class="mt"><div>${A.map(w => `<button class="mb" data-k="${attr(w.key)}" data-s="a">${attr(w.w)}</button>`).join('')}</div><div>${B.map(w => `<button class="mb" data-k="${attr(w.key)}" data-s="b">${w.e ? `<span aria-hidden="true">${w.e}</span> ` : ''}${attr(w.m)}</button>`).join('')}</div></div><p class="sr" role="status" id="mr"></p></main>`;
+    clearInterval(timer); timer = setInterval(() => { const m = document.getElementById('mt'); if (m) m.textContent = Math.round((Date.now() - t0) / 1000) + 's'; else clearInterval(timer); }, 500);
+    root.querySelectorAll('.mb').forEach(b => b.onclick = () => {
+      if (sel === b) { b.classList.remove('on'); sel = null; return; }
+      if (!sel || sel.dataset.s === b.dataset.s) { sel?.classList.remove('on'); sel = b; b.classList.add('on'); return; }
+      const ok = sel.dataset.k === b.dataset.k, a = sel; sel = null; a.classList.remove('on');
+      if (ok) { [a, b].forEach(x => { x.classList.add('ok'); x.disabled = true; }); left--; award(2, p => mark(p, b.dataset.k, true)); document.getElementById('mr').textContent = 'Correct';
+        if (!left) { clearInterval(timer); const sec = Math.round((Date.now() - t0) / 1000); setTimeout(() => finish({title: `All matched in ${sec} seconds`, right: ws.length, total: ws.length, xp: ws.length * 2, note: miss ? `${miss} wrong ${miss === 1 ? 'try' : 'tries'}` : 'No wrong tries!', back: `#p-${s.level}-${s.id}`, again: () => match(s), next: [`#p-${s.level}-${s.id}-choose`, 'Now play Choose']}), 500); } }
+      else { miss++; award(0, p => mark(p, a.dataset.k, false)); [a, b].forEach(x => { x.classList.add('no'); setTimeout(() => x.classList.remove('no'), 450); }); document.getElementById('mr').textContent = 'Not a pair'; }
+    });
+  }
+
+  /* one engine for every question-by-question game */
+  const item = {
+    choose: w => ({kind: 'choice', key: w.key, p: w.m, e: w.e, k: w.w, o: shuffle([w.w, ...shuffle((SETS[w.level].find(s => s.id === w.set)).words.filter(x => x.w !== w.w)).slice(0, 3).map(x => x.w)]), after: w.s}),
+    spell: w => ({kind: 'type', key: w.key, lab: canSpeak() ? 'Listen and type the word' : 'Type the word', p: w.m, e: w.e, k: w.w, say: canSpeak() ? w.w : '', after: w.s, hint: w.w[0] + w.w.slice(1).replace(/[^\s'-]/g, '·')}),
+    build: w => ({kind: 'build', key: w.key, lab: 'Build the sentence', p: '', k: w.s, after: ''}),
+    listen: w => ({kind: 'type', key: w.key, lab: 'Write what you hear', p: '', k: w.s, say: w.s, long: true}),
+    fix: m => m.q.t === 'mc' ? {kind: 'choice', fix: m.id, lab: m.title, p: m.q.p, k: String((m.q.o || [])[m.q.k]), o: shuffle(m.q.o)} : m.q.t === 'order' ? {kind: 'build', fix: m.id, lab: m.title, p: '', k: String(m.q.k).split('/')[0].trim()} : {kind: 'type', fix: m.id, lab: m.title, p: m.q.t === 'listen' ? '' : m.q.p, k: String(m.q.k), say: m.q.t === 'listen' ? String(m.q.k).split('/')[0].trim() : ''}
+  };
+  const topbar = (n, of, back) => `<div class="pz-bar"><a class="xb" href="${back}" aria-label="Stop">${ic('x')}</a><span class="prog grow" role="img" aria-label="${n} of ${of} done"><b style="width:${of ? n / of * 100 : 0}%"></b></span></div>`;
+  function round(items, {title, back, again, next}){
+    const total = items.length; let q = items.map(x => ({...x})), done = 0, right = 0, xp = 0; const wrong = [];
+    if (!total) { root.innerHTML = `<main class="pz"><div class="empty">Nothing to practise here right now. <a href="#practice">Back to Practice</a></div></main>`; return; }
+    const draw = () => {
+      if (!q.length) return finish({title, right, total, xp, wrong, back, again, next});
+      const x = q[0]; let answered = false;
+      root.innerHTML = `<main class="pz play">${topbar(done, total, back)}<form id="pf">
+        <p class="pl">${attr(x.lab || 'Which word is it?')}${x.retry ? ' · try again' : ''}</p>
+        ${x.e ? `<div class="pe" aria-hidden="true">${x.e}</div>` : ''}
+        ${x.p ? `<h2 class="pq">${attr(x.p)}</h2>` : ''}
+        ${x.say ? sayBtns(x.say) : ''}
+        ${x.kind === 'choice' ? `<div class="po">${x.o.map((o, i) => `<button type="button" class="pob" data-o="${attr(o)}"><span>${i + 1}</span>${attr(o)}</button>`).join('')}</div>`
+          : x.kind === 'build' ? tilesHTML(x.k, '', 'pi')
+          : `<input id="pi" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer" placeholder="${x.long ? 'Type the sentence' : 'Type here'}">`}
+        <div class="pfb" id="pr" role="status"></div>
+        <div class="bar mid"><button class="pri" id="pb" ${x.kind === 'choice' ? 'hidden' : ''}>Check</button>${x.kind !== 'choice' ? '<button type="button" class="ghost" id="ps">I don\'t know</button>' : ''}</div></form></main>`;
+      const f = root.querySelector('#pf'), inp = root.querySelector('#pi'), btn = root.querySelector('#pb');
+      if (x.say) setTimeout(() => speak(x.say), 250);
+      if (x.kind === 'type' && matchMedia('(pointer:fine)').matches) inp.focus();
+      const check = v => {
+        if (answered) return; answered = true;
+        const alts = x.fix && x.kind !== 'choice' ? String(x.k).split('/') : [String(x.k)], ok = x.kind === 'choice' ? v === x.k : alts.map(norm).includes(norm(v)), show = alts[0].trim();
+        const got = ok ? (x.retry ? 1 : 2) : 0; xp += got; if (ok && !x.retry) right++;
+        award(got, p => { if (x.key) mark(p, x.key, ok && !x.retry); if (x.fix) p.fix = {...p.fix, [x.fix]: ok ? ((p.fix || {})[x.fix] || 0) + 1 : 0}; });
+        root.querySelectorAll('.pob').forEach(b => { b.disabled = true; if (b.dataset.o === x.k) b.classList.add('ok'); else if (b.dataset.o === v) b.classList.add('no'); });
+        root.querySelectorAll('.tok').forEach(b => b.disabled = true); if (inp) inp.disabled = true;
+        const r = root.querySelector('#pr'); r.className = 'pfb ' + (ok ? 'y' : 'n');
+        r.innerHTML = `<b>${ok ? ['Correct!', 'Yes!', 'Well done!', 'That\'s right!'][done % 4] : 'Not quite.'}</b>${ok ? '' : `<span>Answer: <strong>${attr(show)}</strong></span>`}${x.after ? `<i>${attr(x.after)}</i>` : ''}`;
+        if (x.kind !== 'type' || !x.say) speak(x.after || show);
+        q.shift(); if (ok || x.retry) done++; else { wrong.push(show); q.splice(Math.min(q.length, 3), 0, {...x, retry: true, o: x.o && shuffle(x.o)}); }
+        root.querySelector('#ps')?.remove(); btn.hidden = false; btn.type = 'button'; btn.textContent = q.length ? 'Next' : 'See result'; btn.onclick = draw; btn.focus();
+      };
+      f.onsubmit = e => { e.preventDefault(); if (!answered && inp && inp.value.trim()) check(inp.value); };
+      root.querySelectorAll('.pob').forEach(b => b.onclick = () => check(b.dataset.o));
+      root.querySelector('#ps')?.addEventListener('click', () => check(''));
+    };
+    draw();
+  }
+  document.addEventListener('keydown', e => { if (/^[1-6]$/.test(e.key) && view().startsWith('p-') && !/INPUT|TEXTAREA/.test(e.target.tagName)) root.querySelectorAll('.pob')[Number(e.key) - 1]?.click(); });
+
+  function finish({title, right, total, xp, wrong = [], note, back, again, next}){
+    const p = P(), s = streakOf(p), pct = right / total;
+    root.innerHTML = `<main class="pz play fin"><div class="stampbig">${right}/${total}</div><h1>${attr(title)}</h1>
+      <p class="tagline">${note ? attr(note) + '. ' : ''}${pct === 1 ? 'Perfect!' : pct >= .7 ? 'Great work.' : 'Good practice. Try it again and beat your score.'}</p>
+      <p class="pz-stats"><span>${ic('star', 18)} <b>+${xp}</b> points</span><span>${ic('flame', 18)} <b>${s}</b> day${s === 1 ? '' : 's'} in a row</span><span>${ic('target', 18)} <b>${xpToday(p)}</b> points today</span></p>
+      ${wrong.length ? `<div class="again"><b>Look at these again</b><ul>${[...new Set(wrong)].map(w => `<li>${attr(w)}</li>`).join('')}</ul></div>` : ''}
+      <div class="bar mid">${next ? `<a class="btn red" href="${next[0]}">${next[1]}</a>` : ''}<button class="ghost" id="ag">Play again</button><a class="btn line" href="${back}">Finish</a></div></main>`;
+    root.querySelector('#ag').onclick = () => again();
+  }
+
+  function daily(){
+    const p = P(), L = level(), sp = canSpeak(), kinds = ['choose', 'spell', 'build', ...(sp ? ['listen'] : [])];
+    const mk = shuffle(openMistakes(p)).slice(0, 3).map(item.fix);
+    const rev = shuffle(due(p)).slice(0, 6), fresh = SETS[L].flatMap(s => s.words).filter(w => !p.box[w.key]).slice(0, 10);
+    const rest = shuffle(SETS[L].flatMap(s => s.words).filter(w => p.box[w.key] && !rev.includes(w)));
+    const ws = [...rev, ...fresh, ...rest].slice(0, 10 - mk.length);
+    const items = shuffle([...mk, ...ws.map((w, i) => item[p.box[w.key] ? kinds[i % kinds.length] : 'choose'](w))]);
+    round(items, {title: "Today's mix is done", back: '#practice', again: daily});
+  }
+  function fix(){ round(shuffle(openMistakes(P())).slice(0, 12).map(item.fix), {title: 'Mistakes practised', back: '#practice', again: fix}); }
+
+  /* ---------- level test ---------- */
+  function test(){
+    root.innerHTML = `<main class="pz play lt"><h1>What's your English level?</h1><p class="tagline">Up to 25 short questions, from easy to hard. The test stops when it finds your level, so it takes about five minutes. If you don't know an answer, say so. Don't guess.</p>
+      <div class="bar mid"><button class="red" id="go">Start the test</button></div><p class="hint">This gives you a good idea of your level. It isn't an official exam.</p></main>`;
+    root.querySelector('#go').onclick = run;
+  }
+  function run(){
+    let li = 0, qi = 0, score = 0, right = 0, asked = 0; const passed = [];
+    const draw = () => {
+      const L = LEVELS[li], [p, ...o] = TEST[L][qi];
+      root.innerHTML = `<main class="pz play lt">${topbar(asked, 25, '#home')}<p class="pl">Question ${asked + 1}</p><h2 class="pq">${attr(p)}</h2>
+        <div class="po">${shuffle(o).map((x, i) => `<button type="button" class="pob" data-o="${attr(x)}"><span>${i + 1}</span>${attr(x)}</button>`).join('')}</div><div class="bar mid"><button class="ghost" id="dk">I don't know</button></div></main>`;
+      const ans = v => { asked++; if (v === o[0]) { score++; right++; } qi++;
+        if (qi === 5) { if (score >= 3) { passed.push(L); li++; qi = 0; score = 0; if (li === LEVELS.length) return result(); } else return result(); }
+        draw(); };
+      root.querySelectorAll('.pob').forEach(b => b.onclick = () => ans(b.dataset.o)); root.querySelector('#dk').onclick = () => ans(null);
+    };
+    const result = () => {
+      const lv = passed.at(-1) || 'A1', begin = !passed.length;
+      const p = P(); p.test = {lv, right, asked, d: day()}; p.lv = lv; saveP(p); lvl = lv; showResult({lv, right, asked, begin});
+    };
+    draw();
+  }
+  function showResult({lv, right, asked, begin}){
+    const [nm, can] = LEVEL_INFO[lv], u = tg(), nm2 = studentName(), msg = `Hello! I took the level test on your website${nm2 ? ` (my name is ${nm2})` : ''}. My result is ${lv} (${nm}), ${right} right out of ${asked}. I'd like to ask about lessons.`;
+    const i = LEVELS.indexOf(lv), nx = LEVELS[i + 1];
+    root.innerHTML = `<main class="pz play lt fin"><p class="pl">Your level is about</p><div class="lvbig">${lv}</div><h1>${nm}</h1>
+      <p class="tagline">${begin ? 'You are at the start, and that is a great place to begin.' : attr(can)}</p><p class="hint">${right} right out of ${asked} questions</p>
+      <div class="ladder">${LEVELS.map((l, j) => `<span class="${j < i ? 'past' : j === i ? 'here' : ''}">${l}</span>`).join('')}</div>
+      ${nx ? `<p><b>Next step, ${nx}:</b> ${attr(LEVEL_INFO[nx][1].replace(/^You can/, 'you will be able to'))}</p>` : ''}
+      <div class="bar mid">${u ? `<a class="btn tgb" target="_blank" rel="noopener" href="https://t.me/${u}?text=${encodeURIComponent(msg)}">Send my result to the teacher</a>` : ''}<a class="btn line" href="#practice">Practise ${lv} words</a><button class="ghost" id="ag">Take it again</button></div></main>`;
+    root.querySelector('#ag').onclick = run;
+  }
+
+  return {
+    render(v){
+      clearInterval(timer); try { synth?.cancel(); } catch(e){}
+      if (v === 'practice') return hub();
+      if (v === 'level') return test();
+      if (v === 'p-daily') return daily();
+      if (v === 'p-fix') return fix();
+      const f = findSet(v); if (!f) { location.hash = 'practice'; return; }
+      const {s, mode} = f, back = `#p-${s.level}-${s.id}`;
+      if (!mode) return setPage(s);
+      if (mode === 'cards') return cards(s);
+      if (mode === 'match') return match(s);
+      if (!item[mode] || mode === 'fix') return setPage(s);
+      const nxt = {choose: ['spell', 'Now play Spell it'], spell: ['build', 'Now build sentences'], build: canSpeak() ? ['listen', 'Now listen and write'] : null}[mode];
+      const names = {choose: 'Choose', spell: 'Spell it', build: 'Build the sentence', listen: 'Listen and write'};
+      const go = () => round(shuffle(s.words).slice(0, mode === 'listen' || mode === 'build' ? 8 : 10).map(item[mode]), {title: `${names[mode]}: ${s.title}`, back, again: go, next: nxt && [`${back}-${nxt[0]}`, nxt[1]]});
+      go();
+    },
+    summary(){ const p = P(); return {p, streak: streakOf(p), today: xpToday(p), goal: GOAL, due: due(p).length, mistakes: openMistakes(p).length}; }
+  };
+}

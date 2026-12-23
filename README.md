@@ -25,3 +25,13 @@ Format:
 - `t`: `mc` (multiple choice; `o` options, `k` index of the right one), `gap` (`___` marks the gap;
   `k` = answer, alternatives separated by `/`), `write` (teacher marks).
 - `id` must be unique and never reused. `level` is a CEFR level such as A1, A2, B1.
+
+## Added December 2026
+
+- Two more question types: `order` (`k` is the correct sentence; students get its words mixed up) and
+  `listen` (`k` is a sentence the browser reads aloud; students type it). Other accepted answers are separated by `/`.
+- `content.js`: practice words (10 per set, A1 to C1) and the level test (first option is the right one).
+- `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
+  for students and in the browser for visitors.
+- `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (OFL).
+- After changing a `.js` or `.css` file, raise the `?v=20` number everywhere it appears, so phones load the new file.

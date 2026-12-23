@@ -2,22 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>English class</title>
-<meta name="description" content="English lessons and live class exercises.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>English with Mansa (Teacher Akin)</title>
+<meta name="description" content="Live English lessons with Teacher Akin. Take the free level test, practise words and listening, and join your class.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="English with Mansa (Teacher Akin)">
+<meta property="og:description" content="Live English lessons, a free level test and practice for every level.">
+<meta property="og:image" content="https://oloyemansa.github.io/share.png">
+<meta property="og:url" content="https://oloyemansa.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141938">
+<link rel="canonical" href="https://oloyemansa.github.io/">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Caveat:wght@600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header class="hdr">
-  <a class="brand" href="#home"><img src="logo-mark.png" alt="" width="43" height="40"><span id="brandName">English class</span></a>
-  <nav id="nav"></nav>
+  <a class="brand" href="#home"><img src="logo-mark.png" alt="" width="47" height="44"><span id="brandName">English with Mansa</span></a>
+  <nav id="nav" aria-label="Main"></nav>
 </header>
 <div class="banner" id="banner" role="status"></div>
-<div id="app"><main><p class="hint">Loading…</p></main></div>
-<script type="module" src="app.js"></script>
+<div id="app"><section class="hero"><div class="in"><div class="hero-t"><h1>Welcome! Let's learn English together.</h1><p class="tag">Live lessons, fun exercises on your phone or laptop, and feedback straight away.</p></div><div class="hero-p"><img src="teacher.jpg" width="600" height="600" alt="Your teacher"></div></div></section></div>
+<noscript><p style="padding:20px">This website needs JavaScript. Please turn it on in your browser settings.</p></noscript>
+<script>
+if (location.hash && location.hash !== '#home') document.getElementById('app').innerHTML = '<main><p class="hint">Loading…</p></main>';
+setTimeout(function(){ if (!window.__booted) document.getElementById('banner').textContent = 'The class could not load. Check your internet connection, then refresh this page. If it still does not open, try another network or browser.'; }, 12000);
+</script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>
