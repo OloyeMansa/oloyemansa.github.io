@@ -34,7 +34,7 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
-- After changing a `.js` or `.css` file, raise the `?v=24` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=25` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.

@@ -1,8 +1,8 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=24';
-import { qrcode } from './qrcode.js?v=24';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=24';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=24';
+import { ic } from './icons.js?v=25';
+import { qrcode } from './qrcode.js?v=25';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=25';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=25';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
