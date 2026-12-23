@@ -1,7 +1,7 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=21';
-import { ic } from './icons.js?v=21';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=22';
+import { ic } from './icons.js?v=22';
 
 /* ---------- speech: the phone or computer reads the English aloud ---------- */
 let voice = null;

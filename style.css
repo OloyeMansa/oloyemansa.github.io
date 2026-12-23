@@ -529,3 +529,6 @@ main>h1{margin-bottom:18px}.fin>h1{margin-bottom:0}
 @media(max-width:820px){.hero{padding-top:20px}.hero h1{font-size:40px}.hero p.tag{margin:12px 0 18px;font-size:17px}.under{margin-top:12px}.hero .in{gap:22px}.hero-p>img{width:min(48vw,220px)}.hero-p{padding-bottom:104px}}
 @media(min-width:821px) and (max-width:1560px){nav:has(.m) a .ic{display:none}nav:has(.m) a{padding:10px}}
 @media(max-width:380px){.hero .cta .btn{padding:0 16px;font-size:17px}}
+.priv{max-width:720px}.priv h2{margin:28px 0 6px;font-size:28px}.priv p,.priv li{max-width:64ch}.priv ul{padding-left:22px;margin:6px 0}.priv li{padding:3px 0}
+.leftl{list-style:none;padding:0;margin:0 0 12px}.leftl li{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:8px 0}
+.repdel{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}

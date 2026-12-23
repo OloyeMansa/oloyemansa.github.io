@@ -1,8 +1,8 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=21';
-import { qrcode } from './qrcode.js?v=21';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=21';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=21';
+import { ic } from './icons.js?v=22';
+import { qrcode } from './qrcode.js?v=22';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=22';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=22';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -118,8 +118,9 @@ function route(){
   if (v !== 'live') markTask = null;
   callStudent();
   drawNav(v);
-  if (!booted && !['home','practice','level'].includes(v) && !v.startsWith('p-')) { root.innerHTML = '<main><p class="hint">Loading…</p></main>'; return; }
+  if (!booted && !['home','practice','level','privacy'].includes(v) && !v.startsWith('p-')) { root.innerHTML = '<main><p class="hint">Loading…</p></main>'; return; }
   if (v.startsWith('p-') && (!booted || (myStudent && !teacher && !myAnsLoaded))) { root.innerHTML = '<main><p class="hint" id="prLoad">Loading…</p></main>'; return; }
+  if (v === 'privacy') return renderPrivacy();
   if (v === 'practice' || v === 'level' || v.startsWith('p-')) return practice.render(v);
   if (teacher && v.startsWith('st-')) return renderReport(v.slice(3));
   if (v === 'join') return renderJoin();
@@ -200,7 +201,7 @@ function renderHome(){
     ${s.contact && !(tgUser() && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tgUser()) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
     ${tgLink('Message me on Telegram', '')}
   </div></section>
-  <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(shortName())}</span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#teacher">Teacher sign-in</a></span></div></footer>`;
+  <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(shortName())}</span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span></div></footer>`;
   drawTry();
   const lad = $('#lad'), pick = l => { lad.querySelectorAll('[data-lv]').forEach(b => b.setAttribute('aria-expanded', b.dataset.lv === l)); $('#ladp').innerHTML = `<b>${esc(LEVEL_INFO[l][0])}.</b> ${esc(LEVEL_INFO[l][1])}`; };
   lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => pick(b.dataset.lv)); pick('B1');
@@ -217,6 +218,32 @@ function drawTry(){
 }
 
 /* ================ JOIN (students) ================ */
+/* ================ PRIVACY ================ */
+function renderPrivacy(){
+  root.innerHTML = `<main class="priv"><h1>Your privacy</h1>
+  <p class="lead">What this website saves about you, in simple English. If you are under 18, please read it with a parent.</p>
+  <h2>If you only visit</h2>
+  <p>You can use the level test and practice without giving your name. Your practice points stay in your own browser.</p>
+  <h2>If you join a class</h2>
+  <p>The website saves:</p>
+  <ul><li>the name you type (a first name or nickname is enough)</li><li>your group and class code</li><li>your answers, writing and game scores</li><li>your marks and your teacher's comments</li><li>your practice points, the words you practised, and when you were last here</li><li>a random ID, so the website knows your device next time</li></ul>
+  <p>It does not ask for your full name, address, phone number or email. Please don't write private things in your answers.</p>
+  <h2>If you write a review</h2>
+  <p>Everyone who visits the website can see your review and the name you give. You can delete it yourself on the home page, on the same device.</p>
+  <h2>Why it is saved</h2>
+  <p>So your teacher can give you exercises, mark your work and help you improve.</p>
+  <h2>Who can see it</h2>
+  <ul><li>Your teacher can see all of it.</li><li>In games, your classmates can see your name, and sometimes your score or team.</li><li>Your teacher may share your progress with you or your parents.</li><li>Other students can't open your answers or marks.</li></ul>
+  <h2>Where it is saved</h2>
+  <p>In a Google database (Firebase) in Europe. The website itself is on GitHub. Like most websites, Google and GitHub also receive technical information, such as your IP address. This website has no adverts and no tracking tools.</p>
+  <h2>How long it is kept</h2>
+  <p>Until your teacher deletes it. If you press "Leave", your old work stays saved until then.</p>
+  <h2>See it, correct it or delete it</h2>
+  <p>You or your parent can ask your teacher at any time to show you, correct or delete what is saved about you.${privContact()}</p>
+  ${tgLink('Message your teacher', '', "Hello! I have a question about my data on the class website.")}
+  <p class="hint">Last updated: 23 December 2026</p></main>`;
+}
+const privContact = () => tgUser() ? '' : site.contact ? ' Contact: ' + esc(site.contact) : '';
 let moving = false, joining = false;
 function renderJoin(){
   const urlCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
@@ -225,11 +252,12 @@ function renderJoin(){
     <h1>${myStudent ? 'Move to another class?' : 'Join your class'}</h1>
     ${myStudent ? '<p style="margin:0">You keep your marks and your practice.</p>' : ''}
     <p class="hint" style="margin:0">Type the class code or your personal code from your teacher.</p>
-    <div><label for="jn">Your name</label><input id="jn" maxlength="40" autocomplete="name" required placeholder="e.g. Anna K."></div>
+    <div><label for="jn">First name or nickname</label><input id="jn" maxlength="40" autocomplete="given-name" required placeholder="e.g. Anna" aria-describedby="jnh"><p class="hint" id="jnh" style="margin:6px 0 0">Please don't use your full name.</p></div>
     <div><label for="jc">Code</label><input id="jc" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
     <p class="err" id="je" role="alert"></p>
     <button class="red big" type="submit" id="jb">Join</button>
     <p class="hint" style="margin:0">No code yet? ${tgLink('Message the teacher', 'txt', "Hello! I'd like to join your English class.") || 'Ask the teacher'}, or <a href="#level">check your level</a> first.</p>
+    <p class="hint" style="margin:0">Your teacher will see your name, answers and marks. <a href="#privacy">What this website saves</a>. If you are under 18, ask a parent before you join.</p>
   </form></main>`;
   if (urlCode && urlCode !== myStudent?.code) { $('#jc').value = urlCode; if (!myStudent) $('#jn').focus(); }
   if (myStudent) { $('#jn').value = myStudent.name || ''; $('#jb').textContent = 'Move'; $('#jb').insertAdjacentHTML('afterend', '<button type="button" class="ghost" id="jno">Stay in my class</button>'); $('#jno').onclick = () => { moving = false; if (location.search) history.replaceState(null, '', location.pathname + '#join'); location.hash = 'class'; }; }
@@ -598,6 +626,74 @@ function qEditor(q, i){
     ${body}</div>`;
 }
 
+/* ================ TEACHER: DELETE A STUDENT'S DATA ================ */
+const got = {}; // which lists have really arrived from the server
+/* every document about one person: ids = their device ids, pid = their personal code id */
+function recordsOf(ids, pid){
+  const own = new Set(ids), docs = [], who = pid ? new Set([...own, pid]) : own;
+  own.forEach(u => { if (students.has(u)) docs.push('students/' + u); });
+  own.forEach(u => { if (answers.has(u)) docs.push('answers/' + u); if (grades.has(u)) docs.push('grades/' + u); if (reviews.has(u)) docs.push('reviews/' + u); });
+  for (const [k, d] of gameAns) if (own.has(d.owner)) docs.push('gameans/' + k);
+  for (const [k, d] of hwSubs) if (who.has(d.owner)) docs.push('hwsubs/' + k);
+  for (const k of hwGrades.keys()) if (who.has(k.slice(k.lastIndexOf('__') + 2))) docs.push('hwgrades/' + k);
+  if (pid && profiles.has(pid)) { const p = profiles.get(pid); if (p.code) docs.push('codes/' + p.code); docs.push('profiles/' + pid);
+    const g = groups.get(p.group); if (g?.solo && ![...students].some(([u, x]) => x.group === p.group && !own.has(u)) && ![...profiles].some(([k, x]) => k !== pid && x.group === p.group)) { if (g.code) docs.push('codes/' + g.code); docs.push('live/' + p.group, 'game/' + p.group, 'groups/' + p.group); } }
+  return docs;
+}
+async function erase(ids, pid, name){
+  let bad = 0; const del = async p => { try { await db.doc(p).delete(); } catch(e){ bad++; } };
+  const docs = recordsOf(ids, pid), own = new Set(ids);
+  // the sign-up record goes first, so nothing new can be saved while the rest is deleted
+  for (const p of docs.filter(p => p.startsWith('students/'))) await del(p);
+  await Promise.all(docs.filter(p => !p.startsWith('students/')).map(del));
+  // names left in saved games and homework lists
+  for (const [k, g] of games) {
+    if (docs.includes('game/' + k) || !ids.some(u => g.roster?.[u] || g.scores?.[u] || (g.teams && u in g.teams)) && !(name && (g.top || []).some(t => t.name === name))) continue;
+    if (!g.state || ['off','final'].includes(g.state)) { await del('game/' + k); continue; }
+    const drop = o => Object.fromEntries(Object.entries(o || {}).filter(([u]) => !own.has(u)));
+    try { await db.doc('game/' + k).set({...g, roster: drop(g.roster), scores: drop(g.scores), teams: drop(g.teams), top: (g.top || []).filter(t => t.name !== name)}); } catch(e){ bad++; }
+  }
+  if (pid) for (const [k, h] of homework) if ((h.pids || []).includes(pid)) { try { await db.doc('homework/' + k).set({...h, pids: h.pids.filter(x => x !== pid)}); } catch(e){ bad++; } }
+  if (name) try { for (const k of Object.keys(localStorage)) if (k.startsWith('names:')) localStorage.setItem(k, localStorage.getItem(k).split('\n').filter(n => n.trim() !== name).join('\n')); } catch(e){}
+  return bad;
+}
+async function deleteStudent(id){
+  const s = students.get(id); if (!s) return;
+  if (!got.students || !got.profiles) { say('Still loading. Try again in a moment.', 4000); return; }
+  const r = await ask(`Remove ${s.name}?`, 'You can take them out of the class and keep their work, or delete everything saved about them: name, answers, marks, homework, practice, game scores, personal code and review. Deleting cannot be undone.', ['Remove, keep their work', 'Delete everything', 'Cancel']);
+  if (r === 0) { try { await db.doc('students/' + id).delete(); say(`${s.name} was removed. Their old work is under "Students who left".`, 6000); if (view().startsWith('st-')) location.hash = 'students'; else renderStudents(); } catch(e){ say('Could not remove: ' + e.message); } return; }
+  if (r !== 1) return;
+  const ids = s.pid ? [...students].filter(([, x]) => x.pid === s.pid).map(([u]) => u) : [id];
+  const twins = [...students].filter(([u, x]) => !ids.includes(u) && x.group === s.group && norm(x.name) === norm(s.name)).length;
+  const y = await ask(`Delete everything about ${s.name}?`, 'This cannot be undone.' + (twins ? ` Another entry with the same name stays in the class. If it is the same student on a second device, delete that one too.` : ''), ['Keep', 'Delete for ever']);
+  if (y !== 1) return;
+  say('Deleting…'); const bad = await erase(ids, s.pid, s.name);
+  say(bad ? `${bad} item${bad === 1 ? '' : 's'} could not be deleted. Check your internet, then look under "Students who left".` : `Everything saved about ${s.name} was deleted.`, 7000);
+  if (view().startsWith('st-')) location.hash = 'students'; else renderStudents();
+}
+/* work that belongs to nobody in the class any more */
+function leftovers(){
+  if (!got.students || !got.profiles) return [];
+  const pids = new Set([...profiles.keys(), ...[...students.values()].map(s => s.pid).filter(Boolean)]), m = new Map();
+  const add = (o, name, t) => { if (!o || students.has(o) || pids.has(o)) return; const x = m.get(o) || {name: '', t: 0}; m.set(o, {name: x.name || name || '', t: Math.max(x.t, t || 0)}); };
+  for (const [u, d] of answers) add(u, '', d.seen);
+  for (const u of grades.keys()) add(u);
+  for (const d of hwSubs.values()) add(d.owner, d.name, d.updated);
+  for (const k of hwGrades.keys()) add(k.slice(k.lastIndexOf('__') + 2));
+  for (const d of gameAns.values()) add(d.owner, d.name);
+  return [...m].map(([id, x]) => ({id, ...x, name: x.name || reviews.get(id)?.name || ''})).sort((a, b) => b.t - a.t);
+}
+const leftHTML = () => { const l = leftovers(); return l.length ? `<details class="allm" id="left"><summary>Students who left (${l.length})</summary><p class="hint">These people are no longer in a class, but their answers or marks are still saved. Delete them when you don't need them.</p><ul class="leftl">${l.map(x => `<li><span><b>${esc(x.name || 'Name not saved')}</b>${x.t ? `<br><span class="hint">Last here ${ago(x.t)}</span>` : ''}</span><button class="ghost sm" data-left="${esc(x.id)}">Delete</button></li>`).join('')}</ul>${l.length > 1 ? '<button class="ghost" id="leftAll">Delete all of these</button>' : ''}</details>` : ''; };
+function bindLeft(){
+  const go = async (list, title) => {
+    if (await ask(title, 'Their answers, marks, homework, game scores and any review they wrote will be deleted. This cannot be undone.', ['Keep', 'Delete for ever']) !== 1) return;
+    const now = new Set(leftovers().map(x => x.id)); let bad = 0; say('Deleting…'); // checked again: someone may have come back
+    for (const x of list) if (now.has(x.id)) bad += await erase([x.id], null, x.name);
+    say(bad ? `${bad} item${bad === 1 ? '' : 's'} could not be deleted. Check your internet and try again.` : 'Deleted.', 5000); renderStudents();
+  };
+  root.querySelectorAll('[data-left]').forEach(b => b.onclick = () => { const x = leftovers().find(x => x.id === b.dataset.left); if (x) go([x], `Delete everything about ${x.name || 'this student'}?`); });
+  $('#leftAll')?.addEventListener('click', () => { const l = leftovers(); go(l, `Delete the data of ${l.length} students who left?`); });
+}
 /* ================ TEACHER: STUDENTS & MARKS ================ */
 function renderStudents(){
   if (view() !== 'students') return;
@@ -608,19 +704,17 @@ function renderStudents(){
   root.innerHTML = `<main><div class="bar"><h1 class="grow">Students</h1>${groupSelect()}<button class="ghost" id="stInv">${ic('qr-code', 18)} Invite</button></div>
   ${studs.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th><th>Average</th><th>Homework</th><th>Practice this week</th><th>Last here</th><th></th></tr></thead><tbody>
   ${st.map(x => `<tr><td><a href="#st-${esc(x.id)}"><b>${esc(x.name)}</b></a></td><td>${x.avg === null ? '–' : `<b class="${x.avg < 60 ? 'lowt' : ''}">${x.avg}%</b>`}</td><td>${x.hwAll ? `${x.hwIn} of ${x.hwAll}` : '–'}</td><td>${x.week ? `${x.week} points` : '–'}</td><td>${ago(x.last)}</td><td><div class="bar" style="margin:0;flex-wrap:nowrap"><a class="btn line sm" href="#st-${esc(x.id)}">Report</a><button class="ghost sm" data-rm="${esc(x.id)}">Remove</button></div></td></tr>`).join('')}
-  </tbody></table></div><p class="hint">Removing a student signs them out. They can join again with the group's code.</p>
+  </tbody></table></div><p class="hint">Press Remove to take a student out of the class or delete everything saved about them.</p>
   ${allT ? `<details class="allm"><summary>All marks, task by task</summary><div class="scroll"><table class="gb"><thead><tr><th>Student</th>${graded.map(t => `<th>${esc(t.title)}</th>`).join('')}${hwCols.map(h => `<th>HW: ${esc(h.title)}</th>`).join('')}</tr></thead><tbody>
   ${studs.map(([id, s]) => `<tr><td><b>${esc(s.name)}</b></td>${graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}${hwCols.map(h => { const g = hwGrades.get(subId(h.id, s.pid || id)); return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><button class="ghost" id="csv">${ic('download', 18)} Download for Excel</button></details>` : ''}`
   : `<div class="empty">No students in this group yet. Press <b>Invite</b> and send them the link.</div>`}
+  ${leftHTML()}
   ${profilesHTML()}</main>`;
-  bindGroupSelect(); bindProfiles(); $('#stInv').onclick = () => curGroup && inviteDialog(curGroup);
+  bindGroupSelect(); bindProfiles(); bindLeft(); $('#stInv').onclick = () => curGroup && inviteDialog(curGroup);
   $('#csv')?.addEventListener('click', () => { const c = v => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
     const rows = [['Student', 'Average %', ...graded.map(t => t.title), ...hwCols.map(h => 'HW: ' + h.title)], ...studs.map(([id, s], i) => [s.name, st[i].avg ?? '', ...graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return g ? `${g.score} of ${g.max}` : ''; }), ...hwCols.map(h => { const g = hwGrades.get(subId(h.id, s.pid || id)); return g ? `${g.score} of ${g.max}` : ''; })])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(c).join(',')).join('\r\n')], {type: 'text/csv'})); a.download = `Marks ${gName(curGroup).replace(/[^\w -]/g, '')} ${todayStr()}.csv`; a.click(); });
-  root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
-    if (b.dataset.sure) db.doc('students/' + b.dataset.rm).delete().catch(e => say('Could not remove: ' + e.message));
-    else { b.dataset.sure = 1; b.textContent = 'Sure?'; b.className = 'red'; }
-  });
+  root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => deleteStudent(b.dataset.rm));
 }
 
 
@@ -714,7 +808,7 @@ function drawStudentHome(box){
     <div class="waitb"><span class="dot"></span><div><b>Waiting for your teacher</b><br><span class="hint">When the lesson starts, your task opens here by itself.</span></div></div>
     <div class="shg"><section><h2>Homework</h2>${todo.length ? `<div class="hwlist">${todo.slice(0, 4).map(hwRow).join('')}</div>` : `<p class="hint">Nothing to do right now.</p>`}<a href="#homework">All homework</a></section>
     <section class="pcard"><h2>Practice</h2><div class="pin"><div class="ring" style="--p:${Math.min(100, x.today / x.goal * 100)}"><b>${x.today}</b><small>${x.today >= x.goal ? 'points today' : `of ${x.goal} today`}</small></div><div><p>${ic('flame', 18)} <b>${x.streak}</b> day${x.streak === 1 ? '' : 's'} in a row</p><p>${x.mistakes ? `<a href="#p-fix">Fix ${x.mistakes} mistake${x.mistakes === 1 ? '' : 's'}</a>` : 'Words and sentences at your level'}</p></div></div><a class="btn red" href="#p-daily">${ic('play', 18)} Start today's mix</a></section></div>
-    ${marksHTML()}</div>`;
+    ${marksHTML()}<p class="hint"><a href="#privacy">What this website saves about you</a></p></div>`;
 }
 function drawStudentTask(box, t, {preview}){
   if (!t) {
@@ -905,7 +999,8 @@ function renderReport(id){
   root.innerHTML = `<main class="rep"><p><a href="#students">← Students</a></p><div class="bar"><div class="grow"><h1>${esc(x.name)}</h1><p class="lead">${esc(g)} · last here ${ago(x.last)}</p></div><button class="pri" id="rpC">${ic('copy', 18)} Copy report</button></div>
     <div class="nums"><div><b>${x.avg === null ? '–' : x.avg + '%'}</b><span>average mark</span></div><div><b>${x.hwAll ? `${x.hwIn}/${x.hwAll}` : '–'}</b><span>homework handed in</span></div><div><b>${x.week}</b><span>practice points this week</span></div><div><b>${x.streak}</b><span>days in a row</span></div></div>
     <h2>Marks over time</h2>${x.rows.length ? `<div class="mrows">${x.rows.map(r => { const p = pct(r.g.score, r.g.max) || 0; return `<div class="mr"><span class="mt1">${esc(r.title)}<small>${r.kind}${r.at ? ' · ' + new Date(r.at).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : ''}</small></span><span class="prog"><b style="width:${p}%"></b></span><b>${esc(r.g.score)}/${esc(r.g.max)}</b></div>`; }).join('')}</div>` : '<p class="hint">Marks appear here after you return the first one.</p>'}
-    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul>` : ''}</main>`;
+    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul>` : ''}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
+  $('#rpD').onclick = () => deleteStudent(id);
   $('#rpC').onclick = () => copyText(txt, 'Report copied. Paste it into your chat.');
 }
 /* ================ CLASS TOOLS ================ */
@@ -1042,7 +1137,7 @@ async function drawReviewForm(){
   w.innerHTML = `<details class="rvform" ${myReview ? '' : ''}><summary class="pri">${myReview ? 'Edit your review' : 'Write a review'}</summary>
     <form id="rvF" class="set" style="margin-top:14px">
       ${myReview && myReview.hidden ? `<p class="hint" style="margin:0">Your review is waiting for the teacher to approve it.</p>` : ''}
-      <div><label for="rvN">Your name</label><input id="rvN" maxlength="40" required value="${esc(r.name || myStudent?.name || '')}" placeholder="e.g. Anna K."></div>
+      <div><label for="rvN">First name or nickname</label><input id="rvN" maxlength="40" required value="${esc(r.name || myStudent?.name || '')}" placeholder="e.g. Anna"><p class="hint" style="margin:6px 0 0">Everyone can see your name and review. Please don't use your full name.</p></div>
       <fieldset class="stars"><legend>Your rating</legend>${[5,4,3,2,1].map(n => `<input type="radio" name="rvS" id="rvS${n}" value="${n}" ${Number(r.stars||5)===n?'checked':''}><label for="rvS${n}" title="${n} star${n>1?'s':''}">★</label>`).join('')}</fieldset>
       <div><label for="rvT">Your review</label><textarea id="rvT" rows="4" maxlength="600" minlength="3" required placeholder="What do you like about the lessons?">${esc(r.text || '')}</textarea></div>
       <div class="bar"><button class="pri" type="submit" id="rvB">${myReview ? 'Update review' : 'Post review'}</button>${myReview ? '<button class="ghost" type="button" id="rvDel">Delete my review</button>' : ''}<span class="hint" id="rvMsg" role="status"></span></div>
@@ -1108,7 +1203,7 @@ function profilesHTML(){
       ${list.map(([pid, p]) => `<tr data-p="${esc(pid)}"><td><b>${esc(p.name)}</b></td><td>${esc(gName(p.group))}</td><td class="codecell">${esc(p.code)}</td>
       <td><div class="bar" style="margin:0;flex-wrap:nowrap"><button class="ghost pCopy">Copy link</button><button class="ghost pNew">New code</button><button class="ghost pDel">Delete</button></div></td></tr>`).join('')}
     </tbody></table></div>` : ''}
-    <form class="bar" id="pAdd"><div class="grow"><label for="pN">Student name</label><input id="pN" maxlength="40" placeholder="e.g. Anna K."></div>
+    <form class="bar" id="pAdd"><div class="grow"><label for="pN">First name or nickname</label><input id="pN" maxlength="40" placeholder="e.g. Anna"></div>
       <div><label for="pG">Group</label><select id="pG"><option value="__own">Their own (one-to-one)</option>${groupList().map(([id,g]) => `<option value="${esc(id)}">${esc(g.name)}${g.level?' ('+esc(g.level)+')':''}</option>`).join('')}</select></div>
       <div style="width:90px"><label for="pL">Level</label><input id="pL" maxlength="12" placeholder="A2"></div>
       <button class="pri" type="submit" style="align-self:end">Make code</button></form>
@@ -1695,12 +1790,12 @@ function becomeTeacher(){
     pickLive();
     refresh('groups');
   }, onErr));
-  subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); refresh('students'); }, onErr));
+  subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); got.students = !s.metadata?.fromCache; refresh('students'); }, onErr));
   subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); refresh('answers'); }, onErr));
   subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
   subs.push(db.collection('game').onSnapshot(s => { games = new Map(s.docs.map(d => [d.id, d.data()])); refresh('game'); }, onErr));
   subs.push(db.collection('gameans').onSnapshot(s => { gameAns = new Map(s.docs.map(d => [d.id, d.data()])); refresh('gameans'); }, onErr));
-  subs.push(db.collection('profiles').onSnapshot(s => { profiles = new Map(s.docs.map(d => [d.id, d.data()])); refresh('profiles'); }, onErr));
+  subs.push(db.collection('profiles').onSnapshot(s => { profiles = new Map(s.docs.map(d => [d.id, d.data()])); got.profiles = !s.metadata?.fromCache; refresh('profiles'); }, onErr));
   subs.push(db.collection('homework').onSnapshot(s => { homework = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; })); refresh('homework'); }, onErr));
   subs.push(db.collection('hwsubs').onSnapshot(s => { hwSubs = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwsubs'); }, onErr));
   subs.push(db.collection('hwgrades').onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwgrades'); }, onErr));
@@ -1745,7 +1840,7 @@ function startStudent(){
 
 /* ================ BOOT ================ */
 onSnapshot(doc(fs, 'settings/site'), s => { const nx = s.exists() ? s.data() : {}, same = JSON.stringify(nx) === JSON.stringify(site); site = nx; try { localStorage.setItem('site', JSON.stringify(nx)); } catch(e){} if (same && $('#try')) return; drawNav(view()); if (view() === 'home') renderHome(); }, () => {});
-if (['home','practice','level'].includes(view())) route(); // public pages don't wait for sign-in
+if (['home','practice','level','privacy'].includes(view())) route(); // public pages don't wait for sign-in
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /* read a document, and keep trying while there is no internet */
 async function getSure(p, u){ for (;;) { try { const s = await db.doc(p).get(); if (banner.textContent === TRYING) say(''); return s; } catch(e){ if (e.code === 'permission-denied') return {exists: false}; if (auth.currentUser !== u) throw e; say(TRYING); await wait(3000); } } }
