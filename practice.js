@@ -1,26 +1,43 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=23';
-import { ic } from './icons.js?v=23';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=24';
+import { ic } from './icons.js?v=24';
 
-/* ---------- speech: the phone or computer reads the English aloud ---------- */
-let voice = null;
+/* ---------- speech ----------
+   Every practice word and sentence is a recording in audio/a, made by tools/record.py.
+   The file name is a hash of the text. Any other text (a teacher's own listening question) is read by the phone's voice. */
+let voice = null, queue = [];
 const synth = window.speechSynthesis;
-function pickVoice(){
-  if (!synth) return;
-  const vs = synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
-  voice = vs.find(v => /en[-_]GB/i.test(v.lang) && /google|natural|premium|enhanced|siri/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0] || null;
-}
+const clip = t => { let x = 0x811c9dc5; for (const b of new TextEncoder().encode(String(t).replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase())) x = Math.imul(x ^ b, 0x01000193) >>> 0; return `audio/a/${x.toString(16).padStart(8, '0')}.mp3`; };
+const player = typeof Audio === 'undefined' ? null : new Audio(); // one player for everything: phones allow it to play after the first tap
+const missing = new Set();
+const good = v => (/natural|premium|enhanced|neural|siri/i.test(v.name) ? 4 : /google/i.test(v.name) ? 3 : 0) + (/en[-_]US/i.test(v.lang) ? 1.5 : /en[-_]GB/i.test(v.lang) ? 1 : 0) - (/espeak|compact|eloquence/i.test(v.name + v.voiceURI) ? 3 : 0);
+function pickVoice(){ voice = synth ? synth.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)).sort((a, b) => good(b) - good(a))[0] || null : null; }
 if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
-export const canSpeak = () => { if (synth && !voice) pickVoice(); return !!voice; };
-export function speak(text, slow){
-  if (!synth || !text) return false;
+export const canSpeak = () => { if (synth && !voice) pickVoice(); return !!voice; }; // can the phone read any text?
+function phoneSays(text, slow){
+  if (!synth) return;
   try {
-    synth.cancel();
+    if (!voice) pickVoice();
     const u = new SpeechSynthesisUtterance(String(text).replace(/_{3,}/g, ' ... '));
     u.lang = voice?.lang || 'en-GB'; if (voice) u.voice = voice;
-    u.rate = slow ? 0.55 : 0.9; synth.speak(u); return true;
-  } catch(e){ return false; }
+    u.rate = slow ? 0.7 : 0.95; u.onend = () => next(slow); synth.speak(u);
+  } catch(e){}
+}
+function next(slow){
+  const t = queue.shift(); if (!t) return; const src = clip(t);
+  if (!player || missing.has(src)) return phoneSays(t, slow);
+  player.onended = () => { if (queue.length) setTimeout(() => next(slow), 280); };
+  player.onerror = () => { player.onerror = null; if (navigator.onLine !== false) missing.add(src); phoneSays(t, slow); };
+  player.src = src; player.defaultPlaybackRate = player.playbackRate = slow ? 0.72 : 1; player.preservesPitch = true;
+  player.play().catch(() => {}); // the phone may block sound before the first tap; the button still works
+}
+/* "word|sentence" plays the word, then the sentence */
+export function speak(text, slow){
+  if (!text) return false;
+  try { synth?.cancel(); } catch(e){}
+  if (player) { player.onerror = null; player.pause(); }
+  queue = String(text).split('|').map(x => x.trim()).filter(Boolean); next(slow); return true;
 }
 export const sayBtns = text => `<span class="says"><button type="button" class="sayb" data-say="${attr(text)}" aria-label="Listen">${ic('volume-2', 22)}</button><button type="button" class="sayb slow" data-say="${attr(text)}" data-slow="1" aria-label="Listen slowly">${ic('turtle', 22)}</button></span>`;
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-say]'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b.dataset.slow); });
@@ -110,11 +127,11 @@ export function initPractice(ctx){
 
   const findSet = v => { const [, l, id, mode] = v.split('-'); const s = (SETS[l] || []).find(x => x.id === id); return s ? {s, mode} : null; };
   function setPage(s){
-    const p = P(), base = `#p-${s.level}-${s.id}`, sp = canSpeak();
+    const p = P(), base = `#p-${s.level}-${s.id}`, sp = true;
     const G = [['cards','layers','Flashcards','Learn the words first'],['match','puzzle','Match','Words and meanings, against the clock'],['choose','target','Choose','Pick the right word'],['spell','spell-check','Spell it', sp ? 'Listen and type the word' : 'Read the meaning, type the word'],['build','shuffle','Build the sentence','Put the words in order'], ...(sp ? [['listen','headphones','Listen and write','Write the sentence you hear']] : [])];
     root.innerHTML = `<main class="pz"><p><a href="#practice">← Practice</a></p><h1>${attr(s.title)} <span class="lv">${s.level}</span></h1>
       <div class="modes">${G.map(([m, i, t, d]) => `<a class="mode" href="${base}-${m}">${ic(i, 26)}<b>${t}</b><span class="hint">${d}</span></a>`).join('')}</div>
-      <h2>The words</h2><ul class="wl">${s.words.map(w => { const b = (p.box[w.key] || [0])[0]; return `<li>${w.e ? `<span class="we" aria-hidden="true">${w.e}</span>` : ''}<div class="grow"><b>${attr(w.w)}</b> <span class="hint">${attr(w.m)}</span><br><i>${attr(w.s)}</i></div><span class="dots" title="${b} of 5" aria-label="Strength ${b} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>${sp ? `<button type="button" class="sayb" data-say="${attr(w.w + '. ' + w.s)}" aria-label="Listen to ${attr(w.w)}">${ic('volume-2', 20)}</button>` : ''}</li>`; }).join('')}</ul></main>`;
+      <h2>The words</h2><ul class="wl">${s.words.map(w => { const b = (p.box[w.key] || [0])[0]; return `<li>${w.e ? `<span class="we" aria-hidden="true">${w.e}</span>` : ''}<div class="grow"><b>${attr(w.w)}</b> <span class="hint">${attr(w.m)}</span><br><i>${attr(w.s)}</i></div><span class="dots" title="${b} of 5" aria-label="Strength ${b} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>${sp ? `<button type="button" class="sayb" data-say="${attr(w.w + '|' + w.s)}" aria-label="Listen to ${attr(w.w)}">${ic('volume-2', 20)}</button>` : ''}</li>`; }).join('')}</ul></main>`;
   }
 
   function cards(s){
@@ -124,7 +141,7 @@ export function initPractice(ctx){
       const w = q[0];
       root.innerHTML = `<main class="pz play">${topbar(known, total, `#p-${s.level}-${s.id}`)}
         <button class="card3 ${flipped ? 'flip' : ''}" id="cd">${flipped ? `<span class="cm">${attr(w.m)}</span><i>${attr(w.s)}</i>` : `${w.e ? `<span class="ce" aria-hidden="true">${w.e}</span>` : ''}<span class="cw">${attr(w.w)}</span><span class="hint">Tap to see the meaning</span>`}</button>
-        <div class="bar mid">${canSpeak() ? sayBtns(flipped ? w.s : w.w) : ''}</div>
+        <div class="bar mid">${sayBtns(flipped ? w.s : w.w)}</div>
         <div class="two-b"><button class="ghost" id="cn">Still learning</button><button class="pri" id="cy">I know it</button></div></main>`;
       root.querySelector('#cd').onclick = () => { flipped = !flipped; draw(); if (flipped) speak(w.s); };
       const go = ok => { if (seen < total * 3) seen++; award(ok ? 1 : 0, p => mark(p, w.key, ok, 1)); q.shift(); if (ok) known++; else q.push(w); flipped = false; if (seen >= total * 3) q = []; draw(); };
@@ -152,7 +169,7 @@ export function initPractice(ctx){
   /* one engine for every question-by-question game */
   const item = {
     choose: w => ({kind: 'choice', key: w.key, p: w.m, e: w.e, k: w.w, o: shuffle([w.w, ...shuffle((SETS[w.level].find(s => s.id === w.set)).words.filter(x => x.w !== w.w)).slice(0, 3).map(x => x.w)]), after: w.s}),
-    spell: w => ({kind: 'type', key: w.key, lab: canSpeak() ? 'Listen and type the word' : 'Type the word', p: w.m, e: w.e, k: w.w, say: canSpeak() ? w.w : '', after: w.s, hint: w.w[0] + w.w.slice(1).replace(/[^\s'-]/g, '·')}),
+    spell: w => ({kind: 'type', key: w.key, lab: 'Listen and type the word', p: w.m, e: w.e, k: w.w, say: w.w, after: w.s, hint: w.w[0] + w.w.slice(1).replace(/[^\s'-]/g, '·')}),
     build: w => ({kind: 'build', key: w.key, lab: 'Build the sentence', p: '', k: w.s, alts: [w.s, ...(w.alt || [])], after: ''}),
     listen: w => ({kind: 'type', key: w.key, lab: 'Write what you hear', p: '', k: w.s, say: w.s, long: true}),
     fix: m => m.q.t === 'mc' ? {kind: 'choice', fix: m.id, lab: m.title, p: m.q.p, k: String((m.q.o || [])[m.q.k]), o: shuffle(m.q.o)} : m.q.t === 'order' ? {kind: 'build', fix: m.id, lab: m.title, p: '', k: String(m.q.k).split('/')[0].trim()} : {kind: 'type', fix: m.id, lab: m.title, p: m.q.t === 'listen' ? '' : m.q.p, k: String(m.q.k), say: m.q.t === 'listen' ? String(m.q.k).split('/')[0].trim() : ''}
@@ -209,7 +226,7 @@ export function initPractice(ctx){
   }
 
   function daily(){
-    const p = P(), L = level(), sp = canSpeak(), kinds = ['choose', 'spell', 'build', ...(sp ? ['listen'] : [])];
+    const p = P(), L = level(), sp = true, kinds = ['choose', 'spell', 'build', ...(sp ? ['listen'] : [])];
     const mk = shuffle(openMistakes(p)).slice(0, 3).map(item.fix);
     const rev = shuffle(due(p)).slice(0, 6), fresh = SETS[L].flatMap(s => s.words).filter(w => !p.box[w.key]).slice(0, 10);
     const rest = shuffle(SETS[L].flatMap(s => s.words).filter(w => p.box[w.key] && !rev.includes(w)));
@@ -266,7 +283,7 @@ export function initPractice(ctx){
       if (mode === 'cards') return cards(s);
       if (mode === 'match') return match(s);
       if (!item[mode] || mode === 'fix') return setPage(s);
-      const nxt = {choose: ['spell', 'Now play Spell it'], spell: ['build', 'Now build sentences'], build: canSpeak() ? ['listen', 'Now listen and write'] : null}[mode];
+      const nxt = {choose: ['spell', 'Now play Spell it'], spell: ['build', 'Now build sentences'], build: ['listen', 'Now listen and write']}[mode];
       const names = {choose: 'Choose', spell: 'Spell it', build: 'Build the sentence', listen: 'Listen and write'};
       const go = () => round(shuffle(s.words).slice(0, mode === 'listen' || mode === 'build' ? 8 : 10).map(item[mode]), {title: `${names[mode]}: ${s.title}`, back, again: go, next: nxt && [`${back}-${nxt[0]}`, nxt[1]]});
       go();

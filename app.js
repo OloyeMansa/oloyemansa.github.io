@@ -1,8 +1,8 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=23';
-import { qrcode } from './qrcode.js?v=23';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=23';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=23';
+import { ic } from './icons.js?v=24';
+import { qrcode } from './qrcode.js?v=24';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=24';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=24';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -193,7 +193,7 @@ function renderHome(){
     <li><div class="scr" aria-hidden="true"><span class="stamp">9/10</span><span class="y">speak ✓</span><span>He go to work.</span><span class="pen">goes! Remember the -es</span></div><h3><i>3</i>Get your mark</h3><p>See your score, the corrections and your teacher's comment in the lesson.</p></li>
     <li><div class="scr" aria-hidden="true"><span class="e">🍞</span><span class="w">bread</span><span class="o">something you wear</span><span class="o on">food made from flour</span></div><h3><i>4</i>Practise at home</h3><p>Words and sentences at your level. Your mistakes come back until you know them.</p></li>
   </ol></div></section>
-  <section class="wod sec"><div class="in"><h2>Word of the day</h2><p class="wodw" style="--n:${Math.max(6, ...w.w.split(' ').map(x => x.length))}">${esc(w.w)}</p><div><p class="mean">${esc(w.m)}</p><blockquote>${esc(w.s)}</blockquote><div class="cta"><button type="button" class="sayb" data-say="${esc(w.w + '. ' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button><a class="btn line" href="#practice" style="min-height:52px">Practise more words</a></div></div></div></section>
+  <section class="wod sec"><div class="in"><h2>Word of the day</h2><p class="wodw" style="--n:${Math.max(6, ...w.w.split(' ').map(x => x.length))}">${esc(w.w)}</p><div><p class="mean">${esc(w.m)}</p><blockquote>${esc(w.s)}</blockquote><div class="cta"><button type="button" class="sayb" data-say="${esc(w.w + '|' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button><a class="btn line" href="#practice" style="min-height:52px">Practise more words</a></div></div></div></section>
   ${offersHTML()}
   ${reviewsHTML()}
   <section class="about sec" id="about"><div class="in"><span class="loops" aria-hidden="true"></span>

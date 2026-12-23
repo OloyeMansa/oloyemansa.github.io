@@ -137,8 +137,9 @@ body.present button.xb.exitp{display:inline-flex;position:fixed;right:18px;botto
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 .under{margin:22px 0 0;color:var(--mute)}
 .stage{position:relative;padding-bottom:74px}
-.scene{position:relative;height:clamp(420px,46vw,610px);border-radius:32px;background:var(--orange);overflow:hidden}
-.scene .loops{position:absolute;color:#dfe9fc;height:128%;left:1%;top:-5%}
+.scene{position:relative;height:clamp(420px,46vw,610px);border-radius:32px;background:#101737;overflow:hidden}
+@media(prefers-color-scheme:dark){.scene{background:#1c2654}}
+.scene .loops{position:absolute;color:var(--gold);height:128%;left:1%;top:-5%}
 .scene img{position:absolute;bottom:0;left:54%;transform:translateX(-50%);height:93%;width:auto;max-width:none}
 .note{position:absolute;left:clamp(12px,-3vw,-44px);left:-28px;bottom:0;width:min(400px,86%);min-height:158px;background:var(--card);color:var(--ink);border-radius:26px 26px 26px 6px;padding:22px 24px 24px;box-shadow:var(--lift)}
 .note p{margin:0 0 16px}.note .q{font:600 24px/1.45 var(--head);letter-spacing:-.01em}
