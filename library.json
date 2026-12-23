@@ -2748,6 +2748,186 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l14-homework",
+   "lesson": 14,
+   "level": "A1",
+   "title": "Lesson 14 · Homework: Lily's Room",
+   "ins": "Read the story. Then answer questions 1-5. Questions 6-10: choose. Questions 11-15: write the missing word. Questions 16-20: write the whole sentence.",
+   "text": "Lily's Room\nLily is eleven. She has a bedroom. There is a bed, a table and a window. The bed is next to the window. There is a lamp on the table. Lily's cat is under the bed! There are two chairs in the room. A ball is in the box. The box is next to the door.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "Where is the bed?",
+     "o": [
+      "next to the window",
+      "under the window",
+      "in the box"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Where is the lamp?",
+     "o": [
+      "on the table",
+      "under the table",
+      "next to the door"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Where is Lily's cat?",
+     "o": [
+      "on the bed",
+      "under the bed",
+      "in the box"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "How many chairs are there?",
+     "o": [
+      "one",
+      "two",
+      "three"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Where is the ball?",
+     "o": [
+      "in the box",
+      "on the chair",
+      "under the table"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The cat is ___ the box. (в)",
+     "o": [
+      "in",
+      "on",
+      "under"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The lamp is ___ the table. (на)",
+     "o": [
+      "in",
+      "on",
+      "under"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The ball is ___ the chair. (под)",
+     "o": [
+      "on",
+      "in",
+      "under"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Where ___ the windows? They are next to the door.",
+     "o": [
+      "is",
+      "are",
+      "do"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ there a lamp in your room?",
+     "o": [
+      "Is",
+      "Are",
+      "Does"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Max is ___ the box. (in / on)",
+     "k": "in",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The lamp is ___ the bed. (next to / under)",
+     "k": "next to",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Where ___ the chairs? They are under the table. (is / are)",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Is the ball in the box? Yes, it ___. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The ball is ___ the table. (under / on)",
+     "k": "under",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: box / the / in / is / Max → ___",
+     "k": "Max is in the box",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: table / the / is / lamp / The / on → ___",
+     "k": "The lamp is on the table",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: are / Where / the / chairs → ___",
+     "k": "Where are the chairs",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: bed / next to / The / lamp / the / is → ___",
+     "k": "The lamp is next to the bed",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: under / is / ball / The / the / table → ___",
+     "k": "The ball is under the table",
+     "pts": 1
+    }
+   ]
   }
  ],
  "fixes": [
