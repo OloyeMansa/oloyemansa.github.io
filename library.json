@@ -2633,11 +2633,11 @@
    "lesson": 14,
    "level": "A1",
    "title": "Lesson 14 · Where is it?",
-   "ins": "Choose the right word or write it.",
+   "ins": "Choose the right word or write it. Hints in brackets: в = in, на = on, под = under, рядом с = next to.",
    "qs": [
     {
      "t": "mc",
-     "p": "The cat is ___ the box. (the cat is inside)",
+     "p": "The cat is ___ the box. (в)",
      "o": [
       "in",
       "on",
@@ -2648,7 +2648,7 @@
     },
     {
      "t": "mc",
-     "p": "The ball is ___ the table. (below the table)",
+     "p": "The ball is ___ the table. (под)",
      "o": [
       "in",
       "on",
@@ -2659,7 +2659,7 @@
     },
     {
      "t": "mc",
-     "p": "The lamp is ___ the sofa. (at the side of the sofa)",
+     "p": "The lamp is ___ the sofa. (рядом с)",
      "o": [
       "next to",
       "under",
@@ -2670,7 +2670,7 @@
     },
     {
      "t": "mc",
-     "p": "The book is ___ the table. (on top of the table)",
+     "p": "The box is ___ the table. (на)",
      "o": [
       "on",
       "in",
@@ -2731,7 +2731,7 @@
     },
     {
      "t": "gap",
-     "p": "The shoes are ___ the bed. (under / on)",
+     "p": "The chairs are ___ the table. (under / on)",
      "k": "under",
      "pts": 1
     },
