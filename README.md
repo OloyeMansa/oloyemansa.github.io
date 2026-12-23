@@ -33,7 +33,7 @@ Format:
 - `content.js`: practice words (10 per set, A1 to C1) and the level test (first option is the right one).
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
-- `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (OFL).
-- After changing a `.js` or `.css` file, raise the `?v=22` number everywhere it appears, so phones load the new file.
+- `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
+- After changing a `.js` or `.css` file, raise the `?v=23` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.

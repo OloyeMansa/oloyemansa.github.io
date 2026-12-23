@@ -1,8 +1,8 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=22';
-import { qrcode } from './qrcode.js?v=22';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=22';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=22';
+import { ic } from './icons.js?v=23';
+import { qrcode } from './qrcode.js?v=23';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=23';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=23';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -150,6 +150,7 @@ function drawNav(v){
   else if (myStudent) { const todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)).length; items = [['class','My class','house'],['homework','Homework','clipboard-list'],['practice','Practice','dumbbell'],['home','About','graduation-cap'],['leave','Leave','log-out',1]]; if (todo) items[1][4] = todo; }
   else items = [['home','Home','house'],['level','Level test','target'],['practice','Practice','dumbbell'],['join','Join class','log-in']];
   const cur = v.startsWith('hw-') ? 'homework' : v.startsWith('st-') ? 'students' : v.startsWith('p-') ? 'practice' : v === 'quiz' ? 'live' : v, more = items.some(i => i[3]);
+  document.body.classList.toggle('teach', !!teacher && (TEACHER_VIEWS.includes(v) || v.startsWith('st-') || v.startsWith('hw-')));
   navEl.classList.remove('open');
   navEl.innerHTML = items.map(([h,l,i,m,n]) => `<a href="#${h}" data-v="${h}" class="${m?'m':''}" ${h===cur?'aria-current="page"':''}>${ic(i, 22)}<span>${l}</span>${n?`<em aria-label="${n} to do">${n}</em>`:''}</a>`).join('') + (more ? `<button class="mo ${items.some(i => i[3] && i[0] === cur) ? 'on' : ''}" aria-expanded="false">${ic('menu', 22)}<span>More</span></button>` : '');
   const mo = navEl.querySelector('.mo'); if (mo) mo.onclick = () => mo.setAttribute('aria-expanded', navEl.classList.toggle('open'));
@@ -172,36 +173,36 @@ const tgLink = (label, cls, text) => { const u = tgUser(); return u ? `<a class=
 const shortName = () => String(site.name || 'English class').replace(/\s*\([^)]*\)\s*$/, '');
 function offersHTML(){
   const rows = String(site.offers || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(r => r[0]);
-  return rows.length ? `<section class="offers" id="lessons"><div class="in"><h2>Lessons</h2><div class="ofg">${rows.map(([n, p, d]) => `<div class="of"><h3>${esc(n)}</h3>${p ? `<p class="ofp">${esc(p)}</p>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div>`).join('')}</div>${tgLink('Ask about lessons', '', "Hello! I'd like to ask about English lessons.")}</div></section>` : '';
+  return rows.length ? `<section class="offers sec" id="lessons"><div class="in"><h2>Lessons</h2><div class="ofg">${rows.map(([n, p, d]) => `<div class="of"><h3>${esc(n)}</h3>${p ? `<p class="ofp">${esc(p)}</p>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div>`).join('')}</div>${tgLink('Ask about lessons', '', "Hello! I'd like to ask about English lessons.")}</div></section>` : '';
 }
 function renderHome(){
   const s = site, wod = ALLWORDS.filter(w => /A2|B1|B2/.test(w.level)), w = wod[Math.floor(Date.now() / 864e5) * 7 % wod.length];
   root.innerHTML = `
   <section class="hero"><div class="in">
-    <div class="hero-t"><h1>${esc(s.headline || "Welcome! Let's learn English together.")}</h1>
+    <div><h1>${esc(s.headline || "Welcome! Let's learn English together.")}</h1>
       <p class="tag">${esc(s.tagline || 'Live lessons, fun exercises on your phone or laptop, and feedback straight away.')}</p>
       <div class="cta"><a class="btn red big" href="#level">Check your level</a><a class="btn line big" href="${myStudent ? '#class' : teacher ? '#today' : '#join'}">${myStudent || teacher ? 'Go to my class' : 'Join class'}</a></div>
       ${tgUser() ? `<p class="under">Questions? ${tgLink('Message me on Telegram', 'txt')}</p>` : ''}</div>
-    <div class="hero-p"><img src="teacher.jpg" width="600" height="600" alt="${esc(shortName())}: your teacher"><div class="note" id="try"></div></div>
+    <div class="stage"><div class="scene"><span class="loops"></span><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><div class="note" id="try"></div></div>
   </div></section>
-  <section class="ladderb"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a level to see what you can do there. Then take the free test and find yours in about five minutes.</p><a class="btn gold big" href="#level">Take the level test</a></div>
-    <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="${i === 2}"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}<p id="ladp"></p></div></div></section>
-  <section class="feat">
-    <div><div class="n">1</div><h3>Join with a code</h3><p>Your teacher gives you a short class code. Type your name and the code. You don't need an account.</p></div>
-    <div><div class="n">2</div><h3>Answer live</h3><p>Exercises and team games open on your phone the moment your teacher starts them.</p></div>
-    <div><div class="n">3</div><h3>Get your mark</h3><p>You see your score, the corrections and your teacher's comment during the lesson.</p></div>
-    <div><div class="n">4</div><h3>Practise at home</h3><p>Words, listening and sentences at your level, and the questions you got wrong come back until you know them.</p></div>
-  </section>
-  <section class="wod"><div class="in"><div><h2>Word of the day</h2><p class="wodw">${esc(w.w)} <span class="says"><button type="button" class="sayb" data-say="${esc(w.w + '. ' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button></span></p><p>${esc(w.m)}</p></div><blockquote>${esc(w.s)}</blockquote><a class="btn line" href="#practice">Practise more words</a></div></section>
+  <section class="levels sec"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a step to see what you can do at each level. Then take the free test and find yours in about five minutes.</p><a class="btn pri big" href="#level">Take the level test</a></div>
+    <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="${i === 2}"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}<p id="ladp" aria-live="polite"></p></div></div></section>
+  <section class="how sec"><div class="in"><h2>How lessons work</h2><ol class="steps" tabindex="0" aria-label="How lessons work">
+    <li><div class="scr" aria-hidden="true"><span class="hint">Your first name</span><span class="f">Type your name</span><span class="hint">Class code</span><span class="f code">ABCDE</span><span class="b">Join</span></div><h3><i>1</i>Join with a code</h3><p>Your teacher gives you a short code. You don't need an account.</p></li>
+    <li><div class="scr" aria-hidden="true"><span class="q">They ___ English every day.</span><span class="o">speaks</span><span class="o on">speak</span><span class="o">speaking</span></div><h3><i>2</i>Answer live</h3><p>Exercises and team games open on your phone when your teacher starts them.</p></li>
+    <li><div class="scr" aria-hidden="true"><span class="stamp">9/10</span><span class="y">speak ✓</span><span>He go to work.</span><span class="pen">goes! Remember the -es</span></div><h3><i>3</i>Get your mark</h3><p>See your score, the corrections and your teacher's comment in the lesson.</p></li>
+    <li><div class="scr" aria-hidden="true"><span class="e">🍞</span><span class="w">bread</span><span class="o">something you wear</span><span class="o on">food made from flour</span></div><h3><i>4</i>Practise at home</h3><p>Words and sentences at your level. Your mistakes come back until you know them.</p></li>
+  </ol></div></section>
+  <section class="wod sec"><div class="in"><h2>Word of the day</h2><p class="wodw" style="--n:${Math.max(6, ...w.w.split(' ').map(x => x.length))}">${esc(w.w)}</p><div><p class="mean">${esc(w.m)}</p><blockquote>${esc(w.s)}</blockquote><div class="cta"><button type="button" class="sayb" data-say="${esc(w.w + '. ' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button><a class="btn line" href="#practice" style="min-height:52px">Practise more words</a></div></div></div></section>
   ${offersHTML()}
   ${reviewsHTML()}
-  <section class="about" id="about"><div class="in">
+  <section class="about sec" id="about"><div class="in"><span class="loops" aria-hidden="true"></span>
     <h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
-    <p>${esc(s.about || '')}</p>
+    <p class="letter">${esc(s.about || '')}</p><span class="sig" role="img" aria-label="Mansa"></span>
     ${s.contact && !(tgUser() && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tgUser()) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
     ${tgLink('Message me on Telegram', '')}
   </div></section>
-  <footer><div class="in"><span>© ${new Date().getFullYear()} ${esc(shortName())}</span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span></div></footer>`;
+  <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   drawTry();
   const lad = $('#lad'), pick = l => { lad.querySelectorAll('[data-lv]').forEach(b => b.setAttribute('aria-expanded', b.dataset.lv === l)); $('#ladp').innerHTML = `<b>${esc(LEVEL_INFO[l][0])}.</b> ${esc(LEVEL_INFO[l][1])}`; };
   lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => pick(b.dataset.lv)); pick('B1');
@@ -531,16 +532,14 @@ function renderTasks(){
   if (levelFilter !== 'all' && levelFilter !== '' && !levels.includes(levelFilter)) levelFilter = 'all';
   const list = [...tasks.values()].filter(t => (levelFilter === 'all' || (t.level || '') === levelFilter) && (!taskFind || norm(t.title + ' ' + (t.qs||[]).map(q => q.p).join(' ')).includes(norm(taskFind))))
     .sort((a,b) => (b.lesson ?? -1) - (a.lesson ?? -1) || (b.created||0) - (a.created||0));
-  const send = 'Send to ' + gName(curGroup);
   root.innerHTML = `<main><div class="bar"><h1 class="grow">Tasks</h1>${groupSelect()}<button class="pri" id="bNew">New task</button></div>
   <div id="edWrap"></div>
-  <div class="findb"><label class="sr" for="tF">Find a task</label>${ic('search', 18)}<input id="tF" type="search" placeholder="Find a task or a word in it" value="${esc(taskFind)}"></div>
-  ${levels.length ? `<div class="bar chips" role="group" aria-label="Filter by level"><span class="hint">Level:</span>${['all', ...levels].map(l => `<button class="${l===levelFilter?'pri':'ghost'}" data-lv="${esc(l)}">${l==='all'?'All':esc(l)}</button>`).join('')}${g?.level ? `<span class="hint">This group is ${esc(g.level)}</span>` : ''}</div>` : ''}
-  ${list.length ? `<div class="tgrid">${list.map(t => `<div class="tc ${live.taskId===t.id?'on':''}">
-    <h3>${esc(t.title || 'Untitled')}</h3>
-    <div class="hint">${t.level ? `<b>${esc(t.level)}</b> · ` : ''}${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'} · ${maxOf(t)} points${t.src==='lesson' ? ' · from your lessons' : ''}</div>
-    ${live.taskId===t.id ? '<span class="pill g" style="align-self:start">On the board now</span>' : ''}
-    <div class="row"><button class="red" data-push="${esc(t.id)}">${live.taskId===t.id?'Send again':esc(send)}</button>${quizQs(t).length ? `<details class="menu"><summary class="btn line" aria-label="Play as a game">${ic('gamepad-2', 18)} Game</summary><div><button data-quiz="${esc(t.id)}">Quiz race</button><button data-team="${esc(t.id)}">Team battle</button></div></details>` : ''}<details class="menu"><summary class="btn line">More</summary><div><button data-hw="${esc(t.id)}">Set as homework</button><button data-edit="${esc(t.id)}">Edit</button><button data-dup="${esc(t.id)}">Make a copy</button><button class="dan" data-del="${esc(t.id)}">Delete</button></div></details></div>
+  <div class="filters"><div class="findb"><label class="sr" for="tF">Find a task</label>${ic('search', 18)}<input id="tF" type="search" placeholder="Find a task or a word in it" value="${esc(taskFind)}"></div>
+  ${levels.length ? `<div class="bar chips" role="group" aria-label="Filter by level"><span class="hint">Level:</span>${['all', ...levels].map(l => `<button class="${l===levelFilter?'pri':'ghost'}" data-lv="${esc(l)}">${l==='all'?'All':esc(l)}</button>`).join('')}${g?.level ? `<span class="hint">This group is ${esc(g.level)}</span>` : ''}</div>` : ''}</div>
+  ${list.length ? `<p class="hint">Send opens a task on every screen in <b>${esc(gName(curGroup))}</b>.</p><div class="tl">${list.map(t => `<div class="tr ${live.taskId===t.id?'on':''}"><span class="lv">${esc(t.level || '–')}</span>
+    <h3>${esc(t.title || 'Untitled')}${live.taskId===t.id ? '<span class="pill g">On the board now</span>' : ''}</h3>
+    <div class="hint">${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'}, ${maxOf(t)} point${maxOf(t)===1?'':'s'}</div>
+    <div class="row"><button class="send" data-push="${esc(t.id)}">${live.taskId===t.id?'Send again':'Send'}</button>${quizQs(t).length ? `<details class="menu"><summary class="btn line sm" aria-label="Play as a game">${ic('gamepad-2', 18)} Game</summary><div><button data-quiz="${esc(t.id)}">Quiz race</button><button data-team="${esc(t.id)}">Team battle</button></div></details>` : ''}<details class="menu"><summary class="btn line sm">More</summary><div><button data-hw="${esc(t.id)}">Set as homework</button><button data-edit="${esc(t.id)}">Edit</button><button data-dup="${esc(t.id)}">Make a copy</button><button class="dan" data-del="${esc(t.id)}">Delete</button></div></details></div>
   </div>`).join('')}</div>` : `<div class="empty">No tasks ${levelFilter==='all'?'yet':'at this level'}. Press <b>New task</b>, or ask Claude for your next lesson. Its exercises appear here by themselves.</div>`}</main>`;
   bindGroupSelect();
   $('#tF').oninput = e => { taskFind = e.target.value; const at = e.target.selectionStart; renderTasks(); const f = $('#tF'); f.focus(); try { f.setSelectionRange(at, at); } catch(_){} };
@@ -823,6 +822,7 @@ function drawStudentTask(box, t, {preview}){
     <div class="sth"><h2>${esc(t.title)}</h2>${t.ins ? `<p style="font-size:18px;margin:10px 0 0">${esc(t.ins)}</p>` : ''}</div>
     ${passageHTML(t)}
     <div id="res"></div>
+    ${progHTML(t)}
     <form id="sf">${(t.qs||[]).map((q,i) => sqHTML(q, i, a[i])).join('')}
     <div class="bar"><button class="pri" type="submit" id="sSub">Hand in</button><span class="save" id="sSave" role="status"></span></div></form>
     ${preview ? '' : marksHTML()}</div>`;
@@ -831,6 +831,7 @@ function drawStudentTask(box, t, {preview}){
     if (q.t === 'mc') { const c = f.querySelector(`input[name="q${i}"]:checked`); return c ? Number(c.value) : null; }
     return f.querySelector(`#a${i}`)?.value ?? '';
   });
+  bindProg(box, f, collect);
   f.addEventListener('input', () => {
     if (preview) return;
     $('#sSave').textContent = 'Saving…';
@@ -848,6 +849,12 @@ function drawStudentTask(box, t, {preview}){
     else saveMine(t.id, {a: collect(), status: 'submitted', updated: Date.now(), at: Date.now()});
   };
   if (!preview) updateStudentStatus();
+}
+const progHTML = t => (t.qs||[]).length > 2 ? '<div class="tprog"><span class="prog"><b style="width:0"></b></span><span class="tpn"></span></div>' : '';
+function bindProg(box, f, collect){
+  const el = box.querySelector('.tprog'); if (!el) return;
+  const up = () => { const a = collect(), n = a.filter(x => x !== null && x !== undefined && String(x).trim() !== '').length; el.querySelector('b').style.width = n / a.length * 100 + '%'; el.querySelector('.tpn').textContent = `${n} of ${a.length} answered`; };
+  up(); f.addEventListener('input', up); f.addEventListener('change', up);
 }
 /* Enter goes to the next question instead of handing everything in */
 function formKeys(f){ f.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.matches('input')) return; e.preventDefault(); const l = [...f.querySelectorAll('input:not([type=hidden]),textarea')], i = l.findIndex((x, j) => j > l.indexOf(e.target) && x.name !== e.target.name || (j > l.indexOf(e.target) && !x.name)); if (i >= 0) l[i].focus(); else { e.target.blur(); f.querySelector('[type=submit]')?.scrollIntoView({block: 'center'}); } }); }
@@ -1109,7 +1116,7 @@ function startPublicReviews(){
   }, () => {});
 }
 function reviewsHTML(){
-  return `<section class="reviews" id="reviews"><div class="in">
+  return `<section class="reviews sec" id="reviews"><div class="in">
     <div class="bar"><h2 class="grow">What students say</h2><span class="hint" id="rvAvg"></span></div>
     <div class="rvgrid" id="rvList"><p class="hint">Loading reviews…</p></div>
     <button class="ghost" id="rvMore" hidden>Show all reviews</button>
@@ -1262,18 +1269,15 @@ function renderHomeworkT(){
   ${list.length ? `<div class="tgrid">${list.map(h => {
     const who = hwAssignees(h), done = who.filter(w => hwSubs.get(subId(h.id, w.sid))?.status === 'submitted').length, marked = who.filter(w => hwGrades.has(subId(h.id, w.sid))).length;
     const over = h.due && h.due < todayStr();
-    return `<div class="tc"><h3>${esc(h.title)}</h3>
-      <div class="hint"><b>Due ${esc(fmtDue(h.due))}</b>${over ? ' · past due' : ''} · ${(h.qs||[]).length} questions · ${maxOf(h)} points</div>
-      <div class="hint">For: ${esc(assignLabel(h))}</div>
-      <div class="prog"><b style="width:${who.length ? done/who.length*100 : 0}%"></b></div>
-      <div class="hint">${done} of ${who.length} handed in · ${marked} marked</div>
-      <div class="row"><button class="red" data-hopen="${esc(h.id)}">Mark</button><button class="ghost" data-hedit="${esc(h.id)}">Edit</button><button class="ghost" data-hdel="${esc(h.id)}">Delete</button></div></div>`; }).join('')}</div>`
+    return `<div class="tr hwk"><div><h3>${esc(h.title)}</h3><span class="hint"><b>Due ${esc(fmtDue(h.due))}</b>${over ? ' (past due)' : ''}, ${(h.qs||[]).length} questions. For ${esc(assignLabel(h))}</span></div>
+      <div><span class="prog"><b style="width:${who.length ? done/who.length*100 : 0}%"></b></span><span class="hint">${done} of ${who.length} handed in, ${marked} marked</span></div>
+      <div class="row"><button class="${done > marked ? 'red' : 'ghost'} sm" data-hopen="${esc(h.id)}">${done > marked ? 'Mark' : 'Open'}</button><button class="ghost sm" data-hedit="${esc(h.id)}">Edit</button><button class="ghost sm" data-hdel="${esc(h.id)}">Delete</button></div></div>`; }).join('')}</div>`
   : `<div class="empty">No homework yet. Press <b>New homework</b>, or open a task's menu and choose "Set as homework".</div>`}</main>`;
   $('#hNew').onclick = () => openHwEditor({id: uid(), title: '', ins: '', due: '', groups: curGroup ? [curGroup] : [], pids: [], qs: [{t:'write', p:'', pts:5}]});
   root.querySelectorAll('[data-hopen]').forEach(b => b.onclick = () => { location.hash = 'hw-' + b.dataset.hopen; });
   root.querySelectorAll('[data-hedit]').forEach(b => b.onclick = () => openHwEditor(structuredClone(homework.get(b.dataset.hedit))));
   root.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => {
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red'; return; }
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red sm'; return; }
     db.doc('homework/' + b.dataset.hdel).delete().catch(e => say('Could not delete: ' + e.message));
   });
   if (hwEditing) drawHwEditor();
@@ -1408,14 +1412,16 @@ function renderStudentHw(hid){
   flushSave(); hwShown = hid; hwDrawn = h.updated || 0;
   const sid = mySid(), sub = hwSubs.get(subId(hid, sid)) || {}, a = sub.a ? [...sub.a] : [];
   root.innerHTML = `<main><div class="st"><a href="#homework" class="hint">← All homework</a>
-    <div class="sth" style="margin-top:10px"><h2>${esc(h.title)}</h2><p style="margin:8px 0 0">Due ${esc(fmtDue(h.due))}${h.ins ? ' · ' + esc(h.ins) : ''}</p></div>
+    <div class="sth" style="margin-top:14px"><h2>${esc(h.title)}</h2><p style="margin:12px 0 0">Due ${esc(fmtDue(h.due))}${h.ins ? '. ' + esc(h.ins) : ''}</p></div>
     ${passageHTML(h)}
     <div id="hres"></div>
+    ${progHTML(h)}
     <form id="hf">${(h.qs||[]).map((q,i) => sqHTML(q, i, a[i])).join('')}
     <div class="bar"><button class="pri" type="submit" id="hSub">Hand in</button><span class="save" id="hSave" role="status"></span></div></form></div></main>`;
   const f = $('#hf');
   const collect = () => (h.qs||[]).map((q,i) => { if (q.t === 'mc') { const c = f.querySelector(`input[name="q${i}"]:checked`); return c ? Number(c.value) : null; } return f.querySelector(`#a${i}`)?.value ?? ''; });
   const save = status => { const cur = hwSubs.get(subId(hid, sid)) || {}; const d = {hw: hid, owner: sid, name: myStudent?.name || '', a: collect(), status, updated: Date.now(), at: status === 'submitted' ? Date.now() : (cur.at || null)}; hwSubs.set(subId(hid, sid), d); write('hwsubs/' + subId(hid, sid), d); updateStudentHw(); };
+  bindProg(root, f, collect);
   f.addEventListener('input', () => { $('#hSave').textContent = 'Saving…'; clearTimeout(hwSaveT); flushFn = () => { clearTimeout(hwSaveT); save('working'); }; hwSaveT = setTimeout(flushSave, 800); });
   formKeys(f);
   f.onsubmit = async e => { e.preventDefault(); flushSave(); const cur = hwSubs.get(subId(hid, sid)); if (cur?.status !== 'submitted' && !(await blanksOk(f, h.qs, collect()))) return; save(cur?.status === 'submitted' ? 'working' : 'submitted'); };
@@ -1441,7 +1447,7 @@ function updateStudentHw(){
 document.addEventListener('saved', e => { if (!teacher && String(e.detail).startsWith('hwsubs/')) { const sv = $('#hSave'); if (sv && sv.textContent === 'Saving…' && !flushFn) sv.textContent = 'Saved'; updateStudentHw(); } });
 
 /* ================ LIVE QUIZ RACE + TEAM BATTLE ================ */
-const QCOL = [['#d8231a','▲'],['#1d4ed8','◆'],['#c9971f','●'],['#138a4b','■'],['#7c3aed','★'],['#0e7490','✚']];
+const QCOL = [['#d8231a','▲'],['#1d4ed8','◆'],['#a87205','●'],['#138a4b','■'],['#7c3aed','★'],['#0e7490','✚']];
 const TEAMS = [{n:'Red', c:'#d8231a'}, {n:'Blue', c:'#1d4ed8'}, {n:'Gold', c:'#b8860b'}, {n:'Green', c:'#138a4b'}];
 let myGAReady = false, games = new Map(), gameAns = new Map(), myGame = null, myGA = null, quizTimer = null, qSeenAt = {}, gameHostDraw = null;
 const quizQs = t => (t?.qs || []).map((q, i) => ({...q, _i: i})).filter(q => q.t === 'mc' || q.t === 'gap');
