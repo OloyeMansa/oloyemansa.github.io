@@ -2928,6 +2928,499 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "b1-think4-u5-6-50",
+   "level": "B1",
+   "title": "Think 4 · Units 5 and 6 · 50 questions",
+   "ins": "Read the article and answer questions 1–8. Then choose the right word or fill in the gap.",
+   "text": "The Phone-Free Friday Club\n\nLast year, Nina and Leo had a problem. They were best friends and they did everything together, but when they met at a café, they just looked at their phones. One day, Leo was watching a video while Nina was telling him some important news. She was so angry that they fell out, and they didn't speak for two weeks.\n\nIn the end, Leo said sorry and they talked about it to clear the air. They also had an idea: a club with only one rule. Every Friday after school, members must put their phones in a box by the door. They don't have to pay and they don't need to bring anything, but they aren't allowed to open the box until six o'clock.\n\nThe first meeting was nowhere near as easy as they had expected. Only four people came, and one boy asked for his phone after ten minutes! Nina had made sandwiches for thirty people, so she needn't have worked so hard. However, the club got bigger and bigger. Although some parents thought it was a strange idea, forty students now come every week. They play games, cook, and repair old laptops for older neighbours. Last month, they managed to fix twelve computers.\n\n\"I still love my phone,\" Leo says, \"but the less I use it, the better I sleep.\"",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "Why was Nina angry with Leo?",
+     "o": [
+      "He told other people her news.",
+      "He forgot to come to the café.",
+      "He broke her phone.",
+      "He was watching a video while she was talking."
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Nina and Leo didn't speak for ___ weeks.",
+     "k": "two/2",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What must members do every Friday?",
+     "o": [
+      "pay some money",
+      "buy an old laptop",
+      "put their phones in a box",
+      "bring some food"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Members can take their phones back at five o'clock.",
+     "o": [
+      "True",
+      "False",
+      "The article doesn't say"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "How many people came to the first meeting?",
+     "o": [
+      "thirty",
+      "four",
+      "ten",
+      "forty"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Members ___ old laptops for older people who live near them.",
+     "k": "repair/fix/mend",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The club meets in a school.",
+     "o": [
+      "True",
+      "False",
+      "The article doesn't say"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What does Leo say about his phone?",
+     "o": [
+      "He likes it, but he uses it less now.",
+      "He never uses it now.",
+      "He wants a better one.",
+      "He uses it to help him sleep."
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "You ___ use your phone in the exam. It's against the rules.",
+     "o": [
+      "don't have to",
+      "mustn't",
+      "had better",
+      "needn't"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The museum is free, so you ___ pay.",
+     "o": [
+      "don't have to",
+      "mustn't",
+      "can't",
+      "aren't allowed to"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "We aren't ___ to eat in the computer room. (allow)",
+     "k": "allowed",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My parents don't ___ me take my phone to bed.",
+     "o": [
+      "want",
+      "permit",
+      "let",
+      "allow"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "You look ill. You ___ better go home.",
+     "k": "had/'d",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "We're ___ to give in our homework on Mondays, but some people always forget.",
+     "o": [
+      "should",
+      "must",
+      "let",
+      "supposed"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Do we ___ to wear a uniform, or can we wear jeans?",
+     "k": "have/need",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "\"Why don't we make a video?\" said Max. It was a good ___. (suggest)",
+     "k": "suggestion",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I charged my laptop, but we didn't use computers in the lesson. I ___ it.",
+     "o": [
+      "don't need to charge",
+      "mustn't have charged",
+      "needn't have charged",
+      "couldn't charge"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The shop was still open, so we ___ order the cable online. We just walked there.",
+     "o": [
+      "mustn't",
+      "needn't have",
+      "weren't able",
+      "didn't need to"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Mum bought bread, but we already had two loaves. She needn't ___ bought it.",
+     "k": "have",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My sister ___ read when she was only four.",
+     "o": [
+      "can",
+      "could",
+      "succeeded",
+      "managed"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "After three hours, I finally ___ to fix the printer.",
+     "o": [
+      "managed",
+      "succeeded",
+      "could",
+      "can"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "They succeeded ___ finding the lost dog.",
+     "k": "in",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There was no internet, so I wasn't ___ to send the email.",
+     "k": "able",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He tried every password, but he ___ open the file.",
+     "o": [
+      "couldn't",
+      "succeeded in",
+      "could",
+      "managed to"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My phone battery is almost empty. Can I borrow your ___?",
+     "o": [
+      "headset",
+      "charger",
+      "webcam",
+      "router"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Please put on your ___. I don't want to hear your game!",
+     "o": [
+      "adapter",
+      "power lead",
+      "router",
+      "headset"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Nobody in the house can get wi-fi. Is the ___ switched on?",
+     "o": [
+      "headset",
+      "charger",
+      "router",
+      "webcam"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The TV isn't working because it isn't plugged ___.",
+     "k": "in",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Always ___ your document before you close it, or you will lose your work.",
+     "k": "save",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I don't download films. I ___ them online.",
+     "o": [
+      "plug",
+      "upgrade",
+      "sync",
+      "stream"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Olga ___ an update about her holiday last night, and fifty people liked it.",
+     "o": [
+      "browsed",
+      "connected",
+      "posted",
+      "plugged"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What's the password? I can't connect ___ the wi-fi.",
+     "k": "to",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The more books you read, the ___ your English gets. (good)",
+     "k": "better",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This game is ___ better than the last one.",
+     "o": [
+      "much",
+      "more",
+      "very",
+      "too"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My old phone was nowhere ___ as fast as this one.",
+     "o": [
+      "close",
+      "near",
+      "nearly",
+      "almost"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Phones are getting more ___ more expensive.",
+     "k": "and",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "It's getting ___. Put your coat on!",
+     "o": [
+      "the colder",
+      "colder and colder",
+      "coldest and coldest",
+      "more cold and cold"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The new café isn't nearly ___ noisy as the old one.",
+     "k": "as/so",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The ___ you sleep, the more tired you feel.",
+     "o": [
+      "least",
+      "fewer",
+      "little",
+      "less"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This is by ___ the best pizza in town.",
+     "o": [
+      "lot",
+      "more",
+      "far",
+      "much"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ it was snowing, we walked to school.",
+     "o": [
+      "Although",
+      "Despite",
+      "However",
+      "In spite of"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ the snow, we walked to school.",
+     "o": [
+      "Although",
+      "Despite",
+      "Even though",
+      "However"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The tickets were very expensive. ___, we had a great time.",
+     "o": [
+      "However",
+      "Despite",
+      "Although",
+      "Even though"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "In ___ of the noise, the baby slept well.",
+     "k": "spite",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Ivan went to school yesterday even ___ he had a bad cold.",
+     "k": "though",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "They argued last week, but now they've buried the ___ and they're friends again.",
+     "o": [
+      "hip",
+      "shoulder",
+      "hatchet",
+      "house"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Kate and Anna had an argument and ___ out. They aren't speaking now. (fall)",
+     "k": "fell",
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Tim and I only met on Monday, but we get on like a house on ___.",
+     "o": [
+      "water",
+      "top",
+      "air",
+      "fire"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "If you feel sad, call me. I'll be a ___ to cry on.",
+     "o": [
+      "friend",
+      "hand",
+      "shoulder",
+      "head"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The twins look like two ___ in a pod. (small green vegetables)",
+     "k": "peas",
+     "pts": 1
+    }
+   ]
   }
  ],
  "fixes": [
