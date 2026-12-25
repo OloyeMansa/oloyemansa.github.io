@@ -1,10 +1,11 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=30';
-import { qrcode } from './qrcode.js?v=30';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=30';
-import { addKinds } from './kinds.js?v=30';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=30';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=30';
+import { ic } from './icons.js?v=31';
+import { qrcode } from './qrcode.js?v=31';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=31';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, problem as slideProblem, card, LINES3 } from './lessons.js?v=31';
+import { addKinds } from './kinds.js?v=31';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=31';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=31';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -137,7 +138,7 @@ let markTask = null; // the teacher is marking a task that is no longer live
 const curTask = () => teacher && markTask && view() === 'live' ? tasks.get(markTask) : live.taskId ? tasks.get(live.taskId) : null;
 
 /* ================ routing ================ */
-const TEACHER_VIEWS = ['today','live','tasks','homework','students','settings','preview','quiz'];
+const TEACHER_VIEWS = ['today','lesson','calendar','live','tasks','homework','students','settings','preview','quiz'];
 let lastV = null, booted = false;
 function route(){
   const v = location.hash.slice(1) || 'home';
@@ -146,12 +147,15 @@ function route(){
   if (v !== 'live') markTask = null;
   callStudent();
   drawNav(v);
-  if (!booted && !['home','practice','level','privacy'].includes(v) && !v.startsWith('p-')) { root.innerHTML = '<main><p class="hint">Loading…</p></main>'; return; }
+  if (!booted && !v.startsWith('parent-') && !['home','practice','level','privacy'].includes(v) && !v.startsWith('p-')) { root.innerHTML = '<main><p class="hint">Loading…</p></main>'; return; }
   if (v.startsWith('p-') && (!booted || (myStudent && !teacher && !myAnsLoaded))) { root.innerHTML = '<main><p class="hint" id="prLoad">Loading…</p></main>'; return; }
   if (v === 'privacy') return renderPrivacy();
   if (v === 'badges') { if (!teacher && myStudent && myAnsLoaded) return renderBadges(); if (!teacher && myStudent) { root.innerHTML = '<main><p class="hint" id="prLoad">Loading…</p></main>'; return; } }
   if (v === 'practice' || v === 'level' || v.startsWith('p-')) return practice.render(v);
   if (teacher && v.startsWith('st-')) return renderReport(v.slice(3));
+  if (v.startsWith('parent-')) return renderParent(v.slice(7));
+  if (!teacher && myStudent && v === 'calendar') return renderCalendar();
+  if (!teacher && myStudent && v.startsWith('les-')) return renderPastLesson(v.slice(4));
   if (v === 'join') return renderJoin();
   if (v === 'teacher') return renderTeacherLogin();
   if (v.startsWith('invite-')) return renderInvite(v.slice(7));
@@ -164,6 +168,8 @@ function route(){
     if (v === 'homework') return renderHomeworkT();
     if (v === 'quiz') return renderQuizHost();
     if (v === 'today') return renderToday();
+    if (v === 'lesson') return renderLesson(true);
+    if (v === 'calendar') return renderCalendar();
     if (v === 'tasks') return renderTasks();
     if (v === 'students') return renderStudents();
     if (v === 'settings') return renderSettings();
@@ -176,10 +182,10 @@ addEventListener('hashchange', route);
 const view = () => location.hash.slice(1) || 'home';
 function drawNav(v){
   let items; // [view, label, icon, goes under "More" on phones]
-  if (teacher) items = [['today','Today','house'],['live','Live','radio'],['tasks','Tasks','book-open'],['homework','Homework','clipboard-list'],['students','Students','users',1],['settings','Settings','settings',1],['preview','Student view','eye',1],['practice','Practice','dumbbell',1],['out','Sign out','log-out',1]];
+  if (teacher) items = [['today','Today','house'],['live','Live','radio'],['tasks','Course','book-open'],['homework','Homework','clipboard-list'],['students','Students','users',1],['calendar','Calendar','calendar-check',1],['settings','Settings','settings',1],['preview','Student view','eye',1],['practice','Practice','dumbbell',1],['out','Sign out','log-out',1]];
   else if (myStudent) { const todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)).length; items = [['class','My class','house'],['homework','Homework','clipboard-list'],['practice','Practice','dumbbell'],['home','About','graduation-cap'],['leave','Leave','log-out',1]]; if (todo) items[1][4] = todo; }
   else items = [['home','Home','house'],['level','Level test','target'],['practice','Practice','dumbbell'],['join','Join class','log-in']];
-  const cur = v.startsWith('hw-') ? 'homework' : v.startsWith('st-') ? 'students' : v.startsWith('p-') ? 'practice' : v === 'badges' ? 'class' : v === 'quiz' ? 'live' : v, more = items.some(i => i[3]);
+  const cur = v.startsWith('hw-') ? 'homework' : v.startsWith('st-') ? 'students' : v.startsWith('p-') ? 'practice' : v === 'badges' || v.startsWith('les-') || (v === 'calendar' && !teacher) ? 'class' : v === 'lesson' ? 'live' : v === 'quiz' ? 'live' : v, more = items.some(i => i[3]);
   document.body.classList.toggle('teach', !!teacher && (TEACHER_VIEWS.includes(v) || v.startsWith('st-') || v.startsWith('hw-')));
   navEl.classList.remove('open');
   navEl.innerHTML = items.map(([h,l,i,m,n]) => `<a href="#${h}" data-v="${h}" class="${m?'m':''}" ${h===cur?'aria-current="page"':''}>${ic(i, 22)}<span>${l}</span>${n?`<em aria-label="${n} to do">${n}</em>`:''}</a>`).join('') + (more ? `<button class="mo ${items.some(i => i[3] && i[0] === cur) ? 'on' : ''}" aria-expanded="false">${ic('menu', 22)}<span>More</span></button>` : '');
@@ -257,7 +263,7 @@ function renderPrivacy(){
   <p>You can use the level test and practice without giving your name. Your practice points stay in your own browser.</p>
   <h2>If you join a class</h2>
   <p>The website saves:</p>
-  <ul><li>the name you type (a first name or nickname is enough)</li><li>your group and class code</li><li>your answers, writing and game scores</li><li>your marks and your teacher's comments</li><li>your practice points, the words you practised, and when you were last here</li><li>your level test result and the questions you got wrong</li><li>your own code, which opens your work on another phone</li><li>a random ID, so the website knows your device next time</li></ul>
+  <ul><li>the name you type (a first name or nickname is enough)</li><li>your group and class code</li><li>your answers, writing, game scores, poll answers and reactions</li><li>your marks and your teacher's comments</li><li>your practice points, the words you practised, and when you were last here</li><li>your level test result and the questions you got wrong</li><li>your own code, which opens your work on another phone</li><li>a random ID, so the website knows your device next time</li></ul>
   <p>It does not ask for your full name, address, phone number or email. Please don't write private things in your answers.</p>
   <h2>If you write a review</h2>
   <p>Everyone who visits the website can see your review and the name you give. You can delete it yourself on the home page, on the same device.</p>
@@ -268,7 +274,7 @@ function renderPrivacy(){
   <h2>Why it is saved</h2>
   <p>So your teacher can give you exercises, mark your work and help you improve.</p>
   <h2>Who can see it</h2>
-  <ul><li>Your teacher can see all of it.</li><li>Some classes here have another teacher. The owner of this website can also open and delete the data of those classes.</li><li>In games, your classmates can see your name, and sometimes your score or team.</li><li>Your teacher may share your progress with you or your parents.</li><li>Other students can't open your answers or marks.</li></ul>
+  <ul><li>Your teacher can see all of it.</li><li>Some classes here have another teacher. The owner of this website can also open and delete the data of those classes.</li><li>In games, your classmates can see your name, and sometimes your score or team.</li><li>Your teacher may share your progress with you or your parents. Parents can get a private page with a secret link. The teacher can close it at any time.</li><li>Other students can't open your answers or marks.</li></ul>
   <h2>Where it is saved</h2>
   <p>In a Google database (Firebase) in Europe. The website itself is on GitHub. Like most websites, Google and GitHub also receive technical information, such as your IP address. This website has no adverts and no tracking tools.</p>
   <h2>How long it is kept</h2>
@@ -492,6 +498,7 @@ function classResults(t){
   (t.qs || []).forEach((q, i) => { const el = li[i]?.querySelector('[data-pc]'); if (!el) return; el.hidden = !subs.length; if (!subs.length) return;
     const r = subs.filter(s => autoMark(q, s.a[i])).length; el.className = 'pc' + (r / subs.length < .5 ? ' low' : ''); el.innerHTML = `<i style="width:${r / subs.length * 100}%"></i><span>${r} of ${subs.length} right</span>`; });
 }
+const nextUp = () => { const c = courseFor(curGroup), e = c ? entries(c) : []; let k = -1; e.forEach((x, i) => { if (entryDone(x, curGroup)) k = i; }); const l = e.slice(k + 1).flatMap(x => x.lessons)[0]; return l && !lesOn(live.les) ? `<h2 class="h3">Next lesson</h2><div class="quick"><button class="qk nxq" data-start="${esc(l.id)}"><b>${esc(l.title)}</b><span class="hint">Start the slides</span></button></div>` : ''; };
 function renderLive(){
   if (view() !== 'live') return;
   const t = curTask(), old = !!markTask && !!t, open = games.get(curGroup), gameOpen = open && open.state && open.state !== 'off';
@@ -499,25 +506,26 @@ function renderLive(){
   const done = list.filter(s => s.st === 'submitted').length;
   root.innerHTML = `<main>
   <div class="bar t"><div class="grow"><h1>${old ? 'Marking' : 'Live class'}</h1>
-    <div class="bar" style="margin:6px 0 0">${groupSelect()}<button class="ghost sm" id="bInv">${ic('qr-code', 18)} ${esc(gcode() || '…')}</button><button class="ghost sm" id="bTools">${ic('timer', 18)} Class tools</button>${callURL(live) ? callBtn(callURL(live), 'Video call', 'line sm') : `<button class="ghost sm" id="bCall">${ic('video', 18)} Add video call</button>`}</div></div>
+    <div class="bar" style="margin:6px 0 0">${groupSelect()}<details class="menu"><summary class="btn line sm">${ic('wrench', 18)} Class tools</summary><div><button id="bInv">Invite students (${esc(gcode() || '…')})</button><button id="bTools">Timer and random student</button><button id="bPoll">Quick poll</button><button id="bCloud">Word cloud</button><button id="bBingo">Bingo</button><button id="bCall">${callURL(live) ? 'Change the video call link' : 'Add a video call link'}</button>${t && !old ? `<button id="bLock">${live.locked?'Unlock answers':'Lock answers'}</button>` : ''}</div></details>${callURL(live) ? callBtn(callURL(live), 'Video call', 'line sm') : ''}</div></div>
     ${t ? `<button id="bKey" class="ghost">${showKeyOn?'Hide answers':'Show answers'}</button>
-    ${old ? '<button id="bBack" class="ghost">Back to live class</button>' : `<button id="bLock" class="ghost">${live.locked?'Unlock answers':'Lock answers'}</button>`}
-    <button id="bPres" class="pri">Present</button>
-    ${!old && quizQs(t).length ? `<details class="menu"><summary class="btn red">${ic('gamepad-2', 18)} Game</summary><div><button id="bQuiz">Quiz race</button><button id="bTeam">Team battle</button></div></details>` : ''}
+    ${old ? '<button id="bBack" class="ghost">Back to live class</button>' : ''}
+    <button id="bPres" class="${old ? 'ghost' : 'pri'}">Present</button>
+    ${!old && quizQs(t).length ? `<details class="menu"><summary class="btn line">${ic('gamepad-2', 18)} Game</summary><div><button id="bQuiz">Quiz race</button><button id="bTeam">Team battle</button></div></details>` : ''}
     ${old ? '' : '<button id="bClose" class="ghost">End task</button>'}` : ''}
   </div>
-  <div id="gopen">${gameOpenHTML()}</div>
+  ${lesOn(live.les) ? `<div class="gopen"><span class="grow"><b>Lesson open:</b> ${esc(live.les.title)}, slide ${live.les.i + 1} of ${live.les.n}</span><a class="btn red sm" href="#lesson">Back to the lesson</a></div>` : ''}<div id="gopen">${gameOpenHTML()}</div>
   <div class="live ${t ? 'has' : ''} ${old ? 'marking' : ''}">
     <section>${old ? `<details class="allm" ${showKeyOn ? 'open' : ''}><summary>Show the task</summary>${boardHTML(t, showKeyOn)}</details>` : boardHTML(t, showKeyOn)}</section>
     <aside class="side">
       ${t ? `<div class="bar"><div class="grow"><div class="stat" id="cnt">${done} / ${list.length}</div><div class="hint">handed in${live.locked && !old?' · answers locked':''}</div>
       <div class="prog"><b id="pb" style="width:${list.length?done/list.length*100:0}%"></b></div></div>
       <button id="bAuto" class="red">Return all marks</button></div>
-      <div class="cards" id="cards"></div>` : `${unmarkedHTML(curGroup)}<h2 class="h3">Send a task</h2><div class="quick">${quickTasks().map(x => `<button class="qk" data-push="${esc(x.id)}"><b>${esc(x.title)}</b><span class="hint">${(x.qs||[]).length} questions</span></button>`).join('') || '<p class="hint">No tasks yet.</p>'}</div><a class="btn line" href="#tasks">All tasks</a>`}
+      <div class="cards" id="cards"></div>` : `${unmarkedHTML(curGroup)}${nextUp()}<h2 class="h3">Send a task</h2><div class="quick">${quickTasks().map(x => `<button class="qk" data-push="${esc(x.id)}"><b>${esc(x.title)}</b><span class="hint">${(x.qs||[]).length} questions</span></button>`).join('') || '<p class="hint">No tasks yet.</p>'}</div><a class="btn line" href="#tasks">Open the course</a>`}
     </aside>
   </div><button class="xb exitp" id="exP" aria-label="Stop presenting">${ic('x')}</button></main>`;
   bindGroupSelect(); $('#exP').onclick = togglePresent;
-  $('#bInv').onclick = () => inviteDialog(curGroup); $('#bTools').onclick = toolsDialog; $('#bCall')?.addEventListener('click', () => curGroup && callDialog(curGroup));
+  $('#bInv').onclick = () => inviteDialog(curGroup); $('#bTools').onclick = toolsDialog; $('#bCall').onclick = () => curGroup && callDialog(curGroup); $('#bPoll').onclick = () => quickDialog('poll'); $('#bCloud').onclick = () => quickDialog('cloud'); $('#bBingo').onclick = () => quickDialog('bingo');
+  root.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startLesson(b.dataset.start));
   root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => sendTask(b.dataset.push));
   bindUnmarked(); bindGameOpen();
   $('#bBack')?.addEventListener('click', () => { markTask = null; renderLive(); });
@@ -820,30 +828,87 @@ document.addEventListener('click', e => {
   f.click();
 });
 /* delete pictures that no task or homework uses any more */
-function gcPics(qs){ for (const q of qs || []) { const id = q.img?.id; if (id && ![...tasks.values(), ...homework.values(), editing, hwEditing].some(t => t?.qs?.some(x => x.img?.id === id))) db.doc('pics/' + id).delete().catch(() => {}); } }
+function gcPics(qs){ for (const q of qs || []) { const id = q.img?.id; if (id && ![...tasks.values(), ...homework.values(), ...[...lessons.values(), lesEd].map(l => l && {qs: l.slides}), editing, hwEditing].some(t => t?.qs?.some(x => x.img?.id === id))) db.doc('pics/' + id).delete().catch(() => {}); } }
 
-/* ================ TEACHER: TASKS ================ */
-let levelFilter = 'all', taskFind = '';
-function renderTasks(){
-  if (view() !== 'tasks') return;
-  const g = groups.get(curGroup);
-  const levels = [...new Set([...tasks.values()].map(t => (t.level || '').trim()).filter(Boolean))].sort();
-  if (levelFilter !== 'all' && levelFilter !== '' && !levels.includes(levelFilter)) levelFilter = 'all';
-  const list = [...tasks.values()].filter(t => (levelFilter === 'all' || (t.level || '') === levelFilter) && (!taskFind || norm(t.title + ' ' + (t.qs||[]).map(q => q.p).join(' ')).includes(norm(taskFind))))
-    .sort((a,b) => (b.lesson ?? -1) - (a.lesson ?? -1) || (b.created||0) - (a.created||0));
-  root.innerHTML = `<main><div class="bar"><h1 class="grow">Tasks</h1>${groupSelect()}<button class="pri" id="bNew">New task</button></div>
-  <div id="edWrap"></div>
-  <div class="filters"><div class="findb"><label class="sr" for="tF">Find a task</label>${ic('search', 18)}<input id="tF" type="search" placeholder="Find a task or a word in it" value="${esc(taskFind)}"></div>
-  ${levels.length ? `<div class="bar chips" role="group" aria-label="Filter by level"><span class="hint">Level:</span>${['all', ...levels].map(l => `<button class="${l===levelFilter?'pri':'ghost'}" data-lv="${esc(l)}">${l==='all'?'All':esc(l)}</button>`).join('')}${g?.level ? `<span class="hint">This group is ${esc(g.level)}</span>` : ''}</div>` : ''}</div>
-  ${list.length ? `<p class="hint">Send opens a task on every screen in <b>${esc(gName(curGroup))}</b>.</p><div class="tl">${list.map(t => `<div class="tr ${live.taskId===t.id?'on':''}"><span class="lv">${esc(t.level || '–')}</span>
+/* ================ COURSES: tasks and slide lessons in order ================
+   A course is made from the tasks and lessons that belong to it (course, lesson number, unit). groups/<id>.course says which course a group follows;
+   .done and .pos remember finished lessons and where a lesson stopped. */
+let lessons = new Map();
+const CNAMES = {beginner: 'Beginner course', think1: 'Think 1', think2: 'Think 2', think3: 'Think 3', think4: 'Think 4', think5: 'Think 5'};
+const cName = c => CNAMES[c] || c;
+const courseOf = x => x.course || (/^A1/.test(x.level || '') && x.lesson != null ? 'beginner' : (/think(\d)/.exec(x.id || '') || [''])[0]);
+const unitOf = (x, c) => x.unit || (c === 'beginner' ? (k => `Lessons ${k * 12 + 1} to ${k * 12 + 12}`)(Math.floor(((x.lesson || 1) - 1) / 12)) : (/Units? [\d–-]+(?: and \d+)?/.exec(x.title || '') || [''])[0]);
+const cutTitle = t => String(t || '').replace(/^(Lessons? [\d–-]+|Think \d|Units? [\d–-]+(?: and \d+)?)( · |: )/, '').replace(/^Units? [\d–-]+(?: and \d+)? · /, '');
+const courseIds = () => [...new Set([...tasks.values(), ...lessons.values()].map(courseOf).filter(Boolean))].sort((a, b) => cName(a).localeCompare(cName(b)));
+const courseFor = gid => { const g = groups.get(gid); return g ? g.course ?? (/^A1/.test(g.level || '') ? 'beginner' : '') : ''; };
+function entries(c){
+  const m = new Map(); const add = (x, k) => { const n = x.lesson ?? null, u = unitOf(x, c), key = n != null ? 'n' + n : 'u' + u; const e = m.get(key) || {key, n, unit: u, lessons: [], tasks: []}; e[k].push(x); m.set(key, e); };
+  for (const x of lessons.values()) if (courseOf(x) === c) add(x, 'lessons'); for (const x of tasks.values()) if (courseOf(x) === c) add(x, 'tasks');
+  const out = [...m.values()].sort((a, b) => (a.n ?? 999) - (b.n ?? 999) || a.unit.localeCompare(b.unit, undefined, {numeric: true}));
+  for (const e of out) { e.tasks.sort((a, b) => /homework/i.test(a.title) - /homework/i.test(b.title) || (a.created || 0) - (b.created || 0)); const x = e.lessons[0] || e.tasks.find(t => !/homework|more practice|again\)/i.test(t.title)) || e.tasks[0]; e.title = cutTitle(x.title) || x.title; }
+  return out;
+}
+const worked = (gid, id) => [...students].some(([u, x]) => x.group === gid && ((grades.get(u)?.tasks || {})[id] || answers.get(u)?.tasks?.[id]?.status === 'submitted'));
+const entryDone = (e, gid) => e.lessons.some(l => groups.get(gid)?.done?.[l.id]) || e.tasks.some(t => worked(gid, t.id));
+function pathOf(gid){ const c = courseFor(gid); if (!c) return null; const l = entries(c).map(e => ({t: e.title, ...(e.n != null ? {n: e.n} : {}), d: entryDone(e, gid) ? 1 : 0, ...(e.lessons[0] ? {id: e.lessons[0].id} : {})})); let last = -1; l.forEach((x, i) => { if (x.d) last = i; }); l.forEach((x, i) => { if (!x.d && i < last) x.d = 2; }); return {c: cName(c), i: l}; }
+/* the class page gets a small copy of the path and the timetable */
+let pathT = null; function sharePath(){ if (!teacher) return; clearTimeout(pathT); pathT = setTimeout(() => {
+  if (!got.students || !rawTasks || !keysIn) return;
+  for (const [id, g] of groups) { const p = pathOf(id), l = lives.get(id) || {}, sch = g.sch || null, d = {}; const flat = z => JSON.stringify((z || []).map(x => [x.t, x.n ?? null, x.d, x.id ?? null])), sk = z => z ? JSON.stringify([z.d, z.h, z.z, z.x]) : ''; if (flat(p?.i) !== flat(l.path?.i) || (p?.c || '') !== (l.path?.c || '')) d.path = {c: p?.c || '', i: p?.i || []}; if (sk(sch) !== sk(l.sch)) d.sch = sch ? {...sch} : null; if (Object.keys(d).length) { lives.set(id, {...l, ...d}); patch('live/' + id, d); } }
+}, 2500); }
+const pathHTML = p => { if (!p?.i?.length) return ''; const nx = p.i.findIndex((x, k) => !x.d && !p.i.slice(k).some(y => y.d)), done = p.i.filter(x => x.d).length;
+  return `<section class="path"><div class="bar"><h2 class="grow">${esc(p.c)}</h2><span class="hint">${done} of ${p.i.length} lessons</span></div><div class="pth" tabindex="0" role="list" aria-label="Lessons">${p.i.map((x, k) => { const c = x.d ? 'd' : k === nx ? 'x' : '', b = `<i>${x.d ? ic('check', 22) : x.n ?? k + 1}</i><b>${esc(x.t)}</b>${k === nx ? '<small>Next</small>' : ''}`; return x.d && x.id ? `<a role="listitem" class="${c}" href="#les-${esc(x.id)}">${b}</a>` : `<div role="listitem" class="${c}">${b}</div>`; }).join('')}</div></section>`; };
+
+/* ================ TEACHER: COURSE PAGE ================ */
+let levelFilter = 'all', taskFind = '', courseSel = null, openL = new Set(); try { courseSel = localStorage.getItem('crs'); } catch(e){}
+const taskRow = t => `<div class="tr ${live.taskId===t.id?'on':''}"><span class="lv">${esc(t.level || '–')}</span>
     <h3>${esc(t.title || 'Untitled')}${live.taskId===t.id ? '<span class="pill g">On the board now</span>' : ''}</h3>
     <div class="hint">${(t.qs||[]).length} question${(t.qs||[]).length===1?'':'s'}, ${maxOf(t)} point${maxOf(t)===1?'':'s'}</div>
     <div class="row"><button class="send" data-push="${esc(t.id)}">${live.taskId===t.id?'Send again':'Send'}</button>${quizQs(t).length ? `<details class="menu"><summary class="btn line sm" aria-label="Play as a game">${ic('gamepad-2', 18)} Game</summary><div><button data-quiz="${esc(t.id)}">Quiz race</button><button data-team="${esc(t.id)}">Team battle</button></div></details>` : ''}<details class="menu"><summary class="btn line sm">More</summary><div><button data-hw="${esc(t.id)}">Set as homework</button><button data-edit="${esc(t.id)}">Edit</button><button data-dup="${esc(t.id)}">Make a copy</button><button class="dan" data-del="${esc(t.id)}">Delete</button></div></details></div>
-  </div>`).join('')}</div>` : `<div class="empty">No tasks ${levelFilter==='all'?'yet':'at this level'}. Press <b>New task</b>, or ask Claude for your next lesson. Its exercises appear here by themselves.</div>`}</main>`;
+  </div>`;
+const lesRow = l => { const p = groups.get(curGroup)?.pos?.[l.id], on = lesOn(live.les) && live.les.id === l.id; return `<div class="tr les ${on ? 'on' : ''}"><span class="lv">${ic('play', 16)}</span><h3>${esc(l.title)}${on ? '<span class="pill g">Open now</span>' : ''}</h3><div class="hint">${(l.slides || []).length} slides${p ? `, stopped at slide ${p + 1}` : ''}</div>
+    <div class="row"><button class="red" data-start="${esc(l.id)}">${on ? 'Go to the lesson' : 'Start lesson'}</button><details class="menu"><summary class="btn line sm">More</summary><div><button data-led="${esc(l.id)}">Edit</button><button data-ldup="${esc(l.id)}">Make a copy</button><button class="dan" data-ldel="${esc(l.id)}">Delete</button></div></details></div></div>`; };
+function renderTasks(){
+  if (view() !== 'tasks') return;
+  const g = groups.get(curGroup), ids = courseIds();
+  let sel = courseSel; if (sel !== 'all' && sel !== 'other' && !ids.includes(sel)) sel = courseFor(curGroup) || (ids[0] ?? 'all');
+  const flat = !!taskFind || sel === 'all' || sel === 'other', pool = [...tasks.values()].filter(t => sel !== 'other' || taskFind || !courseOf(t));
+  const levels = [...new Set(pool.map(t => (t.level || '').trim()).filter(Boolean))].sort();
+  if (levelFilter !== 'all' && !levels.includes(levelFilter)) levelFilter = 'all';
+  const list = pool.filter(t => (levelFilter === 'all' || (t.level || '') === levelFilter) && (!taskFind || norm(t.title + ' ' + (t.qs||[]).map(q => q.p).join(' ')).includes(norm(taskFind))))
+    .sort((a,b) => (b.lesson ?? -1) - (a.lesson ?? -1) || (b.created||0) - (a.created||0));
+  const lflat = [...lessons.values()].filter(l => (sel === 'all' || !courseOf(l) || taskFind) && (!taskFind || norm(l.title).includes(norm(taskFind))));
+  let body;
+  if (flat) body = list.length || lflat.length ? `<p class="hint">Send opens a task on every screen in <b>${esc(gName(curGroup))}</b>.</p><div class="tl">${lflat.map(lesRow).join('')}${list.map(taskRow).join('')}</div>` : `<div class="empty">${taskFind ? 'Nothing found.' : 'Nothing here yet. Press <b>New task</b> or <b>New lesson</b>, or ask Claude for your next lesson. Its exercises appear here by themselves.'}</div>`;
+  else {
+    const e = entries(sel), units = [...new Set(e.map(x => x.unit))]; let last = -1; e.forEach((x, k) => { x.done = entryDone(x, curGroup); if (x.done) last = k; }); e.forEach((x, k) => { if (k < last) x.done = true; }); // lessons before the last one count as done, like on the class page
+    const nx = courseFor(curGroup) === sel ? e[last + 1] : null;
+    body = `<div class="chead"><p class="grow">${courseFor(curGroup) === sel ? `<b>${esc(gName(curGroup))}</b> follows this course. ${e.filter(x => x.done).length} of ${e.length} lessons done.` : `<b>${esc(gName(curGroup))}</b> doesn't follow this course.`}</p><button class="ghost sm" id="cUse">${courseFor(curGroup) === sel ? 'Stop following' : 'Use this course for the group'}</button></div>
+      ${units.map(u => `<section class="cunit">${u ? `<h2>${esc(u)}</h2>` : ''}${e.filter(x => x.unit === u).map(x => `<details class="cl ${x.done ? 'dn' : ''} ${x === nx ? 'nx' : ''}" data-k="${esc(x.key)}" ${openL.has(sel + x.key) || (x === nx && !openL.has('-' + sel + x.key)) ? 'open' : ''}><summary><i>${x.done ? ic('check', 20) : x.n ?? '•'}</i><span class="grow"><b>${x.n != null ? `Lesson ${x.n}. ` : ''}${esc(x.title)}</b><small>${[x.lessons.length ? 'slides' : '', x.tasks.length ? `${x.tasks.length} exercise${x.tasks.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')}</small></span>${x === nx ? '<span class="pill s">Next</span>' : x.done ? '<span class="pill g">Done</span>' : ''}</summary><div class="tl">${x.lessons.map(lesRow).join('')}${x.tasks.map(taskRow).join('')}</div></details>`).join('')}</section>`).join('')}`;
+  }
+  root.innerHTML = `<main><div class="bar"><h1 class="grow">Course</h1>${groupSelect()}<button class="ghost" id="bNewL">New lesson</button><button class="pri" id="bNew">New task</button></div>
+  <div id="edWrap"></div>
+  <div class="filters"><div class="findb"><label class="sr" for="tF">Find a task</label>${ic('search', 18)}<input id="tF" type="search" placeholder="Find a task or a word in it" value="${esc(taskFind)}"></div>
+  <div class="bar chips" role="group" aria-label="Courses">${[...ids.map(c => [c, cName(c)]), ['other', 'Other tasks'], ['all', 'Everything']].map(([c, n]) => `<button class="${c === sel ? 'pri' : 'ghost'}" data-crs="${esc(c)}" aria-pressed="${c === sel}">${esc(n)}</button>`).join('')}</div></div>
+  ${flat && levels.length > 1 ? `<div class="bar chips" role="group" aria-label="Filter by level"><span class="hint">Level:</span>${['all', ...levels].map(l => `<button class="${l===levelFilter?'pri':'ghost'} sm" data-lv="${esc(l)}">${l==='all'?'All':esc(l)}</button>`).join('')}</div>` : ''}
+  ${body}</main>`;
   bindGroupSelect();
   $('#tF').oninput = e => { taskFind = e.target.value; const at = e.target.selectionStart; renderTasks(); const f = $('#tF'); f.focus(); try { f.setSelectionRange(at, at); } catch(_){} };
+  root.querySelectorAll('[data-crs]').forEach(b => b.onclick = () => { courseSel = b.dataset.crs; taskFind = ''; levelFilter = 'all'; openL.clear(); try { localStorage.setItem('crs', courseSel); } catch(e){} renderTasks(); });
+  root.querySelectorAll('.cl').forEach(d => d.querySelector('summary').addEventListener('click', () => { const k = sel + d.dataset.k; if (d.open) { openL.delete(k); openL.add('-' + k); } else { openL.delete('-' + k); openL.add(k); } }));
+  $('#cUse')?.addEventListener('click', () => { const g = groups.get(curGroup); if (!g) return; const n = {...g, course: courseFor(curGroup) === sel ? '' : sel}; groups.set(curGroup, n); write('groups/' + curGroup, n); sharePath(); renderTasks(); });
   root.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { levelFilter = b.dataset.lv; renderTasks(); });
-  $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level: g?.level || '', qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
+  const inCourse = !flat ? {course: sel} : {};
+  $('#bNew').onclick = () => openEditor({id: uid(), title:'', ins:'', level: g?.level || '', ...inCourse, qs:[{t:'mc', p:'', o:['','',''], k:0, pts:1}]});
+  $('#bNewL').onclick = () => openLesEd({id: uid(), title: '', level: g?.level || '', ...inCourse, slides: [{k: 'title', h: ''}, {k: 'text', h: '', t: ''}]});
+  bindTaskRows(root);
+  root.querySelectorAll('[data-start]').forEach(b => b.onclick = () => startLesson(b.dataset.start));
+  root.querySelectorAll('[data-led]').forEach(b => b.onclick = () => openLesEd(structuredClone(lessons.get(b.dataset.led))));
+  root.querySelectorAll('[data-ldup]').forEach(b => b.onclick = () => { const c = structuredClone(lessons.get(b.dataset.ldup)); c.id = uid(); c.title += ' (copy)'; c.created = Date.now(); write('lessons/' + c.id, c); });
+  root.querySelectorAll('[data-ldel]').forEach(b => b.onclick = () => { if (b.dataset.sure) { const o = lessons.get(b.dataset.ldel); lessons.delete(b.dataset.ldel); gcPics(o?.slides); db.doc('lessons/' + b.dataset.ldel).delete().catch(e => say('Could not delete: ' + e.message)); } else { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; } });
+  if (editing) drawEditor(); else if (lesEd) drawLesEd();
+}
+function bindTaskRows(root){
   root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => sendTask(b.dataset.push));
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openEditor(structuredClone(tasks.get(b.dataset.edit))));
   root.querySelectorAll('[data-quiz]').forEach(b => b.onclick = () => startQuiz(b.dataset.quiz));
@@ -854,7 +919,214 @@ function renderTasks(){
     if (b.dataset.sure) { const oldQs = tasks.get(b.dataset.del)?.qs; db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); for (const [gid, l] of lives) if (l.taskId === b.dataset.del) patch('live/' + gid, {taskId: null, at: Date.now()}); tasks.delete(b.dataset.del); gcPics(oldQs); }
     else { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; } }, 3500); }
   });
-  if (editing) drawEditor();
+}
+
+/* ================ TEACHER: SLIDE EDITOR ================ */
+let lesEd = null;
+function openLesEd(l){ editing = null; lesEd = l; if (view() !== 'tasks') location.hash = 'tasks'; else drawLesEd(); $('#edWrap')?.scrollIntoView({block: 'start'}); }
+const readSlide = el => { let img; try { img = JSON.parse(el.dataset.img || 'null') || undefined; } catch(e){} const k = el.querySelector('.sk').value, q = c => el.querySelector(c)?.value || '';
+  return fromText(k, q('.sh'), q('.stx'), {...(img && k === 'pic' ? {img} : {}), ...(q('.sid') && SLIDES[k].task ? {id: q('.sid')} : {}), ...(k === 'game' ? {m: q('.sgm') || 'race'} : {}), ...(q('.sem') && k === 'title' ? {e: q('.sem').trim()} : {}), ...(q('.sno').trim() ? {note: q('.sno').trim()} : {})}); };
+function readLesEd(){ const f = $('#led'); if (!f || !lesEd) return; Object.assign(lesEd, {title: $('#lT').value, level: $('#lL').value, course: $('#lC').value.trim(), lesson: $('#lN').value === '' ? null : Number($('#lN').value), slides: [...f.querySelectorAll('.sld')].map(readSlide)}); }
+const slidePrev = s => SLIDES[s.k].task ? `<div class="slide s-task"><h2>${s.k === 'game' ? 'Game' : 'Exercise'}</h2><p>${esc(tasks.get(s.id)?.title || 'Choose an exercise')}</p></div>` : slideHTML(s, {host: true, pic: picHTML, res: s.k === 'cloud' ? [] : null});
+const taskOpts = id => `<option value="">Choose an exercise</option>${[...tasks.values()].sort((a, b) => courseOf(a).localeCompare(courseOf(b)) || (a.lesson ?? 999) - (b.lesson ?? 999) || a.title.localeCompare(b.title)).map(t => `<option value="${esc(t.id)}" ${t.id === id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}`;
+function drawLesEd(){
+  const w = $('#edWrap'); if (!w || !lesEd) return; const l = lesEd, C = courseIds();
+  w.innerHTML = `<form class="ed" id="led"><h2 style="font-size:26px">${lessons.has(l.id) ? 'Edit lesson' : 'New lesson'}</h2>
+    <div><label for="lT">Title</label><input id="lT" value="${esc(l.title)}" placeholder="e.g. Lesson 16 · In the city"></div>
+    <div class="meta m3"><div><label for="lC">Course</label><input id="lC" list="lCs" value="${esc(l.course || courseOf(l))}" placeholder="beginner"><datalist id="lCs">${C.map(c => `<option value="${esc(c)}">${esc(cName(c))}</option>`).join('')}</datalist></div><div><label for="lN">Lesson number</label><input id="lN" type="number" min="1" value="${esc(l.lesson ?? '')}"></div><div><label for="lL">Level</label><input id="lL" value="${esc(l.level || '')}" placeholder="A1"></div></div>
+    <div class="slds">${l.slides.map((s, i) => { const K = SLIDES[s.k]; return `<div class="qe sld" ${s.img ? `data-img="${esc(JSON.stringify(s.img))}"` : ''}><div class="sldf"><div class="top"><b>${i + 1}</b><select class="sk" aria-label="Kind of slide">${Object.entries(SLIDES).map(([k, x]) => `<option value="${k}" ${k === s.k ? 'selected' : ''}>${x.n}</option>`).join('')}</select><span style="margin-left:auto"></span><button type="button" class="ghost" data-sup="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button type="button" class="ghost" data-srm="${i}">Remove</button></div>
+      ${K.task ? `<div><label>Which exercise?</label><select class="sid">${taskOpts(s.id)}</select></div>${s.k === 'game' ? `<div><label>Game</label><select class="sgm"><option value="race">Quiz race</option><option value="teams" ${s.m === 'teams' ? 'selected' : ''}>Team battle</option></select></div>` : ''}` : `<div class="${s.k === 'title' ? 'two' : ''}"><div><label>${ASK.includes(s.k) && s.k !== 'bingo' ? 'Question' : 'Heading'}</label><input class="sh" value="${esc(s.h || '')}"></div>${s.k === 'title' ? `<div><label>Emoji</label><input class="sem" value="${esc(s.e || '')}" maxlength="8"></div>` : ''}</div>`}
+      ${K.f?.t ? `<div><label>${esc(K.f.t)}</label><textarea class="stx" rows="${s.k === 'title' ? 2 : 5}">${esc(toText(s))}</textarea></div>` : ''}${K.pic ? picBox(s) : ''}
+      <div><label>Note only for you</label><input class="sno" value="${esc(s.note || '')}"></div></div><div class="sldp" aria-hidden="true">${slidePrev(s)}</div></div>`; }).join('')}</div>
+    <div class="bar addq"><span class="hint">Add a slide:</span>${Object.entries(SLIDES).map(([k, x]) => `<button type="button" class="ghost sm" data-sadd="${k}">+ ${x.n}</button>`).join('')}</div>
+    <div class="bar"><button class="pri" type="submit">Save lesson</button><button class="red" type="button" id="lSP">Save and start</button><button class="ghost" type="button" id="lX">Cancel</button><span class="hint" id="lMsg" role="status"></span></div></form>`;
+  const f = $('#led'), again = () => drawLesEd();
+  f.addEventListener('input', e => { readLesEd(); const r = e.target.closest('.sld'); if (r) r.querySelector('.sldp').innerHTML = slidePrev(readSlide(r)); });
+  f.querySelectorAll('.sk').forEach(x => x.onchange = () => { readLesEd(); again(); });
+  f.querySelectorAll('[data-sadd]').forEach(b => b.onclick = () => { readLesEd(); lesEd.slides.push({k: b.dataset.sadd, h: ''}); again(); const r = [...f.isConnected ? [] : document.querySelectorAll('#led .sld')].at(-1); r?.scrollIntoView({block: 'center'}); r?.querySelector('.sh,.sid')?.focus(); });
+  f.querySelectorAll('[data-srm]').forEach(b => b.onclick = () => { readLesEd(); lesEd.slides.splice(Number(b.dataset.srm), 1); again(); });
+  f.querySelectorAll('[data-sup]').forEach(b => b.onclick = () => { readLesEd(); const i = Number(b.dataset.sup); [lesEd.slides[i - 1], lesEd.slides[i]] = [lesEd.slides[i], lesEd.slides[i - 1]]; again(); });
+  const save = start => { readLesEd(); const l = lesEd, m = $('#lMsg'); if (!l.title.trim()) { m.textContent = 'Give the lesson a title.'; $('#lT').focus(); return; } if ($('.qpic.busy')) { m.textContent = 'Wait a moment. A picture is still being added.'; return; }
+    if (!l.slides.length) { m.textContent = 'Add at least one slide.'; return; } const bad = l.slides.findIndex(slideProblem); if (bad >= 0) { m.textContent = `Slide ${bad + 1} ${slideProblem(l.slides[bad])}.`; return; }
+    const was = lessons.get(l.id)?.slides, d = {id: l.id, title: l.title.trim(), level: (l.level || '').trim(), course: l.course || '', lesson: l.lesson, ...(l.unit ? {unit: l.unit} : {}), slides: l.slides, created: l.created || Date.now(), updated: Date.now()};
+    write('lessons/' + d.id, d); lessons.set(d.id, d); lesEd = null; gcPics(was); sharePath(); renderTasks(); if (start) startLesson(d.id); else say('Lesson saved.', 2500); };
+  f.onsubmit = e => { e.preventDefault(); save(false); }; $('#lSP').onclick = () => save(true); $('#lX').onclick = () => { const o = lesEd.slides; lesEd = null; gcPics(o); w.innerHTML = ''; };
+}
+
+/* ================ LIVE LESSON: teacher ================
+   live/<group>.les = {id, title, i, n, st, t, at, sl: [slide]}. sl is a list so that each new slide replaces the old one completely. */
+const lesOn = l => !!l?.id && Date.now() - (l.at || 0) < 6 * 3600e3;
+const askKey = l => `${l.id}~${l.i}~${l.t}`;
+let quick = null;
+function hostLesson(){ const l = live.les; if (!l) return null; if (l.id !== 'quick') return lessons.get(l.id) || null; if (!quick) try { quick = JSON.parse(localStorage.getItem('quick') || 'null'); } catch(e){} return quick ? {id: 'quick', title: l.title, slides: [quick]} : null; }
+function putLive(d){ live = {...live, ...d}; lives.set(curGroup, live); patch(liveDoc(), d); }
+async function startLesson(id, slide){
+  if (!curGroup) { say('Make a group in Settings first.', 4000); return; }
+  if (id !== 'quick' && lesOn(live.les) && live.les.id === id) { location.hash = 'lesson'; return; }
+  if (id === 'quick') { quick = slide; try { localStorage.setItem('quick', JSON.stringify(slide)); } catch(e){} }
+  const L = id === 'quick' ? {title: SLIDES[slide.k].n, slides: [slide]} : lessons.get(id); if (!L) return;
+  closeGame(); markTask = null; let i = groups.get(curGroup)?.pos?.[id] || 0; if (i >= L.slides.length) i = 0;
+  if (i) { const r = await ask('Continue this lesson?', `Last time you stopped at slide ${i + 1} of ${L.slides.length}.`, [`Continue from slide ${i + 1}`, 'Start again']); if (r === null) return; if (r === 1) i = 0; }
+  live = {...live, les: {id, title: L.title, t: Date.now()}}; showSlide(i, 0, L); if (view() === 'lesson') renderLesson(true); else location.hash = 'lesson';
+}
+function showSlide(i, st, L = hostLesson()){
+  if (!L || !live.les) return; const s = L.slides[i]; if (!s) return;
+  const les = {id: live.les.id, title: L.title, i, n: L.slides.length, st, t: live.les.t || Date.now(), at: Date.now(), sl: [forStudents(s, st)]}, task = s.k === 'task' && tasks.has(s.id) ? s.id : null;
+  putLive({les, res: null, ...(task !== (live.taskId || null) ? {taskId: task, at: Date.now(), locked: false} : {})}); lastRes = ''; shareRes();
+}
+function lesStep(d){
+  const L = hostLesson(), l = live.les; if (!L || !l) return; const s = L.slides[l.i];
+  if (d > 0) { if (l.st < steps(s)) showSlide(l.i, l.st + 1); else if (l.i + 1 < L.slides.length) showSlide(l.i + 1, 0); else return endLesson(); }
+  else if (l.st > 0 && s.k !== 'check') showSlide(l.i, l.st - 1); else if (l.i > 0) showSlide(l.i - 1, steps(L.slides[l.i - 1]));
+  sfx('pop'); renderLesson();
+}
+async function endLesson(){
+  const l = live.les, L = hostLesson(); if (!l) return; const g = groups.get(curGroup), quickly = l.id === 'quick', atEnd = !L || l.i + 1 >= L.slides.length; let r = 0;
+  if (!quickly) { r = await ask(atEnd ? 'End the lesson?' : 'Stop here?', atEnd ? 'Students go back to their class page.' : `You are at slide ${l.i + 1} of ${l.n}.`, atEnd ? ['End lesson', 'Go back'] : ['Continue next time', 'Lesson finished', 'Go back']); if (r === null || r === (atEnd ? 1 : 2)) return; }
+  if (g && !quickly) { const fin = atEnd || r === 1, pos = {...g.pos}; if (fin) delete pos[l.id]; else pos[l.id] = l.i; const n = {...g, pos, done: fin ? {...g.done, [l.id]: todayStr()} : g.done || {}}; groups.set(curGroup, n); write('groups/' + curGroup, n); }
+  putLive({les: null, res: null, taskId: null, at: Date.now()}); sharePath(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); location.hash = quickly ? 'live' : 'tasks'; if (!quickly) say('Lesson ended.', 2500);
+}
+/* what the class answered on this slide */
+function tally(){
+  const l = live.les, L = hostLesson(), s = L?.slides[l?.i]; if (!s || !ASK.includes(s.k)) return null; const k = askKey(l), who = [...students].filter(([, x]) => x.group === curGroup).map(([u]) => ({u, v: answers.get(u)?.pl?.k === k ? answers.get(u).pl.v : undefined})).filter(x => x.v !== undefined && x.v !== '');
+  if (s.k === 'cloud') { const m = new Map(); for (const x of who) for (const w of String(x.v).split('|').filter(Boolean)) { const c = w.toLowerCase(), o = m.get(c) || {w, n: 0}; o.n++; m.set(c, o); } return {n: who.length, who, c: [...m.values()].sort((a, b) => b.n - a.n).slice(0, 40)}; }
+  if (s.k === 'bingo') return {n: who.length, who, c: who.map(x => nameOf(x.u))};
+  return {n: who.length, who, c: s.o.map((_, i) => who.filter(x => Number(x.v) === i).length)};
+}
+let lastRes = '', resT = null;
+function shareRes(){ clearTimeout(resT); resT = setTimeout(() => { const l = live.les; if (!teacher || !lesOn(l)) return; const s = hostLesson()?.slides[l.i]; if (!s || !ASK.includes(s.k) || (s.k === 'check' && l.st < 1)) return; const r = {k: askKey(l), c: tally().c}, j = JSON.stringify(r); if (j === lastRes) return; lastRes = j; putLive({res: r}); }, 500); }
+let stageK = '';
+function stageHTML(L, l){
+  const s = L.slides[l.i], T = tally(); if (!s) return '';
+  if (s.k === 'task') { const t = tasks.get(s.id), x = studentsFor(t); return `<div class="slide s-task"><h2>${esc(t?.title || 'This exercise was deleted')}</h2><p>${esc(t?.ins || 'Do the exercise on your phone.')}</p><p class="big3">${x.filter(y => y.st === 'submitted').length} of ${x.length} handed in</p><a class="btn red big" href="#live">See and mark answers</a></div>`; }
+  if (s.k === 'game') return `<div class="slide s-task"><h2>${s.m === 'teams' ? 'Team battle' : 'Quiz race'}</h2><p>${esc(tasks.get(s.id)?.title || 'This exercise was deleted')}</p><button class="red big" id="lG">Open the game</button></div>`;
+  const win = s.k === 'bingo' && T.c.length ? `<div class="bwin">${face('proud', 74)}<b>Bingo! ${T.c.map(esc).join(', ')}</b></div>` : '';
+  return slideHTML(s, {st: l.st, host: true, res: s.k === 'cloud' || s.k === 'poll' ? T.c : l.st >= 1 && T ? T.c : null, pic: picHTML}) + win;
+}
+function renderLesson(force){
+  if (view() !== 'lesson') return; const l = live.les, L = hostLesson();
+  if (!lesOn(l) || !L) { root.innerHTML = `<main><h1>No lesson is open</h1><p class="lead">Open the course and press <b>Start lesson</b>. Every student in the group sees your slides.</p><div class="bar"><a class="btn red" href="#tasks">Open the course</a>${l?.id ? '<button class="ghost" id="lOff">Close the old lesson</button>' : ''}</div></main>`; $('#lOff')?.addEventListener('click', () => { putLive({les: null, res: null}); renderLesson(); }); return; }
+  const s = L.slides[l.i] || {}, T = tally(), here = [...students].filter(([u, x]) => x.group === curGroup && Date.now() - Math.max(answers.get(u)?.seen || 0, x.joined || 0) < 3 * 3600e3), key = `${l.i}|${l.st}`;
+  const nxt = s.k === 'check' && l.st < 1 ? 'Show the answer' : s.k === 'bingo' && l.st < steps(s) ? 'Next word' : l.st < steps(s) ? 'Show more' : l.i + 1 < L.slides.length ? 'Next slide' : 'End lesson';
+  if (force || !$('#stage')) { root.innerHTML = `<main class="lsn"><div class="lsm"><div id="stage"></div><div class="bar lsc"><button class="ghost" id="lP">Back</button><button class="red big grow" id="lNx"></button><button class="ghost" id="lF">Full screen</button><button class="ghost" id="lE">End lesson</button></div><div class="lst" id="strip" role="group" aria-label="Slides"></div></div><aside class="lss" id="lside"></aside></main>`;
+    $('#lP').onclick = () => lesStep(-1); $('#lNx').onclick = () => lesStep(1); $('#lE').onclick = endLesson; stageK = '';
+    $('#lF').onclick = () => { document.body.classList.toggle('lfull'); try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e){} }; }
+  const h = stageHTML(L, l), st = $('#stage'); if (st._h !== h) { st.classList.toggle('still', stageK === key); st._h = h; st.innerHTML = h; stageK = key; }
+  $('#lNx').textContent = nxt; $('#lP').disabled = l.i === 0 && l.st === 0;
+  const sh = L.slides.map((x, i) => `<button class="${i === l.i ? 'pri' : 'ghost'} sm" data-go="${i}" title="${esc(x.h || SLIDES[x.k].n)}">${i + 1}</button>`).join(''), sp = $('#strip'); if (sp._h !== sh) { sp._h = sh; sp.innerHTML = sh; sp.hidden = L.slides.length < 2; sp.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { showSlide(Number(b.dataset.go), 0); renderLesson(); }); const c = sp.querySelector('.pri'); sp.scrollLeft = c.offsetLeft - sp.clientWidth / 2; }
+  const ans = T && !['cloud','bingo'].includes(s.k) ? new Map(T.who.map(x => [x.u, x.v])) : T ? new Map(T.who.map(x => [x.u, 1])) : null;
+  const sd = `<p class="hint">${esc(L.title)}<br>Slide ${l.i + 1} of ${L.slides.length}</p>${s.note ? `<div class="lnote"><b>Your note</b><p>${esc(s.note)}</p></div>` : ''}${T ? `<p class="big3">${s.k === 'bingo' ? (T.n ? `${T.n} with Bingo` : 'No Bingo yet') : `${T.n} answered`}</p>` : ''}<ul class="lwho">${here.length ? here.map(([u, x]) => `<li class="${ans?.has(u) ? 'yes' : ''}"><span>${esc(x.name)}</span>${ans?.has(u) ? s.k === 'check' && l.st >= 1 ? face(Number(ans.get(u)) === s.a ? 'happy' : 'oops', 26) : ic('check', 18) : ''}</li>`).join('') : '<li class="hint">No students yet. Send them the join link.</li>'}</ul>${callURL(live) ? callBtn(callURL(live), 'Video call', 'line sm') : ''}<button class="ghost sm" id="lInv">${ic('qr-code', 18)} Invite</button>`, sde = $('#lside'); if (sde._h !== sd) { sde._h = sd; sde.innerHTML = sd; $('#lInv').onclick = () => inviteDialog(curGroup); }
+  $('#lG')?.addEventListener('click', () => startQuiz(s.id, 20, s.m === 'teams' ? 'teams' : 'race'));
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('lfull'); });
+document.addEventListener('keydown', e => { if (!teacher || view() !== 'lesson' || $('#dlg') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || !lesOn(live.les)) return;
+  if (['ArrowRight','PageDown'].includes(e.key) || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); lesStep(1); } else if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); lesStep(-1); } });
+/* reactions from students float over the teacher's page */
+const reSeen = new Map(), t00 = Date.now(), REACT = ['👍','❤️','😂','😮','✋'];
+function showReactions(){ for (const [u, a] of answers) { const r = a.re; if (!r?.at || students.get(u)?.group !== curGroup || r.at <= (reSeen.get(u) || t00)) continue; reSeen.set(u, r.at); if (!['lesson','live','quiz'].includes(view())) continue;
+  const b = document.createElement('span'); b.className = 'flo'; b.textContent = r.e; b.style.left = 12 + Math.random() * 70 + '%'; document.body.append(b); setTimeout(() => b.remove(), 3500); if (r.e === '✋') toast(`<span style="font-size:34px">✋</span><div><b>${esc(nameOf(u))}</b><br>has a question</div>`, 'ok'); } }
+/* poll, word cloud or bingo without a lesson */
+function quickDialog(k){
+  const X = {poll: ['Quick poll', 'Question', 'Options, one on each line', 'Yes\nNo\nI\'m not sure'], cloud: ['Word cloud', 'Question', '', ''], bingo: ['Bingo', 'Title', 'At least 9 words: word = clue, one on each line', '']}[k], lv = (groups.get(curGroup)?.level || 'A1').slice(0, 2), sets = SETS[lv] || SETS.A1;
+  const d = dialog(`<h2>${X[0]}</h2><form class="set" id="qkF"><div><label for="qkH">${X[1]}</label><input id="qkH" maxlength="120" value="${k === 'bingo' ? 'Bingo' : ''}" placeholder="${k === 'cloud' ? 'What do you do at the weekend?' : ''}"></div>${k === 'bingo' ? `<div><label for="qkS">Take words from Practice</label><select id="qkS">${sets.map((s, i) => `<option value="${i}">${esc(s.title)}</option>`).join('')}</select></div>` : ''}${X[2] ? `<div><label for="qkT">${X[2]}</label><textarea id="qkT" rows="6">${esc(X[3])}</textarea></div>` : ''}<p class="err" id="qkE" role="alert"></p><button class="red" type="submit">Open for the class</button></form>`);
+  const fill = () => { d.querySelector('#qkT').value = sets[d.querySelector('#qkS').value].words.map(w => `${w.e ? w.e + ' ' : ''}${w.w} = ${w.m}`).join('\n'); }; if (k === 'bingo') { fill(); d.querySelector('#qkS').onchange = fill; }
+  d.querySelector('#qkF').onsubmit = e => { e.preventDefault(); const s = fromText(k, $('#qkH').value, $('#qkT')?.value || ''); if (k === 'cloud' && !s.h) { $('#qkE').textContent = 'Write a question first.'; return; } const p = slideProblem(s); if (p) { $('#qkE').textContent = `It ${p}.`; return; } if (k === 'bingo') s.w = shuffled(s.w); d.close(); startLesson('quick', s); };
+}
+
+/* ================ LIVE LESSON: student ================ */
+const bMarks = new Map();
+const lesHere = () => !teacher && lesOn(live.les) && !!live.les.sl?.[0] && !curTask();
+function sendPl(v){ const pl = {k: askKey(live.les), v, at: Date.now()}; myAns = {...myAns, pl}; whenLoaded(() => patch('answers/' + mid(), {pl})); }
+function renderStudentLesson(){
+  const l = live.les, s = l.sl[0], k = askKey(l), mine = myAns.pl?.k === k ? myAns.pl.v : undefined, res = live.res?.k === k ? live.res.c : null;
+  const key = ['les', k, l.st, s.k === 'cloud' ? '' : mine, JSON.stringify(res)].join('|'); if (stuDrawn === key && $('#sles')) return; const same = String(stuDrawn).startsWith(`les|${k}|${l.st}|`); stuDrawn = key;
+  const typed = $('#wci')?.value || '', foc = document.activeElement?.id === 'wci'; let cardH = '';
+  if (s.k === 'bingo') { const c = card(s.w, mid() + l.t), on = bMarks.get(k) || new Set(); bMarks.set(k, on); cardH = `<div class="bcard">${c.map(w => `<button type="button" class="bc ${on.has(w) ? 'on' : ''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>${mine === 'BINGO' ? `<div class="bwin">${face('proud', 84)}<b>Bingo!</b></div>` : ''}`; }
+  const inner = s.k === 'game' ? `<div class="slide s-task">${face('wow', 100)}<h2>Get ready to play!</h2><p>The game opens here in a moment.</p></div>` : s.k === 'task' ? `<div class="slide s-task"><h2>Exercise</h2><p>Wait for your teacher.</p></div>` : slideHTML(s, {st: l.st, mine: s.k === 'cloud' || s.k === 'bingo' ? mine : mine === undefined ? undefined : Number(mine), res, pic: picHTML, card: cardH});
+  root.innerHTML = `<main><div id="vc"></div><div id="sles" class="${same ? 'still' : ''}"><div class="tprog"><span class="prog"><b style="width:${(l.i + 1) / l.n * 100}%"></b></span><span class="tpn">${l.i + 1} of ${l.n}</span></div>${inner}${['check','poll'].includes(s.k) && mine !== undefined && !(s.k === 'check' && l.st >= 1) ? '<p class="hint mid1">Answer sent. You can still change it.</p>' : ''}</div><div class="rbar" role="group" aria-label="React">${REACT.map(e => `<button type="button" data-re="${e}" aria-label="${e === '✋' ? 'I have a question' : e}">${e}</button>`).join('')}</div></main>`; drawCall();
+  root.querySelectorAll('#sles .pob').forEach(b => b.onclick = () => { sfx('pop'); sendPl(Number(b.dataset.v)); renderStudentLesson(); });
+  const wf = $('#wcf'); if (wf) { const i = $('#wci'); i.value = typed; if (foc) i.focus(); wf.onsubmit = e => { e.preventDefault(); const w = i.value.replace(/\|/g, '').trim().slice(0, 24); if (!w) return; i.value = ''; const all = [...new Set([...(mine ? String(myAns.pl.v).split('|') : []), w])].slice(-5); sendPl(all.join('|')); sfx('pop'); i.placeholder = 'Send another word'; }; }
+  root.querySelectorAll('[data-re]').forEach(b => b.onclick = () => { b.classList.remove('hopb'); void b.offsetWidth; b.classList.add('hopb'); whenLoaded(() => patch('answers/' + mid(), {re: {e: b.dataset.re, at: Date.now()}})); });
+  root.querySelectorAll('.bc').forEach(b => b.onclick = () => { const on = bMarks.get(k), w = b.dataset.w; if (on.has(w)) return; if (!s.w.slice(0, l.st + 1).some(x => x.w === w)) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('no'); return; }
+    on.add(w); b.classList.add('on'); sfx('ok'); const c = card(s.w, mid() + l.t); if (mine !== 'BINGO' && LINES3.some(t => t.every(i => on.has(c[i])))) { sendPl('BINGO'); practice.award(10); confetti(90); sfx('win'); renderStudentLesson(); } });
+  if (s.k === 'check' && l.st >= 1 && !same && mine !== undefined) { const ok = Number(mine) === s.a; sfx(ok ? 'ok' : 'no'); if (ok) practice.award(3); }
+}
+/* slides of a finished lesson, to look at again */
+async function renderPastLesson(id){
+  root.innerHTML = '<main><p class="hint">Loading…</p></main>'; let L = null; try { const x = await db.doc('lessons/' + id).get(); L = x.exists ? x.data() : null; } catch(e){} if (view() !== 'les-' + id) return;
+  if (!L) { root.innerHTML = '<main><p>This lesson is not here any more.</p><a href="#class">← My class</a></main>'; return; }
+  const sl = (L.slides || []).filter(s => !['task','game','poll','cloud','bingo'].includes(s.k)); let i = 0;
+  const draw = () => { root.innerHTML = `<main class="plv"><p><a href="#class">← My class</a></p><h1>${esc(cutTitle(L.title))}</h1><div class="still">${slideHTML(sl[i], {st: 99, host: true, res: sl[i].k === 'check' ? sl[i].o.map(() => 0) : null, pic: picHTML})}</div><div class="bar"><button class="ghost" id="pB" ${i ? '' : 'disabled'}>Back</button><span class="hint grow mid1">${i + 1} of ${sl.length}</span>${i + 1 < sl.length ? '<button class="pri" id="pN">Next</button>' : '<a class="btn red" href="#practice">Practise</a>'}</div></main>`; $('#pB').onclick = () => { i--; draw(); }; $('#pN')?.addEventListener('click', () => { i++; draw(); }); }; if (sl.length) draw();
+}
+
+/* ================ TIMETABLE AND CALENDAR ================
+   groups/<id>.sch = {d: week days (0 = Sunday), h: "18:00", z: the teacher's time zone, x: ["2026-12-30=" cancelled, "2026-12-31=19:00" extra or moved]} */
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function atMs(day, h, z){ const g = Date.parse(`${day}T${h}:00Z`); if (isNaN(g)) return NaN; try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(g).map(x => [x.type, x.value])); return g - (Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`) - g); } catch(e){ return Date.parse(`${day}T${h}:00`); } }
+const xOf = c => Object.fromEntries((c?.x || []).map(v => v.split('=')));
+/* lessons in the next n days, shown in the time zone of the person who looks */
+function lessonsOf(c, n = 28, back = 0){ if (!c) return []; const x = xOf(c), out = []; for (let i = -back - 1; i <= n + 1; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); const k = ymd(d), h = k in x ? x[k] : (c.d || []).includes(d.getDay()) ? c.h : ''; if (h) { const at = atMs(k, h, c.z || ZONE); if (!isNaN(at)) out.push({k, h, at}); } } return out; }
+const hhmm = at => new Date(at).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'}), dayName = at => { const d = Math.round((new Date(at).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 864e5); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : new Date(at).toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'}); };
+const nextLesson = c => lessonsOf(c).find(x => x.at + 3600e3 > Date.now());
+const nextHTML = () => { const n = nextLesson(live.sch); return n ? `<a class="nxl" href="#calendar">${ic('calendar-check', 26)}<span><b>Next lesson: ${esc(dayName(n.at))}, ${esc(hhmm(n.at))}</b><small>See the calendar</small></span></a>` : ''; };
+function saveSch(gid, f){ const g = groups.get(gid); if (!g) return; const n = {...g, sch: f({d: [], h: '18:00', x: [], ...g.sch, z: g.sch?.z || ZONE})}; if (!n.sch.d.length && !n.sch.x.length) delete n.sch; else n.sch.x = n.sch.x.filter(v => v.slice(0, 10) >= ymd(new Date(Date.now() - 7 * 864e5))); groups.set(gid, n); write('groups/' + gid, n); sharePath(); renderCalendar(); }
+const setX = (c, day, h) => ({...c, x: [...(c.x || []).filter(v => !v.startsWith(day + '=')), ...(h === null ? [] : [day + '=' + h])]});
+function renderCalendar(){
+  if (view() !== 'calendar') return; const ev = new Map(), add = (k, x) => ev.set(k, [...(ev.get(k) || []), x]);
+  if (teacher) { for (const [id, g] of groups) for (const l of lessonsOf(g.sch, 34, 7)) add(ymd(new Date(l.at)), {at: l.at, g: id, k: l.k, t: g.name}); for (const h of homework.values()) if (h.due) add(h.due, {hw: h.id, t: h.title}); }
+  else { for (const l of lessonsOf(live.sch, 34, 7)) add(ymd(new Date(l.at)), {at: l.at, t: 'Lesson'}); for (const h of stuHw.values()) if (h.due) add(h.due, {hw: h.id, t: h.title}); }
+  const st = new Date(); st.setHours(12, 0, 0, 0); st.setDate(st.getDate() - (st.getDay() + 6) % 7); const today = ymd(new Date()); let cells = '';
+  for (let i = 0; i < 28; i++) { const d = new Date(st); d.setDate(d.getDate() + i); const k = ymd(d), l = (ev.get(k) || []).sort((a, b) => (a.at || 9e15) - (b.at || 9e15));
+    cells += `<div class="cday ${k === today ? 'now' : k < today ? 'past' : ''} ${l.length ? '' : 'empty'}" ${teacher && k >= today ? `data-day="${k}"` : ''}><span class="cdn"><b>${d.getDate()}</b><small>${d.toLocaleDateString(undefined, {weekday: 'short'})}${d.getDate() === 1 || !i ? ' · ' + d.toLocaleDateString(undefined, {month: 'short'}) : ''}</small></span>${l.map(e => e.hw ? `<a class="cev h" href="#hw-${esc(e.hw)}">${ic('clipboard-list', 15)} <span>${esc(e.t)}</span></a>` : `<${teacher && k >= today ? `button type="button" data-ev="${esc(e.g)}|${e.k}|${e.at}"` : 'span'} class="cev"><b>${hhmm(e.at)}</b> <span>${esc(e.t)}</span></${teacher && k >= today ? 'button' : 'span'}>`).join('')}${teacher && k >= today ? `<button type="button" class="cadd" data-add-day="${k}" aria-label="Add a lesson on ${k}">+</button>` : ''}</div>`; }
+  root.innerHTML = `<main class="calp">${teacher ? '' : '<p><a href="#class">← My class</a></p>'}<div class="bar"><h1 class="grow">Calendar</h1>${teacher ? '<button class="pri" id="cAdd">Add a lesson</button>' : ''}</div>
+    ${teacher ? `<section class="wk"><h2>Weekly lessons</h2><p class="hint">Choose the days and the time. Students see their next lesson on their class page, in their own time zone.</p>${groupList().map(([id, g]) => `<div class="wkr" data-wk="${esc(id)}"><b>${esc(g.name)}</b><span>${DAYS.map((n, i) => { const v = (i + 1) % 7, on = (g.sch?.d || []).includes(v); return `<button type="button" class="wd" data-d="${v}" aria-pressed="${on}">${n}</button>`; }).join('')}</span><input type="time" value="${esc(g.sch?.h || '18:00')}" aria-label="Time for ${esc(g.name)}"></div>`).join('')}</section>` : ''}
+    ${[...ev.keys()].length ? '' : `<p class="hint">${teacher ? '' : 'No lessons or homework dates yet.'}</p>`}<div class="cal">${cells}</div></main>`;
+  if (!teacher) return;
+  root.querySelectorAll('.wkr').forEach(r => { const id = r.dataset.wk; r.querySelectorAll('.wd').forEach(b => b.onclick = () => { const v = Number(b.dataset.d); saveSch(id, c => ({...c, d: c.d.includes(v) ? c.d.filter(x => x !== v) : [...c.d, v].sort()})); }); r.querySelector('input').onchange = e => { if (e.target.value) saveSch(id, c => ({...c, h: e.target.value})); }; });
+  const addDlg = day => { const d = dialog(`<h2>Add a lesson</h2><form class="set" id="caF"><div><label for="caG">Group</label><select id="caG">${groupList().map(([id, g]) => `<option value="${esc(id)}" ${id === curGroup ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div><div class="two e"><div><label for="caD">Day</label><input id="caD" type="date" value="${day || today}" min="${today}" required></div><div><label for="caH">Time</label><input id="caH" type="time" value="18:00" required></div></div><button class="pri" type="submit">Add</button></form>`); d.querySelector('#caF').onsubmit = e => { e.preventDefault(); const g = $('#caG').value, k = $('#caD').value, h = $('#caH').value; d.close(); saveSch(g, c => setX(c, k, h)); }; };
+  $('#cAdd').onclick = () => addDlg(); root.querySelectorAll('[data-add-day]').forEach(b => b.onclick = () => addDlg(b.dataset.addDay));
+  root.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const [g, k, at] = b.dataset.ev.split('|'), d = dialog(`<h2>${esc(gName(g))}</h2><p>${esc(dayName(Number(at)))}, ${hhmm(Number(at))}</p><form class="set" id="cmF"><div><label for="cmH">New time</label><input id="cmH" type="time" value="${esc(xOf(groups.get(g)?.sch)[k] || groups.get(g)?.sch?.h || '18:00')}"></div><div class="bar"><button class="pri" type="submit">Change the time</button><button class="ghost" type="button" id="cmX">Cancel this lesson</button></div></form>`);
+    d.querySelector('#cmF').onsubmit = e => { e.preventDefault(); const h = $('#cmH').value; d.close(); saveSch(g, c => setX(c, k, h)); }; d.querySelector('#cmX').onclick = () => { d.close(); saveSch(g, c => setX(c, k, (c.d || []).includes(new Date(k + 'T12:00').getDay()) ? '' : null)); say('Lesson cancelled.', 2500); }; });
+}
+
+/* ================ QUESTIONS MOST STUDENTS GOT WRONG ================ */
+function classMistakes(gid){
+  const m = new Map(); for (const [id, s] of students) if (s.group === gid) for (const r of stuStats(id).rows) (r.t?.qs || []).forEach((q, i) => { if (q.t === 'write' || r.g.m?.[i] === undefined) return; const k = r.t.id + ':' + i, x = m.get(k) || {q, title: r.title, w: 0, n: 0, at: 0}; x.n++; if (r.g.m[i] < pts(q)) x.w++; x.at = Math.max(x.at, r.at || 0); m.set(k, x); });
+  return [...m.values()].filter(x => x.w).sort((a, b) => b.w - a.w || b.w / b.n - a.w / a.n || b.at - a.at).slice(0, 12);
+}
+const qLine = q => q.t === 'listen' ? 'Listening: ' + showAns(q) : q.t === 'order' ? 'Word order: ' + showAns(q) : q.t === 'fix' ? 'Find the mistake: ' + q.s : KINDS[q.t] ? `${q.p} (${showAns(q)})` : q.p;
+const mistakesHTML = gid => { const l = classMistakes(gid); return l.length ? `<section class="cmis"><h2>Go over these with the class</h2><p class="hint">The questions most students got wrong. Choose some and make a review task.</p><ul>${l.map((x, i) => `<li><label class="chk"><input type="checkbox" value="${i}" ${i < 8 ? 'checked' : ''}><span class="grow">${esc(qLine(x.q))} <b>${esc(KINDS[x.q.t] || ['listen','order'].includes(x.q.t) ? '' : showAns(x.q))}</b><small>${esc(x.title)}</small></span><span class="wrn">${x.w} of ${x.n} wrong</span></label></li>`).join('')}</ul><button class="pri" id="cmGo">Make a review task</button></section>` : ''; };
+function reviewTask(list, who){ openEditor({id: uid(), title: `Review · ${who} · ${new Date().toLocaleDateString(undefined, {day: 'numeric', month: 'short'})}`, ins: 'Try these questions again.', level: groups.get(curGroup)?.level || '', qs: structuredClone(list)}); }
+
+/* ================ PROGRESS PAGE FOR PARENTS ================
+   share/<code> is a small copy of the report; only someone with the link can open it. settings/shares remembers the codes. */
+let shares = {}, shHash = {}, shT = null;
+function parentData(id){
+  const x = stuStats(id), g = groups.get(x.s.group) || {}, last = [...x.rows].reverse().find(r => r.g.c);
+  return {name: x.name, group: g.name || '', avg: x.avg, hwIn: x.hwIn, hwAll: x.hwAll, week: x.week, streak: x.streak, xp: x.p.xp || 0, bd: Object.keys(x.p.bd || {}), rows: x.rows.slice(-12).map(r => ({t: r.title, s: r.g.score || 0, m: r.g.max || 0, at: r.at || 0, k: r.kind})), work: wrongList(x).slice(0, 5).map(m => ({q: qLine(m.q).slice(0, 160), k: String(m.k).slice(0, 80)})), c: last ? last.g.c : '', sch: g.sch || null, path: (p => p ? {c: p.c, d: p.i.filter(y => y.d).length, n: p.i.length} : null)(pathOf(x.s.group))};
+}
+function refreshShares(){ if (!teacher) return; clearTimeout(shT); shT = setTimeout(() => { if (!rawTasks || !keysIn) return; for (const [id, c] of Object.entries(shares)) { if (!c || !students.has(id)) continue; const d = parentData(id), j = JSON.stringify(d); if (shHash[id] === j) continue; shHash[id] = j; db.doc('share/' + c).set({...d, upd: Date.now()}).catch(e => console.warn('share', e)); } }, 4000); }
+const parentURL = c => siteURL() + '#parent-' + c;
+async function parentDialog(id){
+  let c = shares[id]; const nm = students.get(id)?.name || 'this student';
+  if (!c) { if (await ask(`Make a page for ${nm}'s parents?`, 'It shows marks, homework, practice, badges and what to work on. Only someone with the link can open it. Ask the family first. You can stop sharing at any time.', ['Make the page', 'Cancel']) !== 0) return; c = secret(); shares = {...shares, [id]: c}; try { await db.doc('share/' + c).set({...parentData(id), upd: Date.now()}); await db.doc('settings/shares').set(shares); } catch(e){ delete shares[id]; say('The page was not made: ' + e.message, 5000); return; } }
+  const d = dialog(`<h2>Page for ${esc(nm)}'s parents</h2><p>It updates by itself when you return marks and your website is open.</p><p class="lnk">${esc(parentURL(c))}</p><div class="bar"><button class="pri" id="pdC">Copy the link</button><a class="btn line" target="_blank" href="${esc(parentURL(c))}">Look at it</a><button class="ghost" id="pdX">Stop sharing</button></div>`);
+  d.querySelector('#pdC').onclick = () => { d.close(); copyText(parentURL(c), 'Link copied.'); }; d.querySelector('#pdX').onclick = async () => { d.close(); await stopShare(id); say('The link does not work any more.', 4000); };
+}
+async function stopShare(id){ const c = shares[id]; if (!c) return; shares = Object.fromEntries(Object.entries(shares).filter(([k]) => k !== id)); delete shHash[id]; try { await db.doc('share/' + c).delete(); await db.doc('settings/shares').set(shares); } catch(e){ say('Could not stop sharing: ' + e.message, 5000); } }
+async function renderParent(c){
+  if (!$('#parp')) root.innerHTML = '<main><p class="hint">Loading…</p></main>'; let d = null; try { const x = await db.doc('share/' + c).get(); d = x.exists ? x.data() : null; } catch(e){ root.innerHTML = '<main><h1>The page did not open</h1><p>Check your internet and open the link again.</p></main>'; return; } if (view() !== 'parent-' + c) return;
+  if (!d) { root.innerHTML = '<main><h1>This page is closed</h1><p class="lead">The teacher stopped sharing it, or the link is not complete. Ask the teacher for a new link.</p></main>'; return; }
+  const n = nextLesson(d.sch), m = d.avg === null || d.avg === undefined ? 'hi' : moodFor(d.avg / 100);
+  root.innerHTML = `<main class="rep" id="parp"><div class="bhead">${face(m, 104)}<div class="grow"><h1>${esc(d.name)}'s progress</h1><p class="lead">${esc(d.group)} · updated ${esc(new Date(d.upd).toLocaleDateString(undefined, {day: 'numeric', month: 'long'}))}</p></div></div>
+    <div class="nums"><div><b>${d.avg ?? '–'}${d.avg === null || d.avg === undefined ? '' : '%'}</b><span>average mark</span></div><div><b>${d.hwAll ? `${d.hwIn}/${d.hwAll}` : '–'}</b><span>homework handed in</span></div><div><b>${d.week}</b><span>practice points this week</span></div><div><b>${d.path ? `${d.path.d}/${d.path.n}` : d.streak}</b><span>${d.path ? 'lessons done' : 'days in a row'}</span></div></div>
+    ${n ? `<p class="nxl">${ic('calendar-check', 26)}<span><b>Next lesson: ${esc(dayName(n.at))}, ${esc(hhmm(n.at))}</b></span></p>` : ''}${xpHTML(d.xp)}
+    ${d.c ? `<h2>From the teacher</h2><p class="tcm">${esc(d.c)}</p>` : ''}
+    <h2>Latest marks</h2>${d.rows.length ? `<div class="mrows">${[...d.rows].reverse().map(r => `<div class="mr"><span class="mt1">${esc(r.t)}<small>${esc(r.k)}${r.at ? ' · ' + new Date(r.at).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : ''}</small></span><span class="prog"><b style="width:${pct(r.s, r.m) || 0}%"></b></span><b>${esc(r.s)}/${esc(r.m)}</b></div>`).join('')}</div>` : '<p class="hint">No marks yet.</p>'}
+    ${d.work.length ? `<h2>To practise at home</h2><ul class="wrongs">${d.work.map(w => `<li><span>${esc(w.q)}</span><span><b>${esc(w.k)}</b></span></li>`).join('')}</ul>` : ''}
+    ${d.bd.length ? `<h2>Badges</h2><p class="bds">${BADGES.filter(b => d.bd.includes(b.id)).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('')}</p>` : ''}
+    <p class="hint">This page is private. Please don't share the link. <a href="#privacy">What this website saves</a></p></main>`;
 }
 
 const blankQ = q => !q.p.trim() && !(q.o||[]).some(Boolean) && !q.k || (['order','listen'].includes(q.t) && !q.k) || (KINDS[q.t] && !(q.o || []).length && !q.s);
@@ -865,10 +1137,10 @@ function moved(a, b){
   return a.some((q, i) => q.t !== b[i].t || (q.p !== b[i].p && b.some((x, j) => j !== i && x.p === q.p)) || (q.t === 'mc' && ((q.o || []).length !== (b[i].o || []).length || (q.o || []).some((o, j) => o !== b[i].o[j] && b[i].o.includes(o)))));
 }
 const askMoved = n => ask('Students have already answered', `${n} student${n === 1 ? ' has' : 's have'} answers here. You moved, added or removed something, so their answers would sit next to the wrong questions.`, ['Save as a new copy', 'Change it anyway']);
-function openEditor(t){ editing = t; drawEditor(); $('#edWrap')?.scrollIntoView({behavior:'smooth', block:'start'}); }
+function openEditor(t){ lesEd = null; if (view() !== 'tasks') { editing = t; location.hash = 'tasks'; return; } editing = t; drawEditor(); $('#edWrap')?.scrollIntoView({behavior:'smooth', block:'start'}); }
 function snapshotEditor(){
   const ed = $('#ed'); if (!ed || !editing) return;
-  editing.title = $('#eT').value; editing.ins = $('#eI').value; editing.level = $('#eL').value; editing.text = $('#eTx').value;
+  editing.title = $('#eT').value; editing.ins = $('#eI').value; editing.level = $('#eL').value; editing.course = $('#eC').value.trim(); editing.lesson = $('#eN').value === '' ? null : Number($('#eN').value); editing.text = $('#eTx').value;
   editing.qs = parseQs($('#qs'));
   try { sessionStorage.setItem('draft', JSON.stringify(editing)); } catch(e){}
 }
@@ -880,6 +1152,7 @@ function drawEditor(){
     <div><label for="eT">Title</label><input id="eT" value="${esc(t.title)}" placeholder="e.g. Past simple: irregular verbs"></div>
     <div class="meta"><div><label for="eI">Instructions for students</label><input id="eI" value="${esc(t.ins)}" placeholder="e.g. Choose the correct form."></div>
     <div><label for="eL">Level (optional)</label><input id="eL" value="${esc(t.level)}" placeholder="A2"></div></div>
+    <div class="meta"><div><label for="eC">Course (optional)</label><input id="eC" list="eCs" value="${esc(t.course ?? courseOf(t))}" placeholder="e.g. think4"><datalist id="eCs">${courseIds().map(c => `<option value="${esc(c)}">${esc(cName(c))}</option>`).join('')}</datalist></div><div><label for="eN">Lesson number</label><input id="eN" type="number" min="1" value="${esc(t.lesson ?? '')}"></div></div>
     <div><label for="eTx">Reading text (optional, shown in its own box above the questions)</label><textarea id="eTx" rows="5" placeholder="Paste a story or text here, if the questions are about a reading.">${esc(t.text||'')}</textarea></div>
     ${pasteHTML(t.level)}
     <div id="qs" style="display:grid;gap:12px">${(t.qs||[]).map((q,i) => qEditor(q,i)).join('')}</div>
@@ -899,7 +1172,7 @@ function drawEditor(){
     if (!t.title.trim()) { $('#eMsg').textContent = 'Give the task a title.'; $('#eT').focus(); return; }
     if (!t.qs.length) { $('#eMsg').textContent = 'Add at least one question.'; return; }
     const bad = qProblem(t.qs); if (bad) { $('#eMsg').textContent = bad; return; }
-    const d = {...(t.lesson != null ? {lesson: t.lesson} : {}), ...(t.src ? {src: t.src} : {}), id: t.id, title: t.title.trim(), ins: t.ins.trim(), text: (t.text||'').trim(), level: t.level.trim(), qs: t.qs, created: t.created || Date.now(), updated: Date.now()};
+    const d = {...(t.lesson != null ? {lesson: t.lesson} : {}), ...(t.src ? {src: t.src} : {}), course: t.course || '', ...(t.unit ? {unit: t.unit} : {}), id: t.id, title: t.title.trim(), ins: t.ins.trim(), text: (t.text||'').trim(), level: t.level.trim(), qs: t.qs, created: t.created || Date.now(), updated: Date.now()};
     const n = [...answers.values()].filter(a => a.tasks?.[t.id]?.a?.length).length;
     if (n && moved(tasks.get(t.id)?.qs, d.qs)) { const r = await askMoved(n); if (r === null) return; if (r === 0) { d.id = uid(); d.title += ' (new)'; d.created = Date.now(); delete d.lesson; } }
     const oldQs = tasks.get(d.id)?.qs; write('tasks/' + d.id, d); tasks.set(d.id, d);
@@ -963,13 +1236,13 @@ async function deleteStudent(id){
   const s = students.get(id); if (!s) return;
   if (!got.students || !got.profiles) { say('Still loading. Try again in a moment.', 4000); return; }
   const r = await ask(`Remove ${s.name}?`, 'You can take them out of the class and keep their work, or delete everything saved about them: name, answers, marks, homework, practice, game scores, personal code and review. Deleting cannot be undone.', ['Remove, keep their work', 'Delete everything', 'Cancel']);
-  if (r === 0) { try { for (const [u, x] of aliases) if (x.as === id) await db.doc('students/' + u).delete(); if (s.bk) await db.doc('back/' + s.bk).delete(); await db.doc('students/' + id).delete(); say(`${s.name} was removed. Their old work is under "Students who left".`, 6000); if (view().startsWith('st-')) location.hash = 'students'; else renderStudents(); } catch(e){ say('Could not remove: ' + e.message); } return; }
+  if (r === 0) { try { for (const [u, x] of aliases) if (x.as === id) await db.doc('students/' + u).delete(); if (s.bk) await db.doc('back/' + s.bk).delete(); await stopShare(id); await db.doc('students/' + id).delete(); say(`${s.name} was removed. Their old work is under "Students who left".`, 6000); if (view().startsWith('st-')) location.hash = 'students'; else renderStudents(); } catch(e){ say('Could not remove: ' + e.message); } return; }
   if (r !== 1) return;
   const ids = s.pid ? [...students].filter(([, x]) => x.pid === s.pid).map(([u]) => u) : [id];
   const twins = [...students].filter(([u, x]) => !ids.includes(u) && x.group === s.group && norm(x.name) === norm(s.name)).length;
   const y = await ask(`Delete everything about ${s.name}?`, 'This cannot be undone.' + (twins ? ` Another entry with the same name stays in the class. If it is the same student on a second device, delete that one too.` : ''), ['Keep', 'Delete for ever']);
   if (y !== 1) return;
-  say('Deleting…'); const bad = await erase(ids, s.pid, s.name);
+  say('Deleting…'); for (const u of ids) await stopShare(u); const bad = await erase(ids, s.pid, s.name);
   say(bad ? `${bad} item${bad === 1 ? '' : 's'} could not be deleted. Check your internet, then look under "Students who left".` : `Everything saved about ${s.name} was deleted.`, 7000);
   if (view().startsWith('st-')) location.hash = 'students'; else renderStudents();
 }
@@ -1010,9 +1283,11 @@ function renderStudents(){
   ${allT ? `<details class="allm"><summary>All marks, task by task</summary><div class="scroll"><table class="gb"><thead><tr><th>Student</th>${graded.map(t => `<th>${esc(t.title)}</th>`).join('')}${hwCols.map(h => `<th>HW: ${esc(h.title)}</th>`).join('')}</tr></thead><tbody>
   ${studs.map(([id, s]) => `<tr><td><b>${esc(s.name)}</b></td>${graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}${hwCols.map(h => { const g = hwGrades.get(subId(h.id, s.pid || id)); return `<td class="s">${g ? esc(g.score) + '/' + esc(g.max) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><button class="ghost" id="csv">${ic('download', 18)} Download for Excel</button></details>` : ''}`
   : `<div class="empty">No students in this group yet. Press <b>Invite</b> and send them the link.</div>`}
+  ${mistakesHTML(curGroup)}
   ${leftHTML()}
   ${profilesHTML()}</main>`;
   bindGroupSelect(); bindProfiles(); bindLeft(); $('#stInv').onclick = () => curGroup && inviteDialog(curGroup);
+  $('#cmGo')?.addEventListener('click', () => { const l = classMistakes(curGroup), on = [...root.querySelectorAll('.cmis input:checked')].map(i => l[i.value]?.q).filter(Boolean); if (on.length) reviewTask(on, gName(curGroup)); else say('Choose at least one question.', 3000); });
   $('#csv')?.addEventListener('click', () => { const c = v => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
     const rows = [['Student', 'Average %', ...graded.map(t => t.title), ...hwCols.map(h => 'HW: ' + h.title)], ...studs.map(([id, s], i) => [s.name, st[i].avg ?? '', ...graded.map(t => { const g = (grades.get(id)?.tasks || {})[t.id]; return g ? `${g.score} of ${g.max}` : ''; }), ...hwCols.map(h => { const g = hwGrades.get(subId(h.id, s.pid || id)); return g ? `${g.score} of ${g.max}` : ''; })])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(c).join(',')).join('\r\n')], {type: 'text/csv'})); a.download = `Marks ${gName(curGroup).replace(/[^\w -]/g, '')} ${todayStr()}.csv`; a.click(); });
@@ -1021,6 +1296,7 @@ function renderStudents(){
 
 
 /* ================ TEACHER: SETTINGS ================ */
+let setTab = 'groups'; try { setTab = sessionStorage.getItem('stab') || setTab; } catch(e){} document.addEventListener('click', e => { const t = e.target.closest?.('[data-tabgo]'); if (t) setTab = t.dataset.tabgo; }, true);
 function renderSettings(){
   if (view() !== 'settings') return;
   const act = document.activeElement;
@@ -1056,7 +1332,10 @@ function renderSettings(){
     <div><label for="sC">Other contact (optional, shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
     <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
   </form>`}
-  ${tid ? `<p class="hint">Signed in as <b>${esc(myT?.name)}</b>, username ${esc(myT?.username)}.</p>` : teacherReviewsHTML()}</main>`;
+  ${tid ? `<p class="hint">Signed in as <b>${esc(myT?.name)}</b>, username ${esc(myT?.username)}.</p>` : `<div id="trv">${teacherReviewsHTML()}</div>`}</main>`;
+  const T = [['groups','Groups','#grps'],['home','Home page','#setf'],['reviews','Reviews','#trv'],['teachers','Teachers','#tch'],['backup','Backup','#bk']].filter(x => $(x[2])); if (!T.some(x => x[0] === setTab)) setTab = 'groups';
+  root.querySelector('h1').insertAdjacentHTML('afterend', `<div class="bar chips stabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === setTab}" class="${k === setTab ? 'pri' : 'ghost'}">${n}</button>`).join('')}</div>`); T.forEach(([k,, q]) => { $(q).hidden = k !== setTab; $(q).style.marginTop = 0; });
+  root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { setTab = b.dataset.tab; try { sessionStorage.setItem('stab', setTab); } catch(e){} renderSettings(); });
   bindTeacherReviews(); bindTeachers(); $('#bkS').onclick = saveBackup; $('#bkR').onclick = pickBackup;
   root.querySelectorAll('[data-g]').forEach(row => {
     const id = row.dataset.g, g = () => groups.get(id) || {};
@@ -1103,9 +1382,11 @@ function renderStudent(force){
   drawCall();
   if (gameActive() && !myGAReady) { stuDrawn = null; root.innerHTML = '<main><p class="hint">Loading the game…</p></main>'; return; }
   if (gameActive()) { ensureGameJoin(); if (force) stuDrawn = null; renderStudentGame(); return; }
-  if (String(stuDrawn || '').split(':').length > 2) { stuDrawn = null; clearInterval(quizTimer); quizTimer = null; }
+  if (String(stuDrawn || '').startsWith('les|') && !lesHere()) stuDrawn = null;
+  if (String(stuDrawn || '').split(':').length > 2 && !String(stuDrawn).startsWith('les|')) { stuDrawn = null; clearInterval(quizTimer); quizTimer = null; }
+  if (lesHere()) { if (force) stuDrawn = null; return renderStudentLesson(); }
   const t = curTask();
-  const key = t ? t.id + ':' + (t.updated || 0) : 'none';
+  const key = t ? t.id + ':' + (t.updated || 0) : 'none' + JSON.stringify([live.path, live.sch, live.goal]).replace(/:/g, '');
   if (!force && stuDrawn === key && $('#stu')) { updateStudentStatus(); return; }
   stuDrawn = key;
   root.innerHTML = `<main><div id="vc"></div><div id="stu"></div></main>`; drawCall();
@@ -1115,7 +1396,7 @@ function drawStudentHome(box){
   const x = practice.summary(), todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)), st = myStats(), bd = BADGES.filter(b => (myAns.pr?.bd || {})[b.id]);
   box.innerHTML = `<div class="shome"><div class="shi">${face(todo.length ? 'hi' : 'happy', 92)}<div class="grow"><h1>Hello, ${esc((myStudent?.name || '').split(' ')[0])}</h1>${xpHTML(st.xp)}</div></div>
     <div class="waitb"><span class="dot"></span><div><b>Waiting for your teacher</b><br><span class="hint">When the lesson starts, your task opens here by itself.</span></div></div>
-    <div id="path"></div>
+    ${nextHTML()}${pathHTML(live.path)}
     <div class="shg"><section><h2>Homework</h2>${todo.length ? `<div class="hwlist">${todo.slice(0, 4).map(hwRow).join('')}</div>` : `<p class="hint">Nothing to do right now.</p>`}<a href="#homework">All homework</a></section>
     <section class="pcard"><h2>Practice</h2><div class="pin"><div class="ring" style="--p:${Math.min(100, x.today / x.goal * 100)}"><b>${x.today}</b><small>${x.today >= x.goal ? 'points today' : `of ${x.goal} today`}</small></div><div><p>${ic('flame', 18)} <b>${x.streak}</b> day${x.streak === 1 ? '' : 's'} in a row</p><p>${x.mistakes ? `<a href="#p-fix">Fix ${x.mistakes} mistake${x.mistakes === 1 ? '' : 's'}</a>` : 'Words and sentences at your level'}</p></div></div><a class="btn red" href="#p-daily">${ic('play', 18)} Start today's mix</a></section></div>
     <section class="sbd"><h2>My badges</h2><a href="#badges" class="bds" aria-label="All badges">${bd.length ? bd.slice(-6).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('') : '<span class="med off">🌱</span><span class="med off">🎯</span><span class="med off">🔥</span>'}<span class="hint">${bd.length} of ${BADGES.length}</span></a>${goalHTML()}</section>
@@ -1130,9 +1411,10 @@ let goalT = 0; function shareGoals(){
     const sum = ids.reduce((a, u) => a + Object.entries(answers.get(u)?.pr?.days || {}).filter(([d]) => d >= w).reduce((x, [, v]) => x + v, 0), 0), t = ids.length * 100, o = lives.get(id)?.goal;
     if (!o || o.s !== sum || o.t !== t || o.w !== w) patch('live/' + id, {goal: {s: sum, t, w}}); }
 }
+const showPath = () => { const p = $('.pth'), x = p?.querySelector('.x') || p?.querySelector('.d:last-of-type'); if (x) p.scrollLeft = x.offsetLeft - (p.clientWidth - x.clientWidth) / 2; };
 function drawStudentTask(box, t, {preview}){
   if (!t) {
-    if (!preview) return drawStudentHome(box);
+    if (!preview) { drawStudentHome(box); return showPath(); }
     box.innerHTML = `<div class="st"><div class="wait"><div class="dot"></div><h2 style="font-size:32px">Waiting for your teacher</h2><p class="hint">Your next task will appear here by itself. Keep this page open.</p></div>${preview ? '' : marksHTML()}</div>`;
     return;
   }
@@ -1322,6 +1604,7 @@ function stuStats(id){
   const p = A.pr || {}, lastP = Object.keys(p.days || {}).sort().at(-1);
   return {id, s, name: s.name || 'Student', rows, avg: pct(got, max), hwAll, hwIn, p, streak: streakOf(p), week: xpWeek(p), last: Math.max(A.seen || 0, s.joined || 0, lastP ? new Date(lastP + 'T12:00').getTime() : 0)};
 }
+const todayLessons = () => { const l = [...groups].flatMap(([id, g]) => lessonsOf(g.sch, 1).filter(x => ymd(new Date(x.at)) === todayStr()).map(x => ({...x, id, g}))).sort((a, b) => a.at - b.at); return l.length ? `<section class="tdc"><h2>Lessons today</h2><ul>${l.map(x => { const e = entries(courseFor(x.id)), nx = e.find((y, i) => !entryDone(y, x.id) && !e.slice(i).some(z => entryDone(z, x.id))); return `<li><div><b>${hhmm(x.at)}</b> ${esc(x.g.name)}${nx ? `<br><span class="hint">Next: ${nx.n != null ? `Lesson ${nx.n}. ` : ''}${esc(nx.title)}</span>` : ''}</div><a class="btn line sm" href="#tasks" data-go="${esc(x.id)}">Open</a></li>`; }).join('')}</ul></section>` : ''; };
 function renderToday(){
   if (view() !== 'today') return;
   const all = [...students.keys()].map(stuStats);
@@ -1333,14 +1616,14 @@ function renderToday(){
   const cls = [...groups.keys()].flatMap(unmarked), hr = new Date().getHours(), sum = mark.reduce((a, x) => a + x.n, 0);
   const names = l => l.map(x => `<a href="#st-${esc(x.id)}">${esc(x.name)}</a>`).join(', ');
   root.innerHTML = `<main class="today"><div class="bar"><div class="grow"><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}</h1><p class="lead">${sum ? `You have <b>${sum}</b> piece${sum === 1 ? '' : 's'} of homework to mark.` : 'No homework is waiting to be marked.'}</p></div>
-    <a class="btn red" href="#live">${ic('radio', 18)} Live class</a><a class="btn line" href="#homework">Homework</a><a class="btn line" href="#tasks">Tasks</a></div>
+    <a class="btn red" href="#live">${ic('radio', 18)} Live class</a><a class="btn line" href="#homework">Homework</a><a class="btn line" href="#tasks">Course</a></div>
     <div class="tdg">
-      ${mark.length || cls.length ? `<section class="tdc hot"><h2>To mark</h2><ul>${cls.map(x => `<li><div><button class="lnk" data-mk="${esc(x.tid)}" data-g="${esc(x.group)}">${esc(x.t.title)}</button><br><span class="hint">Class task · ${esc(gName(x.group))}</span></div><span>${x.c} handed in</span></li>`).join('')}${mark.map(x => `<li><a href="#hw-${esc(x.h.id)}"><b>${esc(x.h.title)}</b></a><span>${x.n} handed in</span></li>`).join('')}</ul></section>` : ''}
+      ${todayLessons()}${mark.length || cls.length ? `<section class="tdc hot"><h2>To mark</h2><ul>${cls.map(x => `<li><div><button class="lnk" data-mk="${esc(x.tid)}" data-g="${esc(x.group)}">${esc(x.t.title)}</button><br><span class="hint">Class task · ${esc(gName(x.group))}</span></div><span>${x.c} handed in</span></li>`).join('')}${mark.map(x => `<li><a href="#hw-${esc(x.h.id)}"><b>${esc(x.h.title)}</b></a><span>${x.n} handed in</span></li>`).join('')}</ul></section>` : ''}
       ${soon.length ? `<section class="tdc"><h2>Not handed in yet</h2><ul>${soon.map(x => `<li><div><a href="#hw-${esc(x.h.id)}"><b>${esc(x.h.title)}</b></a><br><span class="hint">Due ${esc(fmtDue(x.h.due))} · ${x.w.map(w => esc(w.name)).join(', ')}</span></div></li>`).join('')}</ul></section>` : ''}
       <section class="tdc"><h2>Your groups</h2><ul>${groupList().map(([id, g]) => { const m = all.filter(x => x.s.group === id), a = m.filter(x => x.avg !== null); return `<li><div><a href="#students" data-go="${esc(id)}"><b>${esc(g.name)}</b></a> ${g.level ? `<span class="lv">${esc(g.level)}</span>` : ''}<br><span class="hint">${m.length} student${m.length === 1 ? '' : 's'}${a.length ? ` · average ${Math.round(a.reduce((q, x) => q + x.avg, 0) / a.length)}%` : ''} · code ${esc(g.code)}</span></div><button class="ghost sm" data-inv="${esc(id)}">${ic('qr-code', 18)} Invite</button></li>`; }).join('')}</ul></section>
       ${stars.length ? `<section class="tdc"><h2>Practised most this week</h2><ol>${stars.map(x => `<li><a href="#st-${esc(x.id)}">${esc(x.name)}</a><span>${x.week} points${x.streak > 1 ? ` · ${x.streak} days in a row` : ''}</span></li>`).join('')}</ol></section>` : ''}
       ${low.length || away.length ? `<section class="tdc"><h2>May need your help</h2>${low.length ? `<p><b>Average under 60%:</b> ${names(low)}</p>` : ''}${away.length ? `<p><b>Not seen for a week:</b> ${names(away)}</p>` : ''}</section>` : ''}
-      ${rv ? `<section class="tdc"><h2>Reviews</h2><p>${rv} review${rv === 1 ? ' is' : 's are'} waiting for you in <a href="#settings">Settings</a>.</p></section>` : ''}
+      ${rv ? `<section class="tdc"><h2>Reviews</h2><p>${rv} review${rv === 1 ? ' is' : 's are'} waiting for you in <a href="#settings" data-tabgo="reviews">Settings</a>.</p></section>` : ''}
     </div></main>`;
   if (students.size && Date.now() - bkLast() > 14 * 864e5) { $('.today').insertAdjacentHTML('beforeend', `<p class="bkn">${bkLast() ? 'Your last backup is more than two weeks old.' : 'You have no backup from this device yet.'} <button class="ghost sm" id="bkT">${ic('download', 18)} Save a backup</button></p>`); $('#bkT').onclick = async () => { await saveBackup(); renderToday(); }; }
   bindUnmarked();
@@ -1374,11 +1657,11 @@ function renderReport(id){
   if (!students.has(id)) { root.innerHTML = `<main><p class="hint">Loading…</p><a href="#students">← Students</a></main>`; return; }
   const x = stuStats(id), w = wrongList(x).slice(0, 10), g = gName(x.s.group);
   const txt = [`Progress report: ${x.name} (${g})`, '', x.avg !== null ? `Average mark: ${x.avg}% over ${x.rows.length} piece${x.rows.length === 1 ? '' : 's'} of work` : 'No marks yet', x.hwAll ? `Homework handed in: ${x.hwIn} of ${x.hwAll}` : '', x.p.xp ? `Home practice: ${x.p.xp} points in total, ${x.week} this week` : 'Home practice: not started yet', w.length ? `\nTo work on:\n${w.slice(0, 5).map(m => `- ${m.q.t === 'listen' ? 'Listening' : m.q.p} (correct: ${m.k})`).join('\n')}` : ''].filter(l => l !== undefined && l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  root.innerHTML = `<main class="rep"><p><a href="#students">← Students</a></p><div class="bar"><div class="grow"><h1>${esc(x.name)}</h1><p class="lead">${esc(g)} · last here ${ago(x.last)}${x.s.bk ? ` · own code ${neat(x.s.bk)}` : ''}</p></div><button class="pri" id="rpC">${ic('copy', 18)} Copy report</button></div>
+  root.innerHTML = `<main class="rep"><p><a href="#students">← Students</a></p><div class="bar"><div class="grow"><h1>${esc(x.name)}</h1><p class="lead">${esc(g)} · last here ${ago(x.last)}${x.s.bk ? ` · own code ${neat(x.s.bk)}` : ''}</p></div><button class="ghost" id="rpP">${ic('users', 18)} ${shares[id] ? 'Parents have a page' : 'Page for parents'}</button><button class="pri" id="rpC">${ic('copy', 18)} Copy report</button></div>
     <div class="nums"><div><b>${x.avg === null ? '–' : x.avg + '%'}</b><span>average mark</span></div><div><b>${x.hwAll ? `${x.hwIn}/${x.hwAll}` : '–'}</b><span>homework handed in</span></div><div><b>${x.week}</b><span>practice points this week</span></div><div><b>${x.streak}</b><span>days in a row</span></div></div>
     <h2>Marks over time</h2>${x.rows.length ? `<div class="mrows">${x.rows.map(r => { const p = pct(r.g.score, r.g.max) || 0; return `<div class="mr"><span class="mt1">${esc(r.title)}<small>${r.kind}${r.at ? ' · ' + new Date(r.at).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : ''}</small></span><span class="prog"><b style="width:${p}%"></b></span><b>${esc(r.g.score)}/${esc(r.g.max)}</b></div>`; }).join('')}</div>` : '<p class="hint">Marks appear here after you return the first one.</p>'}
-    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul>` : ''}${levelHTML(x.p.test)}${Object.keys(x.p.bd || {}).length ? `<h2>Badges</h2><p class="bds">${BADGES.filter(b => x.p.bd[b.id]).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('')}</p>` : ''}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
-  $('#rpD').onclick = () => deleteStudent(id);
+    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul><button class="ghost" id="rpR">Make a review task from these</button>` : ''}${levelHTML(x.p.test)}${Object.keys(x.p.bd || {}).length ? `<h2>Badges</h2><p class="bds">${BADGES.filter(b => x.p.bd[b.id]).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('')}</p>` : ''}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
+  $('#rpD').onclick = () => deleteStudent(id); $('#rpP').onclick = () => parentDialog(id); $('#rpR')?.addEventListener('click', () => { if (x.s.group) curGroup = x.s.group; reviewTask(w.map(m => m.q), x.name); });
   $('#rpC').onclick = () => copyText(txt, 'Report copied. Paste it into your chat.');
 }
 /* ================ CLASS TOOLS ================ */
@@ -1995,7 +2278,7 @@ function renderQuizHost(){
   $('#qzNt')?.addEventListener('change', e => { const nt = Number(e.target.value); const g2 = {...games.get(curGroup), nt}; setGame(Object.keys(g2.teams || {}).length ? {nt, ...makeTeams(g2)} : {nt}); });
   $('#qzDur')?.addEventListener('change', e => setGame({dur: Number(e.target.value)}));
   $('#qzAgain')?.addEventListener('click', () => startQuiz(g.taskId, g.dur, g.mode));
-  $('#qzEnd').onclick = e => { const b = e.currentTarget; if (g.state !== 'final' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? End game'; return; } write('game/' + curGroup, {...g, state: 'off'}); games.set(curGroup, {...g, state: 'off'}); location.hash = 'live'; };
+  $('#qzEnd').onclick = e => { const b = e.currentTarget; if (g.state !== 'final' && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? End game'; return; } write('game/' + curGroup, {...g, state: 'off'}); games.set(curGroup, {...g, state: 'off'}); location.hash = lesOn(live.les) ? 'lesson' : 'live'; };
   $('#qzMu').onclick = e => { setMuted(!muted()); e.currentTarget.innerHTML = ic(muted() ? 'volume-x' : 'volume-2'); };
   $('#qzFs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e){} };
   clearInterval(quizTimer); quizTimer = null;
@@ -2152,15 +2435,16 @@ async function importLibrary(){
     const st = await db.doc('settings/library').get();
     libImported = new Set(st.exists ? (st.data().imported || []) : []);
     for (const x of lib.fixes || []) { const t = tasks.get(x.id), i = t ? (t.qs || []).findIndex(q => q.p === x.p) : -1; if (i >= 0) { const n = {...t, qs: t.qs.map((q, j) => j === i ? x.q : q), updated: Date.now()}; tasks.set(x.id, n); await db.doc('tasks/' + x.id).set(n); } }
-    const fresh = library.filter(t => t && t.id && !libImported.has(t.id));
-    if (!fresh.length) return;
+    const fresh = library.filter(t => t && t.id && !libImported.has(t.id)), freshL = (lib.lessons || []).filter(l => l && l.id && !libImported.has('L:' + l.id));
+    if (!fresh.length && !freshL.length) return;
+    for (const l of freshL) { if (!lessons.has(l.id)) await db.doc('lessons/' + l.id).set({id: l.id, title: String(l.title || 'Lesson'), level: String(l.level || ''), course: String(l.course || ''), lesson: l.lesson ?? null, ...(l.unit ? {unit: l.unit} : {}), slides: l.slides || [], src: 'lesson', created: Date.now(), updated: Date.now()}); libImported.add('L:' + l.id); }
     for (const t of fresh) {
-      const d = {id: t.id, title: String(t.title || 'Task'), ins: String(t.ins || ''), text: String(t.text || ''), level: String(t.level || ''), lesson: t.lesson ?? null, qs: (t.qs || []).map(q => ({t: q.t, p: String(q.p || ''), ...(q.o ? {o: KINDS[q.t] ? q.o : q.o.map(String)} : {}), ...(q.k !== undefined ? {k: q.k} : {}), ...(q.c ? {c: q.c} : {}), ...(q.s ? {s: q.s} : {}), pts: Number(q.pts) || 1})), src: 'lesson', created: Date.now(), updated: Date.now()};
+      const d = {id: t.id, title: String(t.title || 'Task'), ins: String(t.ins || ''), text: String(t.text || ''), level: String(t.level || ''), lesson: t.lesson ?? null, ...(t.course ? {course: t.course} : {}), ...(t.unit ? {unit: t.unit} : {}), qs: (t.qs || []).map(q => ({t: q.t, p: String(q.p || ''), ...(q.o ? {o: KINDS[q.t] ? q.o : q.o.map(String)} : {}), ...(q.k !== undefined ? {k: q.k} : {}), ...(q.c ? {c: q.c} : {}), ...(q.s ? {s: q.s} : {}), pts: Number(q.pts) || 1})), src: 'lesson', created: Date.now(), updated: Date.now()};
       if (!tasks.has(t.id)) await db.doc('tasks/' + t.id).set(d);
       libImported.add(t.id);
     }
     await db.doc('settings/library').set({imported: [...libImported]});
-    say(`${fresh.length} new task${fresh.length>1?'s':''} from your lessons added to Tasks.`, 6000);
+    say(`New in your course: ${[freshL.length ? `${freshL.length} lesson${freshL.length > 1 ? 's' : ''} with slides` : '', fresh.length ? `${fresh.length} task${fresh.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')}.`, 6000);
   } catch(e){ console.warn('library', e); }
 }
 
@@ -2179,20 +2463,23 @@ let called = null;
 function callStudent(){
   const old = $('#callbar'), v = view(); if (teacher || !myStudent) { old?.remove(); return; }
   const g = gameActive() && myGame.state !== 'final', t = curTask(), e = t && myAns.tasks?.[t.id];
-  const key = g ? 'g' + myGame.id : t && myAnsLoaded && !live.locked && Date.now() - (live.at || 0) < 3 * 3600e3 && e?.status !== 'submitted' && !(myGrade.tasks || {})[t.id] ? 't' + t.id + live.at : null;
+  const key = g ? 'g' + myGame.id : t && myAnsLoaded && !live.locked && Date.now() - (live.at || 0) < 3 * 3600e3 && e?.status !== 'submitted' && !(myGrade.tasks || {})[t.id] ? 't' + t.id + live.at : lesHere() ? 'l' + live.les.t : null;
   if (!key || v === 'class' || v === 'join') { old?.remove(); if (key) called = key; return; }
   const fresh = called !== key; called = key;
   if (fresh && ['practice','homework','home'].includes(v)) { location.hash = 'class'; return; }
   if (old) return;
-  const b = document.createElement('div'); b.id = 'callbar'; b.setAttribute('role', 'alert'); b.innerHTML = `<b>${g ? 'A game is starting!' : 'Your teacher sent a task'}</b><a class="btn red" href="#class">Open</a>`; document.body.append(b);
+  const b = document.createElement('div'); b.id = 'callbar'; b.setAttribute('role', 'alert'); b.innerHTML = `<b>${g ? 'A game is starting!' : key[0] === 'l' ? 'The lesson has started' : 'Your teacher sent a task'}</b><a class="btn red" href="#class">Open</a>`; document.body.append(b);
 }
 function refresh(what){
   const v = view();
   if (teacher) {
+    if (['groups','students','grades','tasks','lessons','answers'].includes(what)) { sharePath(); refreshShares(); }
+    if (v === 'lesson') { if (!$('#dlg')) renderLesson(); return; }
+    if (v === 'calendar') { if (['groups','homework'].includes(what) && !$('#dlg')) renderCalendar(); return; }
     if (v === 'today' && !['game','gameans','live'].includes(what)) return soonToday();
     if (v.startsWith('st-')) return renderReport(v.slice(3));
     if (v === 'live') { if (['answers','grades','students'].includes(what)) { if (curTask()) updateCards(); else { const k = unmarkedHTML(curGroup); if (k !== lastUn) { lastUn = k; renderLive(); } } } else if (what === 'game') { const el = $('#gopen'); if (el) { el.innerHTML = gameOpenHTML(); bindGameOpen(); } } else if (['live','tasks','groups'].includes(what)) renderLive(); }
-    else if (v === 'tasks' && !editing && what !== 'answers') renderTasks();
+    else if (v === 'tasks' && !editing && !lesEd && !['answers','homework','hwsubs','hwgrades','profiles','game','gameans'].includes(what)) renderTasks();
     else if (v === 'students' && !document.activeElement?.closest?.('#pcodes form') && !$('.allm[open]')) renderStudents();
     else if (v === 'preview' && (what === 'tasks' || what === 'live')) renderPreview();
     else if (v === 'settings' && ['groups','reviews','teachers'].includes(what)) renderSettings();
@@ -2202,6 +2489,7 @@ function refresh(what){
     if (v === 'quiz' && ['game','gameans','tasks','students','groups'].includes(what)) renderQuizHost();
     if (what === 'groups' && v !== 'settings') route();
   } else {
+    if (v === 'calendar' && ['live','homework'].includes(what)) return renderCalendar();
     if (['homework','hwgrades','tasks'].includes(what)) practiceData();
     if (['tasks','live','game'].includes(what)) callStudent();
     if (v === 'class' && (what === 'tasks' || what === 'live' || what === 'game' || what === 'gameans')) renderStudent();
@@ -2230,8 +2518,10 @@ function becomeTeacher(){
     pickLive();
     refresh('groups');
   }, onErr));
+  shares = {}; shHash = {}; subs.push(db.doc('settings/shares').onSnapshot(s => { shares = s.exists ? s.data() : {}; refreshShares(); }, e => console.warn('shares', e)));
+  subs.push(db.collection('lessons').onSnapshot(s => { lessons = toMap(s); refresh('lessons'); }, onErr));
   subs.push(db.collection('students').onSnapshot(s => { { const all = s.docs.map(d => [d.id, d.data()]); students = new Map(all.filter(([, x]) => !x.as)); aliases = new Map(all.filter(([, x]) => x.as)); } got.students = !s.metadata?.fromCache; refresh('students'); }, onErr));
-  subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); shareGoals(); refresh('answers'); }, onErr));
+  subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); shareGoals(); showReactions(); if (lesOn(live.les)) shareRes(); refresh('answers'); }, onErr));
   subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
   subs.push(db.collection('game').onSnapshot(s => { games = new Map(s.docs.map(d => [d.id, d.data()])); refresh('game'); }, onErr));
   subs.push(db.collection('gameans').onSnapshot(s => { gameAns = new Map(s.docs.map(d => [d.id, d.data()])); refresh('gameans'); }, onErr));
@@ -2287,7 +2577,7 @@ function startStudent(){
 
 /* ================ BOOT ================ */
 onSnapshot(doc(fs, 'settings/site'), s => { const nx = s.exists() ? s.data() : {}, same = JSON.stringify(nx) === JSON.stringify(site); site = nx; try { localStorage.setItem('site', JSON.stringify(nx)); } catch(e){} if (same && $('#try')) return; drawNav(view()); if (view() === 'home') renderHome(); }, () => {});
-if (['home','practice','level','privacy'].includes(view())) route(); // public pages don't wait for sign-in
+if (['home','practice','level','privacy'].includes(view()) || view().startsWith('parent-')) route(); // public pages don't wait for sign-in
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /* read a document, and keep trying while there is no internet */
 async function getSure(p, u){ for (;;) { try { const s = await db.doc(p).get(); if (banner.textContent === TRYING) say(''); return s; } catch(e){ if (e.code === 'permission-denied') return {exists: false}; if (auth.currentUser !== u) throw e; say(TRYING); await wait(3000); } } }

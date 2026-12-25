@@ -3570,6 +3570,1796 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l16-review",
+   "course": "beginner",
+   "level": "A1",
+   "title": "Lesson 16 · Find Max! (review)",
+   "ins": "Read, choose and write. Think of Lessons 11 to 15.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the English and Russian words.",
+     "o": [
+      {
+       "l": "tall",
+       "r": "высокий"
+      },
+      {
+       "l": "young",
+       "r": "молодой"
+      },
+      {
+       "l": "under",
+       "r": "под"
+      },
+      {
+       "l": "next to",
+       "r": "рядом с"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "What do we say: is or are? There … ",
+     "c": [
+      "is",
+      "are"
+     ],
+     "o": [
+      {
+       "w": "a bed",
+       "c": 0
+      },
+      {
+       "w": "two lamps",
+       "c": 1
+      },
+      {
+       "w": "three windows",
+       "c": 1
+      },
+      {
+       "w": "a door",
+       "c": 0
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "What do we say: She is … or She has … ?",
+     "c": [
+      "She is",
+      "She has"
+     ],
+     "o": [
+      {
+       "w": "tall",
+       "c": 0
+      },
+      {
+       "w": "long hair",
+       "c": 1
+      },
+      {
+       "w": "blue eyes",
+       "c": 1
+      },
+      {
+       "w": "young",
+       "c": 0
+      },
+      {
+       "w": "glasses",
+       "c": 1
+      }
+     ],
+     "pts": 5
+    },
+    {
+     "t": "mc",
+     "p": "Max is ___ the bed. (под)",
+     "o": [
+      "on",
+      "under",
+      "in"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ Mia have a cat? Yes, she does.",
+     "o": [
+      "Do",
+      "Is",
+      "Does"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What time ___ Tom get up?",
+     "o": [
+      "does",
+      "do",
+      "is"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "She have green eyes.",
+     "k": "She has green eyes.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "There is two chairs in the kitchen.",
+     "k": "There are two chairs in the kitchen.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "Does he has glasses?",
+     "k": "Does he have glasses?",
+     "pts": 1
+    },
+    {
+     "t": "lines",
+     "p": "Put the conversation in order.",
+     "o": [
+      "A: Does Mia have Max?",
+      "B: Yes, she does!",
+      "A: Where is he?",
+      "B: He is on her sofa.",
+      "A: Thank you!"
+     ],
+     "pts": 2
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "What colour is her hair?",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Is there a lamp on the table? Yes, there ___.",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Tom gets up ___ 7 o'clock.",
+     "k": "at",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "The cat is next to the lamp.",
+     "pts": 1
+    }
+   ],
+   "lesson": 16
+  },
+  {
+   "id": "t1-u01",
+   "course": "think1",
+   "unit": "Unit 1",
+   "level": "A2",
+   "title": "Unit 1 · Free time",
+   "ins": "Present simple, like + -ing and hobbies.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the verb and the hobby.",
+     "o": [
+      {
+       "l": "play",
+       "r": "the guitar"
+      },
+      {
+       "l": "take",
+       "r": "photos"
+      },
+      {
+       "l": "collect",
+       "r": "stamps"
+      },
+      {
+       "l": "read",
+       "r": "comics"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "How often? Put the words in the right group.",
+     "c": [
+      "Often",
+      "Not often"
+     ],
+     "o": [
+      {
+       "w": "always",
+       "c": 0
+      },
+      {
+       "w": "rarely",
+       "c": 1
+      },
+      {
+       "w": "usually",
+       "c": 0
+      },
+      {
+       "w": "hardly ever",
+       "c": 1
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "mc",
+     "p": "My sister ___ her homework before dinner.",
+     "o": [
+      "do",
+      "doing",
+      "does",
+      "is do"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I ___ late for school. I hate it!",
+     "o": [
+      "am never",
+      "never am",
+      "never",
+      "don't never"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Do your friends enjoy ___ computer games?",
+     "o": [
+      "play",
+      "playing",
+      "to playing",
+      "plays"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Leo can't stand ___ (get) up early.",
+     "k": "getting",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "___ your brother like swimming? Yes, he does.",
+     "k": "Does",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "She don't watch TV in the morning.",
+     "k": "She doesn't watch TV in the morning. / She does not watch TV in the morning.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "I play usually football on Sundays.",
+     "k": "I usually play football on Sundays. / Usually I play football on Sundays.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "We always have a good time together.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "How often do you go to the cinema?",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "What do you do in your free time? Write four sentences. Use always, often or never.",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t1-u02",
+   "course": "think1",
+   "unit": "Unit 2",
+   "level": "A2",
+   "title": "Unit 2 · Shops and clothes",
+   "ins": "Present continuous and present simple.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Where do you buy it?",
+     "o": [
+      {
+       "l": "bread",
+       "r": "at a baker's"
+      },
+      {
+       "l": "medicine",
+       "r": "at a chemist's"
+      },
+      {
+       "l": "a novel",
+       "r": "at a bookshop"
+      },
+      {
+       "l": "a sofa",
+       "r": "at a furniture shop"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "When do you wear it?",
+     "c": [
+      "Summer",
+      "Winter"
+     ],
+     "o": [
+      {
+       "w": "shorts",
+       "c": 0
+      },
+      {
+       "w": "gloves",
+       "c": 1
+      },
+      {
+       "w": "a scarf",
+       "c": 1
+      },
+      {
+       "w": "sandals",
+       "c": 0
+      },
+      {
+       "w": "a T-shirt",
+       "c": 0
+      },
+      {
+       "w": "boots",
+       "c": 1
+      }
+     ],
+     "pts": 6
+    },
+    {
+     "t": "mc",
+     "p": "Be quiet, please! The baby ___.",
+     "o": [
+      "sleeps",
+      "is sleeping",
+      "sleep",
+      "sleeping"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Mia usually ___ jeans, but today she's wearing a dress.",
+     "o": [
+      "wears",
+      "is wearing",
+      "wear",
+      "wearing"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This jacket ___ great on you!",
+     "o": [
+      "is looking",
+      "look",
+      "looking",
+      "looks"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What ___ you doing? I'm looking for my trainers.",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "They ___ (not buy) anything today. They're just looking.",
+     "k": "aren't buying / are not buying / 're not buying",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "I'm wanting a new phone.",
+     "k": "I want a new phone.",
+     "pts": 1
+    },
+    {
+     "t": "lines",
+     "p": "Put the conversation in the shop in order.",
+     "o": [
+      "A: Hello. Can I help you?",
+      "B: Yes, how much is this T-shirt?",
+      "A: It's fifteen pounds.",
+      "B: Can I try it on, please?",
+      "A: Of course. The changing room is over there."
+     ],
+     "pts": 2
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "He is trying on a blue coat.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "These shoes are too small for me.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "Imagine you are in a shopping centre. What is happening around you? Write four sentences.",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t2-u01",
+   "course": "think2",
+   "unit": "Unit 1",
+   "level": "B1",
+   "title": "Unit 1 · People we admire",
+   "ins": "Present perfect or past simple, and words for personality.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the adjective and its meaning.",
+     "o": [
+      {
+       "l": "generous",
+       "r": "likes to give things to others"
+      },
+      {
+       "l": "patient",
+       "r": "can wait and stay calm"
+      },
+      {
+       "l": "cheerful",
+       "r": "is usually happy"
+      },
+      {
+       "l": "brave",
+       "r": "isn't afraid of danger"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "Which tense goes with these words?",
+     "c": [
+      "Present perfect",
+      "Past simple"
+     ],
+     "o": [
+      {
+       "w": "yet",
+       "c": 0
+      },
+      {
+       "w": "yesterday",
+       "c": 1
+      },
+      {
+       "w": "already",
+       "c": 0
+      },
+      {
+       "w": "in 2019",
+       "c": 1
+      },
+      {
+       "w": "just",
+       "c": 0
+      },
+      {
+       "w": "last week",
+       "c": 1
+      }
+     ],
+     "pts": 6
+    },
+    {
+     "t": "mc",
+     "p": "Have you finished your project ___?",
+     "o": [
+      "since",
+      "just now",
+      "yet",
+      "ever"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She ___ to Spain last summer.",
+     "o": [
+      "has gone",
+      "went",
+      "has been",
+      "goes"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Don't tell me the end! I ___ the film.",
+     "o": [
+      "haven't seen",
+      "didn't see yet",
+      "don't saw",
+      "hasn't seen"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "We've just ___ (have) lunch, so we aren't hungry.",
+     "k": "had",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "When ___ you meet your best friend?",
+     "k": "did",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "I have met her two years ago.",
+     "k": "I met her two years ago.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "Has your parents arrived yet?",
+     "k": "Have your parents arrived yet?",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "My grandmother has already written three books.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "I've never met such a friendly person.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "Write about a person you admire. What has he or she done? (about 60 words)",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t2-u02",
+   "course": "think2",
+   "unit": "Unit 2",
+   "level": "B1",
+   "title": "Unit 2 · School and learning",
+   "ins": "for or since, and asking for permission.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the school subject and what you learn.",
+     "o": [
+      {
+       "l": "geography",
+       "r": "countries and rivers"
+      },
+      {
+       "l": "chemistry",
+       "r": "what things are made of"
+      },
+      {
+       "l": "history",
+       "r": "life in the past"
+      },
+      {
+       "l": "PE",
+       "r": "sports and exercise"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "for or since?",
+     "c": [
+      "for",
+      "since"
+     ],
+     "o": [
+      {
+       "w": "two weeks",
+       "c": 0
+      },
+      {
+       "w": "Monday",
+       "c": 1
+      },
+      {
+       "w": "a long time",
+       "c": 0
+      },
+      {
+       "w": "I was six",
+       "c": 1
+      },
+      {
+       "w": "2020",
+       "c": 1
+      },
+      {
+       "w": "ten minutes",
+       "c": 0
+      }
+     ],
+     "pts": 6
+    },
+    {
+     "t": "mc",
+     "p": "How long ___ at this school?",
+     "o": [
+      "are you",
+      "were you being",
+      "have you been",
+      "do you be"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He's had that bike ___ his birthday.",
+     "o": [
+      "since",
+      "for",
+      "from",
+      "during"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ I open the window? It's very hot in here.",
+     "o": [
+      "Do",
+      "Can",
+      "Will",
+      "Am"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "They ___ (know) each other for five years.",
+     "k": "have known / 've known",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "I haven't seen her ___ last Friday.",
+     "k": "since",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "We live here since 2018.",
+     "k": "We have lived here since 2018. / We've lived here since 2018. / We have been living here since 2018. / We've been living here since 2018.",
+     "pts": 1
+    },
+    {
+     "t": "lines",
+     "p": "Put the conversation in order.",
+     "o": [
+      "A: Excuse me, Mr Hall. Can I ask you something?",
+      "B: Of course. What is it?",
+      "A: Is it OK if I leave ten minutes early today?",
+      "B: Why do you need to leave early?",
+      "A: I've got a dentist's appointment.",
+      "B: All right, but please finish the exercise at home."
+     ],
+     "pts": 2
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "She has studied French for three years.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "Is it all right if I sit here?",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "How long have you known your best friend, and what have you done together? Write about 60 words.",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t3-u01",
+   "course": "think3",
+   "unit": "Unit 1",
+   "level": "B1+",
+   "title": "Unit 1 · Plans and changes",
+   "ins": "Present and future tenses, and words for life plans.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the two parts.",
+     "o": [
+      {
+       "l": "get",
+       "r": "fit"
+      },
+      {
+       "l": "break",
+       "r": "a bad habit"
+      },
+      {
+       "l": "make",
+       "r": "new friends"
+      },
+      {
+       "l": "take up",
+       "r": "a new hobby"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "Is it a plan or a prediction?",
+     "c": [
+      "Plan",
+      "Prediction"
+     ],
+     "o": [
+      {
+       "w": "I'm meeting Tom at six.",
+       "c": 0
+      },
+      {
+       "w": "I think it'll rain.",
+       "c": 1
+      },
+      {
+       "w": "We're going to paint my room.",
+       "c": 0
+      },
+      {
+       "w": "She'll probably win.",
+       "c": 1
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "mc",
+     "p": "Look at those clouds! It ___.",
+     "o": [
+      "rains",
+      "'s going to rain",
+      "'s raining tomorrow",
+      "will raining"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The train ___ at 8.15 every morning.",
+     "o": [
+      "is leaving",
+      "will be leave",
+      "leaves",
+      "leave"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I can't come tonight. I ___ dinner with my cousins.",
+     "o": [
+      "'m having",
+      "have usually",
+      "'ll having",
+      "had"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My brother ___ his phone at the table. It's so annoying!",
+     "o": [
+      "always is use",
+      "uses always",
+      "has always use",
+      "is always using"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "I promise I ___ tell anyone your secret.",
+     "k": "won't / will not",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She's ___ to start her own business next year.",
+     "k": "going",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "I will to call you when I get home.",
+     "k": "I will call you when I get home. / I'll call you when I get home.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "He's given up to eat sugar.",
+     "k": "He's given up eating sugar. / He has given up eating sugar.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "What are you going to do after school?",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "I'm thinking of taking up photography.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "Write about two changes you'd like to make this year and how you will do it. (about 80 words)",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t3-u02",
+   "course": "think3",
+   "unit": "Unit 2",
+   "level": "B1+",
+   "title": "Unit 2 · Life in the past",
+   "ins": "Past tenses, used to and would.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the word and its meaning.",
+     "o": [
+      {
+       "l": "enormous",
+       "r": "very big"
+      },
+      {
+       "l": "filthy",
+       "r": "very dirty"
+      },
+      {
+       "l": "exhausted",
+       "r": "very tired"
+      },
+      {
+       "l": "ancient",
+       "r": "very old"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "Can we use WOULD for this past situation, or only USED TO?",
+     "c": [
+      "would or used to",
+      "only used to"
+     ],
+     "o": [
+      {
+       "w": "visit my aunt every Sunday",
+       "c": 0
+      },
+      {
+       "w": "have long hair",
+       "c": 1
+      },
+      {
+       "w": "walk to school every day",
+       "c": 0
+      },
+      {
+       "w": "be shy",
+       "c": 1
+      },
+      {
+       "w": "live in a village",
+       "c": 1
+      }
+     ],
+     "pts": 5
+    },
+    {
+     "t": "mc",
+     "p": "While they ___ through the forest, they heard a strange noise.",
+     "o": [
+      "walked had",
+      "were walking",
+      "have walked",
+      "are walking"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "By the time we got to the station, the train ___.",
+     "o": [
+      "had left",
+      "has left",
+      "was leaving already gone",
+      "leaves"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My grandad ___ smoke, but he stopped years ago.",
+     "o": [
+      "use to",
+      "was used to",
+      "used to",
+      "would used to"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "People ___ use to have washing machines, so they washed clothes by hand.",
+     "k": "didn't / did not",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "I ___ (never / see) snow before I moved here.",
+     "k": "had never seen / 'd never seen",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "Did you used to have a pet?",
+     "k": "Did you use to have a pet?",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "When I arrived, the film has already started.",
+     "k": "When I arrived, the film had already started.",
+     "pts": 1
+    },
+    {
+     "t": "lines",
+     "p": "Put the story in order.",
+     "o": [
+      "One night in 1870, a baker was walking home from work.",
+      "Suddenly, he saw smoke coming from a shop.",
+      "He realised that the family upstairs hadn't woken up.",
+      "He banged on the door until they opened their eyes.",
+      "Thanks to him, everyone got out safely."
+     ],
+     "pts": 2
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "We would spend every summer by the sea.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "The streets used to be much dirtier than they are now.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "How was life different when your grandparents were young? Use used to and would. (about 80 words)",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t4-u01",
+   "course": "think4",
+   "unit": "Unit 1",
+   "level": "B1-B2",
+   "title": "Unit 1 · Staying alive",
+   "ins": "Verbs with to or -ing, and verbs that change their meaning.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the sentence and its meaning.",
+     "o": [
+      {
+       "l": "I stopped to drink.",
+       "r": "I took a break and had some water."
+      },
+      {
+       "l": "I stopped drinking.",
+       "r": "I don't drink it any more."
+      },
+      {
+       "l": "I remembered to call.",
+       "r": "I didn't forget, so I called."
+      },
+      {
+       "l": "I remember calling.",
+       "r": "I called, and I can see it in my mind."
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "What comes after the verb?",
+     "c": [
+      "to + verb",
+      "verb + -ing"
+     ],
+     "o": [
+      {
+       "w": "refuse",
+       "c": 0
+      },
+      {
+       "w": "avoid",
+       "c": 1
+      },
+      {
+       "w": "manage",
+       "c": 0
+      },
+      {
+       "w": "suggest",
+       "c": 1
+      },
+      {
+       "w": "decide",
+       "c": 0
+      },
+      {
+       "w": "keep",
+       "c": 1
+      }
+     ],
+     "pts": 6
+    },
+    {
+     "t": "mc",
+     "p": "He regretted ___ his warm coat at home. It was freezing.",
+     "o": [
+      "to leave",
+      "leaving",
+      "leave",
+      "left"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "If the door won't open, try ___ it harder.",
+     "o": [
+      "push to",
+      "pushed",
+      "pushing",
+      "to pushing"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I bet you can't ___ that wall! It's too high.",
+     "o": [
+      "climb over",
+      "climb to over",
+      "climbing over",
+      "to climb over"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Don't forget ___ (take) a map with you.",
+     "k": "to take",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "I'll never forget ___ (see) a bear for the first time.",
+     "k": "seeing",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "They managed finding their way back before dark.",
+     "k": "They managed to find their way back before dark.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "She suggested to light a fire.",
+     "k": "She suggested lighting a fire. / She suggested that they light a fire. / She suggested they light a fire.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "We couldn't help laughing at the joke.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "I'd rather stay here than walk in the dark.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "You are lost in a forest for one night. Write a diary page. Use remember, forget, try and stop. (about 100 words)",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t4-u02",
+   "course": "think4",
+   "unit": "Unit 2",
+   "level": "B1-B2",
+   "title": "Unit 2 · On the move",
+   "ins": "Relative clauses, groups of people and phrasal verbs.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Who are they?",
+     "o": [
+      {
+       "l": "refugees",
+       "r": "people who leave their country because of danger"
+      },
+      {
+       "l": "commuters",
+       "r": "people who travel to work every day"
+      },
+      {
+       "l": "nomads",
+       "r": "people who move from place to place"
+      },
+      {
+       "l": "settlers",
+       "r": "people who go to live in a new area"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "Can you leave out the relative pronoun?",
+     "c": [
+      "Yes",
+      "No"
+     ],
+     "o": [
+      {
+       "w": "the book that I bought",
+       "c": 0
+      },
+      {
+       "w": "the man who lives here",
+       "c": 1
+      },
+      {
+       "w": "the bus that we missed",
+       "c": 0
+      },
+      {
+       "w": "a phone which works well",
+       "c": 1
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "mc",
+     "p": "The village ___ my grandmother was born is now empty.",
+     "o": [
+      "which",
+      "where",
+      "that",
+      "who's"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Nobody helped them, ___ made me angry.",
+     "o": [
+      "that",
+      "what",
+      "which",
+      "who"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The girl ___ bag was stolen called the police.",
+     "o": [
+      "whose",
+      "who's",
+      "which",
+      "who"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The people ___ on platform 4 are going to Berlin.",
+     "o": [
+      "waited",
+      "are waiting",
+      "who waiting",
+      "waiting"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Letters ___ (write) by hand are rare today.",
+     "k": "written",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Our car broke ___ in the middle of nowhere.",
+     "k": "down",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "This is the hotel where we stayed in.",
+     "k": "This is the hotel where we stayed. / This is the hotel we stayed in. / This is the hotel that we stayed in. / This is the hotel which we stayed in. / This is the hotel in which we stayed.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "The driver, that was very tired, stopped for a coffee.",
+     "k": "The driver, who was very tired, stopped for a coffee.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "She missed the last bus, which meant a long walk.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "The family we met on the train invited us to dinner.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "Write an informal email to a friend about a journey that went wrong. (about 100 words)",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t4-u05-06-check",
+   "course": "think4",
+   "unit": "Units 5 and 6",
+   "level": "B1-B2",
+   "title": "Units 5 and 6 · Quick check",
+   "ins": "Rules, abilities, comparing and friendship.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the idiom and its meaning.",
+     "o": [
+      {
+       "l": "fall out",
+       "r": "stop being friends after an argument"
+      },
+      {
+       "l": "clear the air",
+       "r": "talk so that bad feelings go away"
+      },
+      {
+       "l": "keep in touch",
+       "r": "continue to write or call"
+      },
+      {
+       "l": "have a lot in common",
+       "r": "like and think the same things"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "mc",
+     "p": "You ___ bought me a present, but thank you!",
+     "o": [
+      "didn't need",
+      "mustn't have",
+      "needn't have",
+      "don't have to"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "We ___ pay, because the museum was free on Sundays.",
+     "o": [
+      "didn't have to",
+      "mustn't",
+      "needn't have",
+      "weren't allowed"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The door was locked, but she ___ to open it with a card.",
+     "o": [
+      "could",
+      "managed",
+      "succeeded",
+      "was possible"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The more you practise, ___ it gets.",
+     "o": [
+      "easier",
+      "the easy",
+      "the more easy",
+      "the easier"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The exam was nowhere near ___ hard as I expected.",
+     "k": "as",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "They succeeded in ___ (repair) the old laptop.",
+     "k": "repairing",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "You aren't allowed using your phone here.",
+     "k": "You aren't allowed to use your phone here. / You are not allowed to use your phone here. / You're not allowed to use your phone here.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "Although it was late, nobody wanted to leave.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "It's far more difficult than it looks.",
+     "pts": 1
+    }
+   ]
+  },
+  {
+   "id": "t5-u01",
+   "course": "think5",
+   "unit": "Unit 1",
+   "level": "C1",
+   "title": "Unit 1 · Family and personality",
+   "ins": "Habits, attitude adverbs and conflict.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the adjective and its meaning.",
+     "o": [
+      {
+       "l": "stubborn",
+       "r": "refuses to change his or her mind"
+      },
+      {
+       "l": "considerate",
+       "r": "thinks about other people's feelings"
+      },
+      {
+       "l": "bossy",
+       "r": "always tells others what to do"
+      },
+      {
+       "l": "easy-going",
+       "r": "is relaxed and rarely gets upset"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "What does the speaker feel?",
+     "c": [
+      "Pleased",
+      "Not pleased"
+     ],
+     "o": [
+      {
+       "w": "Thankfully, nobody noticed.",
+       "c": 0
+      },
+      {
+       "w": "Regrettably, he refused.",
+       "c": 1
+      },
+      {
+       "w": "Luckily, we had a spare key.",
+       "c": 0
+      },
+      {
+       "w": "Sadly, they no longer speak.",
+       "c": 1
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "mc",
+     "p": "He ___ keep leaving his things on my desk. It drives me mad!",
+     "o": [
+      "is",
+      "will",
+      "does used to",
+      "would to"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "As a child, I ___ to argue with my sister over everything.",
+     "o": [
+      "tended",
+      "would",
+      "was tending for",
+      "was used"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My brother is forever ___ my clothes without asking.",
+     "o": [
+      "borrow",
+      "borrowed",
+      "borrowing",
+      "to borrow"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "They had a huge ___ about money and haven't spoken since.",
+     "o": [
+      "line",
+      "queue",
+      "fuss up",
+      "row"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "It took them months to make ___ after the argument.",
+     "k": "up",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She has a tendency ___ (blame) other people.",
+     "k": "to blame",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "My dad is always telling the same jokes, that is annoying.",
+     "k": "My dad is always telling the same jokes, which is annoying.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "She'd always being the first to apologise.",
+     "k": "She'd always be the first to apologise. / She would always be the first to apologise.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "Admittedly, I can be rather difficult to live with.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "Hopefully, they'll sort out their differences before the wedding.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "Does our position in the family shape our personality? Give your opinion with examples. (about 150 words)",
+     "pts": 5
+    }
+   ]
+  },
+  {
+   "id": "t5-u02",
+   "course": "think5",
+   "unit": "Unit 2",
+   "level": "C1",
+   "title": "Unit 2 · Sleep and dreams",
+   "ins": "Hypothetical past, and idioms about sleep.",
+   "qs": [
+    {
+     "t": "match",
+     "p": "Match the idiom and its meaning.",
+     "o": [
+      {
+       "l": "sleep on it",
+       "r": "wait until tomorrow before you decide"
+      },
+      {
+       "l": "not sleep a wink",
+       "r": "not sleep at all"
+      },
+      {
+       "l": "be a light sleeper",
+       "r": "wake up very easily"
+      },
+      {
+       "l": "in your dreams!",
+       "r": "that is never going to happen"
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "sort",
+     "p": "Is it about now or about the past?",
+     "c": [
+      "Now or the future",
+      "The past"
+     ],
+     "o": [
+      {
+       "w": "I wish I were taller.",
+       "c": 0
+      },
+      {
+       "w": "I'd rather you hadn't told him.",
+       "c": 1
+      },
+      {
+       "w": "It's time we left.",
+       "c": 0
+      },
+      {
+       "w": "If only I'd slept more!",
+       "c": 1
+      }
+     ],
+     "pts": 4
+    },
+    {
+     "t": "mc",
+     "p": "It's high time you ___ to bed.",
+     "o": [
+      "go",
+      "went",
+      "have gone",
+      "will go"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I'd rather you ___ your phone at the table.",
+     "o": [
+      "don't use",
+      "not use",
+      "didn't use",
+      "won't use"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She looks as if she ___ for a week. She's exhausted!",
+     "o": [
+      "hadn't slept",
+      "isn't sleeping",
+      "doesn't sleep never",
+      "won't have slept"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "This mattress is ___ more comfortable than the old one.",
+     "o": [
+      "very",
+      "too",
+      "highly",
+      "considerably"
+     ],
+     "k": 3,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "If only I ___ (listen) to your advice last night!",
+     "k": "had listened / 'd listened",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Suppose you ___ (can) control your dreams. What would you do?",
+     "k": "could",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "I wish I would be able to fall asleep faster.",
+     "k": "I wish I could fall asleep faster. / I wish I were able to fall asleep faster. / I wish I was able to fall asleep faster.",
+     "pts": 1
+    },
+    {
+     "t": "fix",
+     "p": "There is one mistake. Correct the sentence.",
+     "s": "He's by far the most lightest sleeper in the family.",
+     "k": "He's by far the lightest sleeper in the family. / He is by far the lightest sleeper in the family.",
+     "pts": 1
+    },
+    {
+     "t": "order",
+     "p": "Put the words in the right order.",
+     "k": "It's about time somebody invented a silent alarm clock.",
+     "pts": 1
+    },
+    {
+     "t": "listen",
+     "p": "Listen and write what you hear.",
+     "k": "I'd sooner we discussed this in the morning.",
+     "pts": 1
+    },
+    {
+     "t": "write",
+     "p": "Schools should start later so that teenagers can sleep more. Write a short proposal. (about 150 words)",
+     "pts": 5
+    }
+   ]
   }
  ],
  "fixes": [
@@ -3588,6 +5378,320 @@
     "k": 1,
     "pts": 1
    }
+  }
+ ],
+ "lessons": [
+  {
+   "id": "a1-l16-find-max",
+   "course": "beginner",
+   "lesson": 16,
+   "level": "A1",
+   "title": "Lesson 16 · Find Max! (review)",
+   "slides": [
+    {
+     "k": "title",
+     "h": "Find Max!",
+     "t": "Lesson 16. Макса нет дома. Помоги его найти!",
+     "e": "🐈",
+     "note": "0-3 min. Say hello. Max the cat is not at home. Each part of the lesson is a step to find him."
+    },
+    {
+     "k": "words",
+     "h": "Look in every room",
+     "w": [
+      {
+       "e": "🛏️",
+       "w": "bed",
+       "m": "кровать"
+      },
+      {
+       "e": "🛋️",
+       "w": "sofa",
+       "m": "диван"
+      },
+      {
+       "e": "💡",
+       "w": "lamp",
+       "m": "лампа"
+      },
+      {
+       "e": "🪑",
+       "w": "chair",
+       "m": "стул"
+      },
+      {
+       "e": "🪟",
+       "w": "window",
+       "m": "окно"
+      },
+      {
+       "e": "🚪",
+       "w": "door",
+       "m": "дверь"
+      }
+     ],
+     "note": "3-8 min. Ask before you press Next: What is it? Do you have one in your room?"
+    },
+    {
+     "k": "check",
+     "h": "There ___ two chairs in the kitchen.",
+     "o": [
+      "is",
+      "are",
+      "am"
+     ],
+     "a": 1,
+     "t": "Two chairs, so **are**. One chair: There **is** a chair."
+    },
+    {
+     "k": "check",
+     "h": "Max is not in the box. Is he ___ the bed? (под)",
+     "o": [
+      "on",
+      "in",
+      "under"
+     ],
+     "a": 2,
+     "t": "**under** = под"
+    },
+    {
+     "k": "text",
+     "h": "Who has Max?",
+     "t": "She is Tom's friend.\n- She is **tall**.\n- She has **long red hair**.\n- She has **green eyes**.",
+     "note": "12-17 min. After each line ask: Is she tall? Does she have short hair?"
+    },
+    {
+     "k": "check",
+     "h": "Who has Max?",
+     "o": [
+      "Sara: short, long black hair, blue eyes",
+      "Mia: tall, long red hair, green eyes",
+      "Ruby: tall, short red hair, brown eyes"
+     ],
+     "a": 1,
+     "t": "Mia is **tall**. She has **long red hair** and **green eyes**."
+    },
+    {
+     "k": "dialog",
+     "h": "Tom asks Sara",
+     "t": "Tom: Do you have Max?\nSara: No, I don't.\nTom: Does Mia have Max?\nSara: Yes, she does!\nTom: Where is he?\nSara: He is on her sofa.",
+     "note": "17-23 min. Read it together, then change roles."
+    },
+    {
+     "k": "table",
+     "h": "Do or Does?",
+     "t": "# I, you, we, they | He, she\n**Do** you have a cat? | **Does** she have a cat?\nYes, I **do**. No, I **don't**. | Yes, she **does**. No, she **doesn't**."
+    },
+    {
+     "k": "check",
+     "h": "___ Tom have Max? No, he doesn't.",
+     "o": [
+      "Do",
+      "Is",
+      "Does"
+     ],
+     "a": 2,
+     "t": "He: **Does** he have …?"
+    },
+    {
+     "k": "text",
+     "h": "Your turn: guess the person",
+     "t": "Think of a person in your family. Don't say the name!\n- Is he or she tall?\n- Does he or she have long hair?\n- What colour are his or her eyes?",
+     "note": "26-32 min. Speaking. She asks you first, then you ask her."
+    },
+    {
+     "k": "bingo",
+     "h": "Bingo",
+     "w": [
+      {
+       "w": "bed",
+       "m": "кровать"
+      },
+      {
+       "w": "table",
+       "m": "стол"
+      },
+      {
+       "w": "chair",
+       "m": "стул"
+      },
+      {
+       "w": "sofa",
+       "m": "диван"
+      },
+      {
+       "w": "window",
+       "m": "окно"
+      },
+      {
+       "w": "door",
+       "m": "дверь"
+      },
+      {
+       "w": "kitchen",
+       "m": "кухня"
+      },
+      {
+       "w": "tall",
+       "m": "высокий"
+      },
+      {
+       "w": "young",
+       "m": "молодой"
+      },
+      {
+       "w": "old",
+       "m": "старый"
+      },
+      {
+       "w": "glasses",
+       "m": "очки"
+      },
+      {
+       "w": "under",
+       "m": "под"
+      }
+     ],
+     "note": "32-37 min. She looks at the Russian word and finds the English word on her card."
+    },
+    {
+     "k": "task",
+     "h": "",
+     "id": "a1-l16-review",
+     "note": "37-43 min."
+    },
+    {
+     "k": "poll",
+     "h": "How was the lesson?",
+     "o": [
+      "Easy (легко)",
+      "OK",
+      "Hard (трудно)"
+     ],
+     "note": "43-45 min."
+    }
+   ]
+  },
+  {
+   "id": "t4-u05-06-lesson",
+   "course": "think4",
+   "unit": "Units 5 and 6",
+   "level": "B1-B2",
+   "title": "Units 5 and 6 · Rules, phones and friends",
+   "slides": [
+    {
+     "k": "title",
+     "h": "Rules, phones and friends",
+     "t": "Think 4, Units 5 and 6",
+     "e": "📵",
+     "note": "Use after Student's Book pp. 48-63."
+    },
+    {
+     "k": "poll",
+     "h": "How many hours a day do you use your phone?",
+     "o": [
+      "Less than 1",
+      "1 to 3",
+      "3 to 5",
+      "More than 5"
+     ]
+    },
+    {
+     "k": "cloud",
+     "h": "What do you do most on your phone? One or two words",
+     "note": "Ask two students to explain their words."
+    },
+    {
+     "k": "table",
+     "h": "Rules",
+     "t": "# must, have to | It's necessary\ndon't have to, needn't | It isn't necessary\nmustn't, not allowed to | It's forbidden"
+    },
+    {
+     "k": "text",
+     "h": "Two ways to say \"it wasn't necessary\"",
+     "t": "- We **didn't need to** pay. It was free. (So we probably didn't pay.)\n- You **needn't have paid**. It was free! (But you paid.)"
+    },
+    {
+     "k": "check",
+     "h": "We had enough food, so you ___ those sandwiches. But thank you!",
+     "o": [
+      "mustn't make",
+      "needn't have made",
+      "weren't allowed to make"
+     ],
+     "a": 1,
+     "t": "You made them, but it wasn't necessary: **needn't have made**."
+    },
+    {
+     "k": "words",
+     "h": "Friends",
+     "w": [
+      {
+       "e": "💔",
+       "w": "fall out",
+       "m": "stop being friends after an argument"
+      },
+      {
+       "e": "🌤️",
+       "w": "clear the air",
+       "m": "talk so that bad feelings go away"
+      },
+      {
+       "e": "📬",
+       "w": "keep in touch",
+       "m": "continue to write or call"
+      },
+      {
+       "e": "🤝",
+       "w": "have a lot in common",
+       "m": "like and think the same things"
+      }
+     ]
+    },
+    {
+     "k": "check",
+     "h": "Nina and Leo had an argument, but then they talked and ___.",
+     "o": [
+      "fell out",
+      "kept in touch",
+      "cleared the air"
+     ],
+     "a": 2,
+     "t": "They talked, and the bad feelings went away."
+    },
+    {
+     "k": "text",
+     "h": "Strong comparisons",
+     "t": "- It was **nowhere near as easy as** they expected.\n- It's **far more useful than** I thought.\n- **The less** I use my phone, **the better** I sleep."
+    },
+    {
+     "k": "text",
+     "h": "Finish the sentence",
+     "t": "Work in pairs. Say it about your life.\n- The more I study, …\n- The older I get, …\n- The less I sleep, …"
+    },
+    {
+     "k": "poll",
+     "h": "Phones should not be allowed at school.",
+     "o": [
+      "I agree",
+      "I disagree",
+      "It depends"
+     ],
+     "note": "Ask one student from each answer to give a reason with although or however."
+    },
+    {
+     "k": "task",
+     "h": "",
+     "id": "t4-u05-06-check"
+    },
+    {
+     "k": "game",
+     "h": "",
+     "id": "b1-think4-u5-6-50",
+     "m": "race",
+     "note": "50 questions. End the game when you have enough."
+    }
+   ]
   }
  ]
 }

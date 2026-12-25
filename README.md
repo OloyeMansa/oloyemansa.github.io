@@ -34,7 +34,7 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
-- After changing a `.js` or `.css` file, raise the `?v=30` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=31` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.
@@ -70,3 +70,14 @@ When everyone has answered, or time is up, the answer shows for 3 seconds (`REVE
 - `fun.js`: faces (`face(mood)`: hi, happy, proud, oops, think, wow), sounds, confetti, notes (`toast`), levels and `BADGES`. Points and badges are in `pr` (`xp`, `bd`, `hi`, `win`, `bs`, `best`). Handing in a task gives 10 points once.
 - `kinds.js`: question types `match`, `sort`, `lines`, `fix`, `label`. Library format: match `o: [{l, r}]` · sort `c: ["Food","Drink"], o: [{w, c}]` · lines `o: ["first line", …]` in the right order · fix `s` (wrong sentence), `k` (right one) · label needs `img`, so only the editor makes it. They give part points.
 - Phones show one question at a time (`stepper`). Games in Practice: `#p-race`, `#p-memory`.
+
+## Lessons, courses, calendar and parents (added 2026-12-26)
+- **Courses**: `CNAMES` in `app.js` (beginner, think1 to think5). A task can have `course` and `unit`; without them `courseOf()` works it out. Each group has a course, `done` and `pos` in `groups/<id>`.
+- **Lessons** (`lessons.js`): `library.json` can also have `"lessons": [{id, course, lesson or unit, level, title, slides: […]}]`. They are copied into `lessons/<id>` once, like tasks. Slides (`k`):
+  - `title` h, t, e (emoji) · `text` h, t (lines; `- ` opens one by one; `**red words**`) · `words` h, w: [{e, w, m}] · `dialog` h, t (`A: …`) · `table` h, t (`# head | head`, then rows) · `pic`
+  - `check` h, o, a (index of the right one), t (why) · `poll` h, o · `cloud` h · `bingo` h, w (9 or more; the clue is `m`)
+  - `task` id · `game` id, m: `race` or `teams`. Any slide can have `note`, which only the teacher sees.
+- The open slide is in `live/<group>.les`; students' answers are in `answers/<uid>.pl` and `.re`. A `check` answer is not sent before it is shown.
+- **Calendar**: `groups/<id>.sch` = `{d: weekdays, h: time, z: time zone, x: ["YYYY-MM-DD=HH:MM", "YYYY-MM-DD=" (cancelled)]}`.
+- **Parents**: `share/<code>` is a small copy of the report; it changes when the teacher's website is open. `settings/shares` keeps the codes.
+- Exercises for Think are original. Never copy text from the books: this repository is public.
