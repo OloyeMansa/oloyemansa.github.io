@@ -3421,6 +3421,155 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l15-people",
+   "lesson": 15,
+   "level": "A1",
+   "title": "Lesson 15 · Who is it?",
+   "ins": "Choose the right word. Then write the missing word.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "Tom is tall. Tom ___ tall. (какой)",
+     "o": [
+      "is",
+      "has",
+      "have"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Mia ___ long red hair. (у неё)",
+     "o": [
+      "is",
+      "has",
+      "have"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Sam is 80. He ___ old.",
+     "o": [
+      "is",
+      "has",
+      "does"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Sara ___ blue eyes. (у неё)",
+     "o": [
+      "is",
+      "has",
+      "are"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does she ___ glasses?",
+     "o": [
+      "has",
+      "have",
+      "is"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Ruby is seven. She is ___.",
+     "o": [
+      "young",
+      "old",
+      "long"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Grandpa has ___ hair. (белые, седые)",
+     "o": [
+      "grey",
+      "green",
+      "tall"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What colour ___ her eyes?",
+     "o": [
+      "is",
+      "are",
+      "has"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He has short hair. It is not ___ hair.",
+     "o": [
+      "long",
+      "tall",
+      "old"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ he have glasses? No, he doesn’t.",
+     "o": [
+      "Does",
+      "Is",
+      "Has"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Tom ___ tall. (is / has)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She ___ long black hair. (is / has)",
+     "k": "has",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Mia ___ young. (is / has)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Does he ___ glasses? (has / have)",
+     "k": "have",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Does Sara have long hair? Yes, she ___.",
+     "k": "does",
+     "pts": 1
+    }
+   ]
   }
  ],
  "fixes": [
