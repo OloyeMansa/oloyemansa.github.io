@@ -1,0 +1,16 @@
+    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', false); }
+    function validReview(d) {
+      return d.keys().hasOnly(['name', 'stars', 'text', 'hidden', 'created', 'updated'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.stars is int && d.stars >= 1 && d.stars <= 5
+        && d.text is string && d.text.size() >= 3 && d.text.size() <= 600
+        && d.hidden is bool;
+    }
+    match /reviews/{uid} {
+      allow read: if isTeacher() || resource.data.hidden == false || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && validReview(request.resource.data)
+        && request.resource.data.hidden == approveFirst();
+      allow update: if isTeacher() || (signedIn() && request.auth.uid == uid && validReview(request.resource.data)
+        && request.resource.data.hidden == (resource.data.hidden || approveFirst()));
+      allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
+    }

@@ -3,34 +3,15 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isTeacher() {
-      return signedIn() && exists(/databases/$(database)/documents/settings/teacher)
-        && get(/databases/$(database)/documents/settings/teacher).data.uid == request.auth.uid;
+      return signedIn() && exists(/databases/$(database)/documents/settings/teacher) && get(/databases/$(database)/documents/settings/teacher).data.uid == request.auth.uid;
     }
-    function me() { return get(/databases/$(database)/documents/students/$(request.auth.uid)).data; }
-    function codeOk(code, group) {
-      return exists(/databases/$(database)/documents/codes/$(code))
-        && get(/databases/$(database)/documents/codes/$(code)).data.group == group
-        && !('t' in get(/databases/$(database)/documents/codes/$(code)).data);
+    function teachesFor(tid) {
+      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid)) && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.tid == tid;
     }
-    function mySid() { return me().get('pid', request.auth.uid); }
-    function hwFor(h) {
-      let d = get(/databases/$(database)/documents/homework/$(h)).data;
-      return me().group in d.groups || me().get('pid', '~') in d.pids;
+    // a shared document with "t" belongs to another teacher's classes
+    function mayWrite() {
+      return isTeacher() || (teachesFor(request.resource.data.t) && (resource == null || resource.data.t == request.resource.data.t));
     }
-    function validReview(d) {
-      return d.keys().hasOnly(['name', 'stars', 'text', 'hidden', 'created', 'updated'])
-        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
-        && d.stars is int && d.stars >= 1 && d.stars <= 5
-        && d.text is string && d.text.size() >= 3 && d.text.size() <= 600
-        && d.hidden is bool;
-    }
-    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', false); }
-    function isStudent() {
-      return signedIn() && exists(/databases/$(database)/documents/students/$(request.auth.uid))
-        && me().group is string && codeOk(me().code, me().group)
-        && me().get('pid', '') == get(/databases/$(database)/documents/codes/$(me().code)).data.get('pid', '');
-    }
-
     match /settings/site { allow read: if true; allow write: if isTeacher(); }
     match /settings/teacher {
       allow read: if signedIn();
@@ -40,16 +21,28 @@ service cloud.firestore {
     }
     match /settings/{other} { allow read, write: if isTeacher(); }
     match /groups/{g} { allow read, write: if isTeacher(); }
-    // a code with "t" belongs to another teacher's class
-    function teachesFor(tid) {
-      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
-        && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.tid == tid;
-    }
     match /codes/{code} {
       allow get: if signedIn();
       allow list: if isTeacher();
-      allow create, update: if isTeacher() || (teachesFor(request.resource.data.t) && request.resource.data.keys().hasOnly(['group', 'pid', 't'])
-        && (resource == null || resource.data.t == request.resource.data.t));
+      allow create, update: if isTeacher() || (mayWrite() && request.resource.data.keys().hasOnly(['group', 'pid', 't']));
+      allow delete: if isTeacher() || teachesFor(resource.data.t);
+    }
+    // a student's own code: lets them open their work on another phone. It can be opened only by someone who knows it.
+    match /back/{code} {
+      allow get: if signedIn();
+      allow list: if isTeacher();
+      allow create: if mayWrite() || (signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'group', 'code', 'name', 't']));
+      allow update: if mayWrite() || (signedIn() && resource.data.uid == request.resource.data.uid
+        && request.resource.data.keys().hasOnly(['uid', 'group', 'code', 'name', 't'])
+        && resource.data.get('t', '') == request.resource.data.get('t', ''));
+      allow delete: if isTeacher() || teachesFor(resource.data.t) || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    // a progress page for parents: only someone with the link can open it
+    match /share/{code} {
+      allow get: if true;
+      allow list: if isTeacher();
+      allow create, update: if mayWrite();
       allow delete: if isTeacher() || teachesFor(resource.data.t);
     }
     match /teachers/{uid} {
@@ -69,44 +62,13 @@ service cloud.firestore {
       allow list, create, update: if isTeacher();
       allow delete: if isTeacher() || (signedIn() && getAfter(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.inv == inv);
     }
-    match /students/{uid} {
-      allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.code is string && request.resource.data.group is string
-        && codeOk(request.resource.data.code, request.resource.data.group)
-        && request.resource.data.get('pid', '') == get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.get('pid', '')
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
-      allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
-    }
-    match /tasks/{id} { allow read: if isTeacher() || isStudent(); allow write: if isTeacher(); }
-    match /live/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
-    match /answers/{uid} {
-      allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
-      allow create, update: if isStudent() && request.auth.uid == uid;
-      allow delete: if isTeacher();
-    }
-    match /grades/{uid} {
-      allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
-      allow write: if isTeacher();
-    }
-  
-    match /profiles/{p} { allow read, write: if isTeacher(); }
-    match /homework/{h} {
-      allow read: if isTeacher() || (isStudent() && (me().group in resource.data.groups || me().get('pid', '~') in resource.data.pids));
-      allow write: if isTeacher();
-    }
-    match /hwsubs/{sub} {
-      allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == mySid()));
-      allow create, update: if isStudent() && request.resource.data.owner == mySid()
-        && sub == request.resource.data.hw + '__' + mySid()
-        && hwFor(request.resource.data.hw)
-        && !exists(/databases/$(database)/documents/hwgrades/$(sub));
-      allow delete: if isTeacher();
-    }
-    match /hwgrades/{sub} {
-      allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == mySid()));
-      allow write: if isTeacher();
+    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', false); }
+    function validReview(d) {
+      return d.keys().hasOnly(['name', 'stars', 'text', 'hidden', 'created', 'updated'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.stars is int && d.stars >= 1 && d.stars <= 5
+        && d.text is string && d.text.size() >= 3 && d.text.size() <= 600
+        && d.hidden is bool;
     }
     match /reviews/{uid} {
       allow read: if isTeacher() || resource.data.hidden == false || (signedIn() && request.auth.uid == uid);
@@ -116,70 +78,153 @@ service cloud.firestore {
         && request.resource.data.hidden == (resource.data.hidden || approveFirst()));
       allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
     }
-  
+
+    // the student's own sign-up; "as" means a second device that uses the work of the first one (own code, see back/)
+    function me() { return get(/databases/$(database)/documents/students/$(request.auth.uid)).data; }
+    function codeOk(code, group) {
+      return exists(/databases/$(database)/documents/codes/$(code)) && get(/databases/$(database)/documents/codes/$(code)).data.group == group && get(/databases/$(database)/documents/codes/$(code)).data.get('t', '') == '';
+    }
+    function dataId() { return me().get('as', request.auth.uid); }
+    function mySid() { return me().get('pid', dataId()); }
+    function isMe(uid) {
+      return signedIn() && (request.auth.uid == uid || (exists(/databases/$(database)/documents/students/$(request.auth.uid)) && dataId() == uid));
+    }
+    function isStudent() {
+      return signedIn() && exists(/databases/$(database)/documents/students/$(request.auth.uid))
+        && me().group is string && codeOk(me().code, me().group)
+        && me().get('pid', '') == get(/databases/$(database)/documents/codes/$(me().code)).data.get('pid', '');
+    }
+    function hwFor(h) {
+      let d = get(/databases/$(database)/documents/homework/$(h)).data;
+      return me().group in d.groups || me().get('pid', '-none-') in d.pids;
+    }
+    function linkOk(d) {
+      return !('as' in d) || (get(/databases/$(database)/documents/back/$(d.bk)).data.uid == d.as && get(/databases/$(database)/documents/back/$(d.bk)).data.get('t', '') == '');
+    }
+    match /students/{uid} {
+      allow read: if isTeacher() || isMe(uid);
+      allow create, update: if isTeacher() || (isMe(uid)
+        && request.resource.data.code is string && request.resource.data.group is string
+        && codeOk(request.resource.data.code, request.resource.data.group)
+        && request.resource.data.get('pid', '') == get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.get('pid', '')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && linkOk(request.resource.data));
+      allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
+    }
+    match /tasks/{id} { allow read: if isTeacher() || isStudent(); allow write: if isTeacher(); }
+    // right answers: only after the teacher has marked the student's work
+    match /keys/{id} {
+      allow get: if isTeacher() || (isStudent() && id in get(/databases/$(database)/documents/grades/$(dataId())).data.tasks);
+      allow list, write: if isTeacher();
+    }
+    match /hwkeys/{h} {
+      allow get: if isTeacher() || (isStudent() && exists(/databases/$(database)/documents/hwgrades/$(h + '__' + mySid())) && get(/databases/$(database)/documents/homework/$(h)).data.get('hideAns', false) != true);
+      allow list, write: if isTeacher();
+    }
+    match /live/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
+    match /lessons/{id} { allow get: if isTeacher() || isStudent(); allow list, write: if isTeacher(); }
+    match /courses/{id} { allow read, write: if isTeacher(); }
+    match /answers/{uid} {
+      allow read: if isTeacher() || isMe(uid);
+      allow create, update: if isTeacher() || (isStudent() && isMe(uid));
+      allow delete: if isTeacher();
+    }
+    match /grades/{uid} { allow read: if isTeacher() || isMe(uid); allow write: if isTeacher(); }
+    match /profiles/{p} { allow read, write: if isTeacher(); }
+    match /homework/{h} {
+      allow read: if isTeacher() || (isStudent() && (me().group in resource.data.groups || me().get('pid', '-none-') in resource.data.pids));
+      allow write: if isTeacher();
+    }
+    match /hwsubs/{sub} {
+      allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == mySid()));
+      allow create, update: if isTeacher() || (isStudent() && request.resource.data.owner == mySid()
+        && sub == request.resource.data.hw + '__' + mySid()
+        && hwFor(request.resource.data.hw)
+        && !exists(/databases/$(database)/documents/hwgrades/$(sub)));
+      allow delete: if isTeacher();
+    }
+    match /hwgrades/{sub} {
+      allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == mySid()));
+      allow write: if isTeacher();
+    }
     match /pics/{p} { allow get: if isTeacher() || isStudent(); allow list, write: if isTeacher(); }
     match /game/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
     match /gameans/{id} {
-      allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
-      allow create, update: if isStudent() && request.resource.data.owner == request.auth.uid
-        && id == me().group + '__' + request.auth.uid && request.resource.data.gid == me().group;
+      allow read: if isTeacher() || (signedIn() && (resource == null || isMe(resource.data.owner)));
+      allow create, update: if isStudent() && request.resource.data.owner == dataId()
+        && id == me().group + '__' + dataId() && request.resource.data.gid == me().group;
       allow delete: if isTeacher();
     }
 
     // every other teacher: a separate part of the database with the same rules
     match /t/{tid} {
+      function boss() { return teachesFor(tid) || isTeacher(); }
+      match /settings/{x} { allow read, write: if boss(); }
+      match /groups/{g} { allow read, write: if boss(); }
+      // the student's own sign-up; "as" means a second device that uses the work of the first one (own code, see back/)
       function meT() { return get(/databases/$(database)/documents/t/$(tid)/students/$(request.auth.uid)).data; }
       function codeOkT(code, group) {
-        return exists(/databases/$(database)/documents/codes/$(code))
-          && get(/databases/$(database)/documents/codes/$(code)).data.group == group
-          && get(/databases/$(database)/documents/codes/$(code)).data.get('t', '') == tid;
+        return exists(/databases/$(database)/documents/codes/$(code)) && get(/databases/$(database)/documents/codes/$(code)).data.group == group && get(/databases/$(database)/documents/codes/$(code)).data.get('t', '') == tid;
       }
-      function mySidT() { return meT().get('pid', request.auth.uid); }
-      function hwForT(h) {
-        let d = get(/databases/$(database)/documents/t/$(tid)/homework/$(h)).data;
-        return meT().group in d.groups || meT().get('pid', '~') in d.pids;
+      function dataIdT() { return meT().get('as', request.auth.uid); }
+      function mySidT() { return meT().get('pid', dataIdT()); }
+      function isMeT(uid) {
+        return signedIn() && (request.auth.uid == uid || (exists(/databases/$(database)/documents/t/$(tid)/students/$(request.auth.uid)) && dataIdT() == uid));
       }
       function isStudentT() {
         return signedIn() && exists(/databases/$(database)/documents/t/$(tid)/students/$(request.auth.uid))
           && meT().group is string && codeOkT(meT().code, meT().group)
           && meT().get('pid', '') == get(/databases/$(database)/documents/codes/$(meT().code)).data.get('pid', '');
       }
-      function boss() { return teachesFor(tid) || isTeacher(); }
-      match /settings/{x} { allow read, write: if boss(); }
-      match /groups/{g} { allow read, write: if boss(); }
+      function hwForT(h) {
+        let d = get(/databases/$(database)/documents/t/$(tid)/homework/$(h)).data;
+        return meT().group in d.groups || meT().get('pid', '-none-') in d.pids;
+      }
+      function linkOkT(d) {
+        return !('as' in d) || (get(/databases/$(database)/documents/back/$(d.bk)).data.uid == d.as && get(/databases/$(database)/documents/back/$(d.bk)).data.get('t', '') == tid);
+      }
       match /students/{uid} {
-        allow read: if boss() || (signedIn() && request.auth.uid == uid);
-        allow create, update: if signedIn() && request.auth.uid == uid
+        allow read: if boss() || isMeT(uid);
+        allow create, update: if boss() || (isMeT(uid)
           && request.resource.data.code is string && request.resource.data.group is string
           && codeOkT(request.resource.data.code, request.resource.data.group)
           && request.resource.data.get('pid', '') == get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.get('pid', '')
           && request.resource.data.name is string
-          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+          && linkOkT(request.resource.data));
         allow delete: if boss() || (signedIn() && request.auth.uid == uid);
       }
       match /tasks/{id} { allow read: if boss() || isStudentT(); allow write: if boss(); }
+      // right answers: only after the teacher has marked the student's work
+      match /keys/{id} {
+        allow get: if boss() || (isStudentT() && id in get(/databases/$(database)/documents/t/$(tid)/grades/$(dataIdT())).data.tasks);
+        allow list, write: if boss();
+      }
+      match /hwkeys/{h} {
+        allow get: if boss() || (isStudentT() && exists(/databases/$(database)/documents/t/$(tid)/hwgrades/$(h + '__' + mySidT())) && get(/databases/$(database)/documents/t/$(tid)/homework/$(h)).data.get('hideAns', false) != true);
+        allow list, write: if boss();
+      }
       match /live/{g} { allow read: if boss() || (isStudentT() && meT().group == g); allow write: if boss(); }
+      match /lessons/{id} { allow get: if boss() || isStudentT(); allow list, write: if boss(); }
+      match /courses/{id} { allow read, write: if boss(); }
       match /answers/{uid} {
-        allow read: if boss() || (signedIn() && request.auth.uid == uid);
-        allow create, update: if isStudentT() && request.auth.uid == uid;
+        allow read: if boss() || isMeT(uid);
+        allow create, update: if boss() || (isStudentT() && isMeT(uid));
         allow delete: if boss();
       }
-      match /grades/{uid} {
-        allow read: if boss() || (signedIn() && request.auth.uid == uid);
-        allow write: if boss();
-      }
-
+      match /grades/{uid} { allow read: if boss() || isMeT(uid); allow write: if boss(); }
       match /profiles/{p} { allow read, write: if boss(); }
       match /homework/{h} {
-        allow read: if boss() || (isStudentT() && (meT().group in resource.data.groups || meT().get('pid', '~') in resource.data.pids));
+        allow read: if boss() || (isStudentT() && (meT().group in resource.data.groups || meT().get('pid', '-none-') in resource.data.pids));
         allow write: if boss();
       }
       match /hwsubs/{sub} {
         allow read: if boss() || (signedIn() && (resource == null || resource.data.owner == mySidT()));
-        allow create, update: if isStudentT() && request.resource.data.owner == mySidT()
+        allow create, update: if boss() || (isStudentT() && request.resource.data.owner == mySidT()
           && sub == request.resource.data.hw + '__' + mySidT()
           && hwForT(request.resource.data.hw)
-          && !exists(/databases/$(database)/documents/t/$(tid)/hwgrades/$(sub));
+          && !exists(/databases/$(database)/documents/t/$(tid)/hwgrades/$(sub)));
         allow delete: if boss();
       }
       match /hwgrades/{sub} {
@@ -189,11 +234,12 @@ service cloud.firestore {
       match /pics/{p} { allow get: if boss() || isStudentT(); allow list, write: if boss(); }
       match /game/{g} { allow read: if boss() || (isStudentT() && meT().group == g); allow write: if boss(); }
       match /gameans/{id} {
-        allow read: if boss() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
-        allow create, update: if isStudentT() && request.resource.data.owner == request.auth.uid
-          && id == meT().group + '__' + request.auth.uid && request.resource.data.gid == meT().group;
+        allow read: if boss() || (signedIn() && (resource == null || isMeT(resource.data.owner)));
+        allow create, update: if isStudentT() && request.resource.data.owner == dataIdT()
+          && id == meT().group + '__' + dataIdT() && request.resource.data.gid == meT().group;
         allow delete: if boss();
       }
+
     }
   }
 }
