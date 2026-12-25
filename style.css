@@ -519,3 +519,4 @@ dialog h2{font-size:32px;padding-right:52px;margin-bottom:14px}.dx{position:abso
 .lnk{overflow-wrap:anywhere;background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px}
 #tl{display:grid;gap:16px}.panel hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
 #gAdd .grow,#tAdd .grow{min-width:min(100%,200px)}
+.qz-stage.paused::after{content:'Paused';position:absolute;top:18px;left:50%;transform:translateX(-50%);background:var(--orange);color:var(--ink);font-weight:700;font-size:clamp(16px,1.8vw,22px);padding:7px 22px;border-radius:99px}
