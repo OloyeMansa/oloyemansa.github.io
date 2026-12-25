@@ -117,6 +117,7 @@ service cloud.firestore {
       allow delete: if isTeacher() || (signedIn() && request.auth.uid == uid);
     }
   
+    match /pics/{p} { allow get: if isTeacher() || isStudent(); allow list, write: if isTeacher(); }
     match /game/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
     match /gameans/{id} {
       allow read: if isTeacher() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
@@ -185,6 +186,7 @@ service cloud.firestore {
         allow read: if boss() || (signedIn() && (resource == null || resource.data.owner == mySidT()));
         allow write: if boss();
       }
+      match /pics/{p} { allow get: if boss() || isStudentT(); allow list, write: if boss(); }
       match /game/{g} { allow read: if boss() || (isStudentT() && meT().group == g); allow write: if boss(); }
       match /gameans/{id} {
         allow read: if boss() || (signedIn() && (resource == null || resource.data.owner == request.auth.uid));
