@@ -1,7 +1,7 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=28';
-import { ic } from './icons.js?v=28';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=29';
+import { ic } from './icons.js?v=29';
 
 /* ---------- speech ----------
    Every practice word and sentence is a recording in audio/a, made by tools/record.py.
@@ -72,7 +72,7 @@ export const wordsKnown = p => Object.values(p?.box || {}).filter(b => b[0] >= 3
 
 /* sentence tiles, also used inside class tasks and homework */
 export function tilesHTML(sentence, value, id){
-  const words = String(sentence).trim().split(/\s+/);
+  const words = Array.isArray(sentence) ? [...sentence] : String(sentence).trim().split(/\s+/); sentence = words.join(' ');
   let seed = 7; for (const c of sentence) seed = (seed * 31 + c.charCodeAt(0)) % 9973;
   let bank = words.map((w, i) => ({w, i})), rnd = () => (seed = (seed * 137 + 71) % 9973) / 9973;
   for (let i = bank.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bank[i], bank[j]] = [bank[j], bank[i]]; }
@@ -243,30 +243,33 @@ export function initPractice(ctx){
     root.querySelector('#go').onclick = run;
   }
   function run(){
-    let li = 0, qi = 0, score = 0, right = 0, asked = 0; const passed = [];
+    let li = 0, qi = 0, score = 0, right = 0, asked = 0; const passed = [], wrong = [];
     const draw = () => {
       const L = LEVELS[li], [p, ...o] = TEST[L][qi];
       root.innerHTML = `<main class="pz play lt">${topbar(asked, 25, '#home')}<p class="pl">Question ${asked + 1}</p><h2 class="pq" id="pq" tabindex="-1">${attr(p)}</h2>
         <div class="po" role="group" aria-labelledby="pq">${shuffle(o).map((x, i) => `<button type="button" class="pob" data-o="${attr(x)}"><span>${i + 1}</span>${attr(x)}</button>`).join('')}</div><div class="bar mid"><button class="ghost" id="dk">I don't know</button></div></main>`;
-      const ans = v => { asked++; if (v === o[0]) { score++; right++; } qi++;
+      const ans = v => { asked++; if (v === o[0]) { score++; right++; } else wrong.push({q: p, a: v || '', k: o[0], l: L}); qi++;
         if (qi === 5) { if (score >= 3) { passed.push(L); li++; qi = 0; score = 0; if (li === LEVELS.length) return result(); } else return result(); }
         draw(); };
       root.querySelectorAll('.pob').forEach(b => b.onclick = () => ans(b.dataset.o)); root.querySelector('#dk').onclick = () => ans(null); root.querySelector('#pq').focus({preventScroll: true});
     };
     const result = () => {
       const lv = passed.at(-1) || 'A1', begin = !passed.length;
-      const p = P(); p.test = {lv, right, asked, d: day()}; p.lv = lv; saveP(p); lvl = lv; showResult({lv, right, asked, begin});
+      const p = P(); p.test = {lv, right, asked, d: day(), w: wrong}; p.lv = lv; saveP(p); lvl = lv; showResult({lv, right, asked, begin, wrong});
     };
     draw();
   }
-  function showResult({lv, right, asked, begin}){
+  function showResult({lv, right, asked, begin, wrong}){
     const [nm, can] = LEVEL_INFO[lv], u = tg(), nm2 = studentName(), msg = `Hello! I took the level test on your website${nm2 ? ` (my name is ${nm2})` : ''}. My result is ${lv} (${nm}), ${right} right out of ${asked}. I'd like to ask about lessons.`;
+    // the teacher gets the mistakes; the right answers stay out, so the student can't read them here. Kept short: links have a length limit.
+    let list = ''; for (const w of wrong) { const l = `\n- ${w.q} (${w.a || "I don't know"})`; if ((list + l).length > 900) { list += '\n- …'; break; } list += l; }
+    const full = msg + (list ? `\n\nMy mistakes:${list}` : ''), joined = !!nm2;
     const i = LEVELS.indexOf(lv), nx = LEVELS[i + 1];
     root.innerHTML = `<main class="pz play lt fin"><p class="pl">Your level is about</p><div class="lvbig">${lv}</div><h1>${nm}</h1>
-      <p class="tagline">${begin ? 'You are at the start, and that is a great place to begin.' : attr(can)}</p><p class="hint">${right} right out of ${asked} questions</p>
+      <p class="tagline">${begin ? 'You are at the start, and that is a great place to begin.' : attr(can)}</p><p class="hint">${right} right out of ${asked} questions</p>${wrong.length ? `<p>${joined ? 'Your teacher can see your mistakes and will go over them with you.' : u ? 'Send your result, and the teacher can go over your mistakes with you.' : ''}</p>` : ''}
       <div class="ladder">${LEVELS.map((l, j) => `<span class="${j < i ? 'past' : j === i ? 'here' : ''}">${l}</span>`).join('')}</div>
       ${nx ? `<p><b>Next step, ${nx}:</b> ${attr(LEVEL_INFO[nx][1].replace(/^You can/, 'you will be able to'))}</p>` : ''}
-      <div class="bar mid">${u ? `<a class="btn tgb" target="_blank" rel="noopener" href="https://t.me/${u}?text=${encodeURIComponent(msg)}">Send my result to the teacher</a>` : ''}<a class="btn line" href="#practice">Practise ${lv} words</a><button class="ghost" id="ag">Take it again</button></div></main>`;
+      <div class="bar mid">${u ? `<a class="btn tgb" target="_blank" rel="noopener" href="https://t.me/${u}?text=${encodeURIComponent(full)}">Send my result to the teacher</a>` : ''}<a class="btn line" href="#practice">Practise ${lv} words</a><button class="ghost" id="ag">Take it again</button></div></main>`;
     root.querySelector('#ag').onclick = run;
   }
 

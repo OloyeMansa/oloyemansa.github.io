@@ -34,7 +34,7 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
-- After changing a `.js` or `.css` file, raise the `?v=28` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=29` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.
@@ -55,3 +55,13 @@ When everyone has answered, or time is up, the answer shows for 3 seconds (`REVE
 ## Video call and pictures (added 2026-12-25)
 - Each group can have one call link (Telemost), saved in `live/<group>.call`. So change `live/<group>` with `patch()`, never `write()`.
 - A question can have `img: {id, w, h}`. The picture is in `pics/<id>` (`d`: data URL, made small in the browser, location data removed). It is loaded only when shown. `gcPics()` deletes pictures nobody uses.
+
+## Backup and level test mistakes (added 2026-12-26)
+- Settings > Backup saves one JSON file. "Put back missing things" only adds missing documents.
+- `pr.test.w` holds the wrong level test questions: `{q, a, k, l}`. The teacher sees them in the student's report.
+
+## Hidden answers, own codes, rules (added 2026-12-26)
+- `tasks/<id>` and `homework/<id>` have no right answers (`h: 1`); the full questions are in `keys/<id>` and `hwkeys/<id>`. `db.doc(path).set()` splits them and `unhide()` joins them, so the rest of the code sees normal questions. A student can open them only after the work is marked. In games the answer is in `game.key` only while it is shown.
+- Own code: `back/<8 letters>` points to the student's first sign-up. A second device has `students/<uid>.as`; `mid()` gives the id whose work is used.
+- `firestore.rules` is made by `tools/rules.py`. Change the template, never the result.
+- `share/<code>`: progress page for parents. `lessons/`, `courses/`: see Lessons.

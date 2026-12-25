@@ -1,8 +1,8 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=28';
-import { qrcode } from './qrcode.js?v=28';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=28';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=28';
+import { ic } from './icons.js?v=29';
+import { qrcode } from './qrcode.js?v=29';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=29';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=29';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -13,6 +13,8 @@ const root = $('#app'), banner = $('#banner'), navEl = $('#nav');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const norm = s => String(s ?? '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?;:"“”]/g, '').replace(/[-–]/g, ' ').replace(/\s+/g, ' ').trim();
+const mixed = a => { a = [...a]; let seed = 7; for (const c of a.join(' ')) seed = (seed * 31 + c.charCodeAt(0)) % 9973; const same = a.join('|'); for (let i = a.length - 1; i > 0; i--) { seed = (seed * 137 + 71) % 9973; const j = Math.floor(seed / 9973 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (a.length > 1 && a.join('|') === same) a.push(a.shift()); return a; };
+const KINDS = {}; // more question types, see kinds.js
 const TYPES = {mc:'Multiple choice', gap:'Gap fill / short answer', order:'Put the words in order', listen:'Listen and write', write:'Writing (you mark it)'};
 const KEYED = ['gap','order','listen'];
 const GAP = /_{3,}/;
@@ -33,13 +35,27 @@ const wrapDoc = s => ({ exists: s.exists(), id: s.id, data: () => s.data(), meta
    full() adds that part to a path, so the rest of the code is the same for all teachers. */
 let tid = ''; try { tid = localStorage.getItem('cls') || ''; } catch(e){}
 const setTid = t => { tid = t || ''; try { tid ? localStorage.setItem('cls', tid) : localStorage.removeItem('cls'); } catch(e){} };
-const SHARED = /^(codes|teachers|invites|reviews)(\/|$)|^settings\/(site|teacher)$/;
+const SHARED = /^(codes|teachers|invites|reviews|back|share)(\/|$)|^settings\/(site|teacher)$/;
 const full = p => tid && !SHARED.test(p) ? `t/${tid}/${p}` : p;
+/* Right answers are kept apart. tasks/<id> and homework/<id> are what students get (no key); keys/<id> and hwkeys/<id> hold the
+   full questions, and the rules open them to a student only after the teacher has marked that student's work. */
+const keyPath = p => { const m = /^(tasks|homework)\/(.+)$/.exec(p); return m ? (m[1] === 'tasks' ? 'keys/' : 'hwkeys/') + m[2] : null; };
+function hideKey(q){
+  const {k, ...o} = q, T = String(k ?? '');
+  if (q.t === 'order') o.w = mixed(T.split('/')[0].trim().split(/\s+/));
+  if (q.t === 'listen') o.say = T.split('/')[0].trim();
+  if (KINDS[q.t]?.hide) return KINDS[q.t].hide(q, o);
+  return o;
+}
+let keys = new Map(), hwKeys = new Map(); // full questions, by id
+const unhide = (t, m) => t?.h && m.has(t.id) ? {...t, qs: m.get(t.id), h: 0} : t; // h: 0, so saving it again hides the answers again
 const db = {
   doc: p => ({
-    set: d => setDoc(doc(fs, full(p)), tid && p.startsWith('codes/') ? {...d, t: tid} : d),
+    set: d => { const k = keyPath(p);
+      if (k && d.qs && !d.h) { const b = writeBatch(fs); b.set(doc(fs, full(k)), {qs: d.qs}); b.set(doc(fs, full(p)), {...d, qs: d.qs.map(hideKey), h: 1}); return b.commit(); }
+      return setDoc(doc(fs, full(p)), tid && /^(codes|back|share)\//.test(p) ? {...d, t: tid} : d); },
     merge: d => setDoc(doc(fs, full(p)), d, {merge: true}),
-    delete: () => deleteDoc(doc(fs, full(p))),
+    delete: () => { const k = keyPath(p); if (!k) return deleteDoc(doc(fs, full(p))); const b = writeBatch(fs); b.delete(doc(fs, full(p))); b.delete(doc(fs, full(k))); return b.commit(); },
     get: async () => wrapDoc(await getDoc(doc(fs, full(p)))),
     onSnapshot: (cb, err) => onSnapshot(doc(fs, full(p)), s => cb(wrapDoc(s)), err)
   }),
@@ -111,6 +127,7 @@ const maxOf = t => (t.qs||[]).reduce((s,q) => s + pts(q), 0);
 const ansText = (q, a) => (a === undefined || a === null || a === '') ? '' : q.t === 'mc' ? ((q.o||[])[a] ?? '') : String(a);
 const passageHTML = t => (t && t.text && String(t.text).trim()) ? `<div class="passage"><div class="ptag">Read</div><p>${esc(String(t.text).trim())}</p></div>` : '';
 const keyText = q => q.t === 'mc' ? ((q.o||[])[q.k] ?? '') : KEYED.includes(q.t) ? String(q.k||'').split('/')[0].trim() : '';
+const showAns = q => nice(q, keyText(q)), nice = (q, v) => KINDS[q.t]?.nice ? KINDS[q.t].nice(v) : v;
 let markTask = null; // the teacher is marking a task that is no longer live
 const curTask = () => teacher && markTask && view() === 'live' ? tasks.get(markTask) : live.taskId ? tasks.get(live.taskId) : null;
 
@@ -164,7 +181,7 @@ function drawNav(v){
   const out = navEl.querySelector('[data-v=out]'), leave = navEl.querySelector('[data-v=leave]');
   if (out) out.onclick = e => { e.preventDefault(); signOut(auth).then(() => { location.hash = 'home'; location.reload(); }); };
   if (leave) leave.onclick = async e => { e.preventDefault(); navEl.classList.remove('open');
-    const r = await ask('Leave this class?', 'Your marks and practice on this device will be lost. If you only have a new class code, choose "Use another code" and you keep them.', ['Use another code', 'Leave', 'Stay']);
+    const r = await ask('Leave this class?', (myStudent.bk ? `Write down your own code first: ${neat(myStudent.bk)}. It opens your marks and practice again. ` : 'Your marks and practice on this device will be lost. ') + 'If you only have a new class code, choose "Use another code".', ['Use another code', 'Leave', 'Stay']);
     if (r === 0) { moving = true; if (view() === 'join') route(); else location.hash = 'join'; }
     if (r === 1) { try { await db.doc('students/' + me).delete(); } catch(err){} await signOut(auth); location.hash = 'home'; location.reload(); } };
   $('#brandName').textContent = shortName();
@@ -234,7 +251,7 @@ function renderPrivacy(){
   <p>You can use the level test and practice without giving your name. Your practice points stay in your own browser.</p>
   <h2>If you join a class</h2>
   <p>The website saves:</p>
-  <ul><li>the name you type (a first name or nickname is enough)</li><li>your group and class code</li><li>your answers, writing and game scores</li><li>your marks and your teacher's comments</li><li>your practice points, the words you practised, and when you were last here</li><li>a random ID, so the website knows your device next time</li></ul>
+  <ul><li>the name you type (a first name or nickname is enough)</li><li>your group and class code</li><li>your answers, writing and game scores</li><li>your marks and your teacher's comments</li><li>your practice points, the words you practised, and when you were last here</li><li>your level test result and the questions you got wrong</li><li>your own code, which opens your work on another phone</li><li>a random ID, so the website knows your device next time</li></ul>
   <p>It does not ask for your full name, address, phone number or email. Please don't write private things in your answers.</p>
   <h2>If you write a review</h2>
   <p>Everyone who visits the website can see your review and the name you give. You can delete it yourself on the home page, on the same device.</p>
@@ -253,9 +270,20 @@ function renderPrivacy(){
   <h2>See it, correct it or delete it</h2>
   <p>You or your parent can ask your teacher at any time to show you, correct or delete what is saved about you.${privContact()}</p>
   ${tgLink(tid ? 'Message the website owner' : 'Message your teacher', '', "Hello! I have a question about my data on the class website.")}
-  <p class="hint">Last updated: 25 December 2026</p></main>`;
+  <p class="hint">Last updated: 26 December 2026</p></main>`;
 }
 const privContact = () => tgUser() ? '' : site.contact ? ' Contact: ' + esc(site.contact) : '';
+/* Own code: every student gets one. On another phone it opens the same marks, homework and practice. */
+const neat = c => c ? c.slice(0, 4) + ' ' + c.slice(4) : '';
+async function ownCode(){
+  if (!myStudent || teacher) return; const s = myStudent, bk = s.bk || Array.from(crypto.getRandomValues(new Uint8Array(8)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+  const d = {uid: mid(), group: s.group, code: s.code, name: s.name};
+  try { await db.doc('back/' + bk).set(d); if (!s.bk) { const n = {...s, bk}; await db.doc('students/' + me).set(n); if (myStudent === s) { myStudent = n; const el = $('#own'); if (el) el.outerHTML = ownHTML(); } } } catch(e){ console.warn('own code', e); }
+}
+const ownHTML = () => `<p class="own" id="own">${myStudent?.bk ? `<button class="ghost sm" id="ownB">${ic('qr-code', 18)} Use another phone</button><span class="hint">Your own code: <b>${neat(myStudent.bk)}</b></span>` : ''}</p>`;
+document.addEventListener('click', e => { if (!e.target.closest('#ownB')) return; const c = myStudent.bk, u = `${siteURL()}?code=${c}#join`;
+  const d = dialog(`<h2>Your work on another phone</h2><div class="qr">${qrSVG(u)}</div><p class="codebox">${neat(c)}</p><p>Scan this with the other phone, or type the code under Join class. Your marks, homework and practice open there too.</p><p class="hint">Take a photo of this code. Don't show it to other people, because they could open your work.</p><div class="bar mid"><button class="pri" id="ownC">Copy the link</button></div>`, 'inv');
+  d.querySelector('#ownC').onclick = () => { d.close(); copyText(u, 'Link copied. Keep it for yourself.'); }; });
 let moving = false, joining = false;
 function renderJoin(){
   const urlCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
@@ -263,28 +291,38 @@ function renderJoin(){
   root.innerHTML = `<main><form class="panel" id="jf">
     <h1>${myStudent ? 'Move to another class?' : 'Join your class'}</h1>
     ${myStudent ? '<p style="margin:0">You keep your practice. If the new class has the same teacher, you keep your marks too.</p>' : ''}
-    <p class="hint" style="margin:0">Type the class code or your personal code from your teacher.</p>
-    <div><label for="jn">First name or nickname</label><input id="jn" maxlength="40" autocomplete="given-name" required placeholder="e.g. Anna" aria-describedby="jnh"><p class="hint" id="jnh" style="margin:6px 0 0">Please don't use your full name.</p></div>
-    <div><label for="jc">Code</label><input id="jc" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
+    <p class="hint" style="margin:0">Type the class code from your teacher. New phone? Type your own code (8 letters and numbers) and your work comes back.</p>
+    <div><label for="jn">First name or nickname</label><input id="jn" maxlength="40" autocomplete="given-name" placeholder="e.g. Anna" aria-describedby="jnh"><p class="hint" id="jnh" style="margin:6px 0 0">Please don't use your full name.</p></div>
+    <div><label for="jc">Code</label><input id="jc" class="code-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
     <p class="err" id="je" role="alert"></p>
     <button class="red big" type="submit" id="jb">Join</button>
     <p class="hint" style="margin:0">No code yet? ${tgLink('Message the teacher', 'txt', "Hello! I'd like to join your English class.") || 'Ask the teacher'}, or <a href="#level">check your level</a> first.</p>
     <p class="hint" style="margin:0">Your teacher will see your name, answers and marks. <a href="#privacy">What this website saves</a>. If you are under 18, ask a parent before you join.</p>
   </form></main>`;
-  if (urlCode && urlCode !== myStudent?.code) { $('#jc').value = urlCode; if (!myStudent) $('#jn').focus(); }
+  if (urlCode && urlCode !== myStudent?.code) { $('#jc').value = urlCode; if (!myStudent && urlCode.length < 8) $('#jn').focus(); }
+  let link = null; const isOwn = () => $('#jc').value.replace(/[^a-z0-9]/gi, '').length === 8, nameOff = () => { $('#jn').closest('div').hidden = isOwn() || !!link; $('#jb').textContent = isOwn() ? 'Open my work' : link ? 'Continue' : myStudent ? 'Move' : 'Join'; }; $('#jc').addEventListener('input', nameOff);
   if (myStudent) { $('#jn').value = myStudent.name || ''; $('#jb').textContent = 'Move'; $('#jb').insertAdjacentHTML('afterend', '<button type="button" class="ghost" id="jno">Stay in my class</button>'); $('#jno').onclick = () => { moving = false; if (location.search) history.replaceState(null, '', location.pathname + '#join'); location.hash = 'class'; }; }
+  nameOff();
   $('#jf').onsubmit = async e => {
     e.preventDefault();
-    const name = $('#jn').value.trim().replace(/\s+/g,' ').slice(0,40), code = $('#jc').value.trim().toUpperCase();
-    if (!name || !code) return;
+    const name = $('#jn').value.trim().replace(/\s+/g,' ').slice(0,40), typed = $('#jc').value.replace(/[^a-z0-9]/gi, '').toUpperCase(); let code = typed;
+    if (!code) { $('#jc').focus(); return; } if (!name && !isOwn() && !link) { $('#je').textContent = 'Type your first name or nickname.'; $('#jn').focus(); return; }
     $('#jb').disabled = true; $('#je').textContent = ''; joining = true;
     try {
       if (!auth.currentUser) await signInAnonymously(auth);
       me = auth.currentUser.uid;
+      if (typed.length === 8) {
+        const b = await db.doc('back/' + typed).get();
+        if (b.exists) { link = {...b.data(), bk: typed}; code = link.code; }
+      }
       const c = await db.doc('codes/' + code).get();
+      if (link && (!c.exists || (typed.length === 8 && c.data().group !== link.group))) { // their class has a new code
+        joining = false; $('#jb').disabled = false; $('#jc').value = ''; nameOff(); $('#jc').focus(); $('#je').textContent = `Hello, ${link.name}! We found your work, but your class has a new code. Ask your teacher for it and type it here.`; return; }
       if (!c.exists) { const e = new Error('bad code'); e.code = 'permission-denied'; throw e; }
       const group = c.data().group, pid = c.data().pid, was = tid, to = c.data().t || '';
-      const sd = { name, code, group, joined: Date.now(), ...(pid ? {pid} : {}) };
+      if (link && link.uid === me) link = null;
+      if (link && (link.t || '') !== to) link = null; // own work stays with the teacher it belongs to
+      const sd = { name: link?.name || name || myStudent?.name || 'Student', code, group, joined: Date.now(), ...(pid ? {pid} : {}), ...(link ? {as: link.uid, bk: link.bk} : myStudent && to === was ? {...(myStudent.as ? {as: myStudent.as} : {}), ...(myStudent.bk ? {bk: myStudent.bk} : {})} : {}) };
       const moved = !!myStudent;
       if (to !== was) { // a class of another teacher: practice comes along, marks stay with the old teacher
         flushSave(); for (let i = 0; i < 20 && anySaving(); i++) await wait(250);
@@ -293,6 +331,7 @@ function renderJoin(){
         try { await db.doc('students/' + me).set(sd); } catch(e){ setTid(was); throw e; }
         if (moved) { if (pr) try { localStorage.setItem('pr', JSON.stringify(pr)); } catch(e){} deleteDoc(old).catch(() => {}); tasks = new Map(); hwSubs = new Map(); hwGrades = new Map(); myGrade = {tasks:{}}; }
       } else await db.doc('students/' + me).set(sd);
+      if (sd.as) { const {as, ...first} = sd; try { await db.doc('students/' + as).set(first); } catch(e){ console.warn('first device', e); } } // the teacher sees one student
       myStudent = sd; moving = joining = false; booted = true;
       if (moved) { live = {}; myGame = null; stuHw = new Map(); stuDrawn = null; }
       startStudent();
@@ -332,7 +371,7 @@ async function renderTeacherLogin(){
   $('#so')?.addEventListener('click', () => signOut(auth).then(() => location.reload()));
   $('#claim')?.addEventListener('click', async () => {
     try {
-      await db.doc('settings/teacher').set({ uid: u.uid, email: u.email || '' });
+      await db.doc('settings/teacher').set({ uid: u.uid });
       const gid = uid(), code = newCode();
       await db.doc('groups/' + gid).set({ name: 'My class', level: '', code });
       await db.doc('codes/' + code).set({ group: gid });
@@ -417,8 +456,9 @@ async function deleteTeacher(x){
     if (x.uid) await db.doc('teachers/' + x.uid).delete();
     for (const [k, v] of [...invites]) if (v.tid === x.tid && k !== mark) await db.doc('invites/' + k).delete();
     const all = async q => { const r = await getDocs(q); await Promise.all(r.docs.map(d => deleteDoc(d.ref))); };
+    await all(query(collection(fs, 'back'), where('t', '==', x.tid))); await all(query(collection(fs, 'share'), where('t', '==', x.tid)));
     await all(query(collection(fs, 'codes'), where('t', '==', x.tid))); // first, so nobody can join or write
-    for (const c of ['groups','students','answers','grades','tasks','live','game','gameans','profiles','homework','hwsubs','hwgrades','settings','pics']) await all(collection(fs, `t/${x.tid}/${c}`));
+    for (const c of ['groups','students','answers','grades','tasks','live','game','gameans','profiles','homework','hwsubs','hwgrades','settings','pics','keys','hwkeys','lessons','courses']) await all(collection(fs, `t/${x.tid}/${c}`));
     await db.doc('invites/' + mark).delete();
     say(`${x.name}'s profile was deleted.`, 5000);
   } catch(e){ say('It is not finished: ' + (e.message || e) + '. Press Delete again.'); }
@@ -676,6 +716,47 @@ function returnAll(){
   updateCards();
 }
 
+/* ================ BACKUP ================
+   One JSON file with everything of this teacher. Putting back only adds what is missing; it never changes what is there.
+*/
+const BK = ['groups','students','answers','grades','tasks','keys','live','profiles','homework','hwkeys','hwsubs','hwgrades','pics','lessons','courses'], BKBACK = BK;
+const bkKey = () => 'backup:' + me, bkLast = () => { try { return Number(localStorage.getItem(bkKey())) || 0; } catch(e){ return 0; } };
+const bkText = () => { const t = bkLast(); return t ? `Last backup on this device: ${new Date(t).toLocaleDateString(undefined, {day: 'numeric', month: 'long'})}` : 'No backup from this device yet'; };
+const readAll = async c => Object.fromEntries((await getDocs(collection(fs, full(c)))).docs.map(d => [d.id, d.data()]));
+async function saveBackup(){
+  const b = $('#bkS'), m = $('#bkM'); if (b) b.disabled = true; if (m) m.textContent = 'Making the file…';
+  try {
+    const out = {what: 'class-backup', v: 1, at: Date.now(), tid, data: {}};
+    for (const c of BK) out.data[c] = await readAll(c);
+    if (!tid) out.site = site;
+    const d = new Date(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], {type: 'application/json'}));
+    a.download = `class-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    try { localStorage.setItem(bkKey(), Date.now()); } catch(e){}
+    say(`Backup saved: ${Object.keys(out.data.students).length} students, ${Object.keys(out.data.tasks).length} tasks. Look in your Downloads.`, 6000);
+  } catch(e){ say('The backup was not made. Check your internet and try again.', 6000); }
+  if ($('#bkS')) { $('#bkS').disabled = false; $('#bkM').textContent = bkText(); }
+}
+function pickBackup(){
+  const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+  f.onchange = async () => {
+    let b; try { b = JSON.parse(await f.files[0].text()); } catch(e){}
+    if (b?.what !== 'class-backup' || !b.data) return say('This is not a backup file from this website.', 5000);
+    if ((b.tid || '') !== tid) return say("This backup belongs to another teacher's classes.", 5000);
+    try {
+      say('Checking the file…'); const miss = [], n = {};
+      for (const c of BKBACK) { const now = await readAll(c); for (const [id, d] of Object.entries(b.data[c] || {})) if (!now[id]) { miss.push([c + '/' + id, d]); n[c] = (n[c] || 0) + 1; } }
+      const show = {students: 'students', answers: "students' answers", hwsubs: 'handed-in homework', lessons: 'lessons', courses: 'courses', groups: 'groups', tasks: 'tasks', homework: 'homework', grades: "students' class marks", hwgrades: 'homework marks', profiles: 'personal codes'};
+      if (!miss.length) return say('Nothing is missing. Everything in this file is already here.', 5000);
+      const list = Object.entries(show).filter(([c]) => n[c]).map(([c, l]) => `${n[c]} ${l}`).join(', ') || `${miss.length} pictures`;
+      if (await ask('Put back missing things?', `Missing here, but in the file: ${list}. This also brings back things you deleted on purpose after the backup. Nothing that is here now will change.`, ['Put back', 'Cancel']) !== 0) return;
+      const code = async (c, d) => { if (c && !(await db.doc('codes/' + c).get()).exists) await db.doc('codes/' + c).set(d); };
+      for (const [p, d] of miss) { await db.doc(p).set(d); if (p.startsWith('students/') && d.bk && !d.as) await db.doc('back/' + d.bk).set({uid: p.slice(9), group: d.group, code: d.code, name: d.name}); if (p.startsWith('groups/')) await code(d.code, {group: p.slice(7)}); if (p.startsWith('profiles/')) await code(d.code, {group: d.group, pid: p.slice(9)}); }
+      say(`Put back: ${list}.`, 6000);
+    } catch(e){ say('It did not finish. Check your internet and choose the file again.', 6000); }
+  };
+  f.click();
+}
+
 /* ================ VIDEO CALL LINK ================
    One link for each group (Telemost, or any other call website), kept in live/<group>.call so students can read it. */
 const callURL = l => /^https:\/\/\S+$/.test(l?.call || '') ? l.call : '';
@@ -838,11 +919,13 @@ function qEditor(q, i){
 }
 
 /* ================ TEACHER: DELETE A STUDENT'S DATA ================ */
+let aliases = new Map(); // second devices: their sign-up points to the student's first one
 const got = {}; // which lists have really arrived from the server
 /* every document about one person: ids = their device ids, pid = their personal code id */
 function recordsOf(ids, pid){
   const own = new Set(ids), docs = [], who = pid ? new Set([...own, pid]) : own;
-  own.forEach(u => { if (students.has(u)) docs.push('students/' + u); });
+  own.forEach(u => { if (students.has(u)) docs.push('students/' + u); if (students.get(u)?.bk) docs.push('back/' + students.get(u).bk); });
+  for (const [u, x] of aliases) if (own.has(x.as)) docs.push('students/' + u);
   own.forEach(u => { if (answers.has(u)) docs.push('answers/' + u); if (grades.has(u)) docs.push('grades/' + u); if (reviews.has(u)) docs.push('reviews/' + u); });
   for (const [k, d] of gameAns) if (own.has(d.owner)) docs.push('gameans/' + k);
   for (const [k, d] of hwSubs) if (who.has(d.owner)) docs.push('hwsubs/' + k);
@@ -872,7 +955,7 @@ async function deleteStudent(id){
   const s = students.get(id); if (!s) return;
   if (!got.students || !got.profiles) { say('Still loading. Try again in a moment.', 4000); return; }
   const r = await ask(`Remove ${s.name}?`, 'You can take them out of the class and keep their work, or delete everything saved about them: name, answers, marks, homework, practice, game scores, personal code and review. Deleting cannot be undone.', ['Remove, keep their work', 'Delete everything', 'Cancel']);
-  if (r === 0) { try { await db.doc('students/' + id).delete(); say(`${s.name} was removed. Their old work is under "Students who left".`, 6000); if (view().startsWith('st-')) location.hash = 'students'; else renderStudents(); } catch(e){ say('Could not remove: ' + e.message); } return; }
+  if (r === 0) { try { for (const [u, x] of aliases) if (x.as === id) await db.doc('students/' + u).delete(); if (s.bk) await db.doc('back/' + s.bk).delete(); await db.doc('students/' + id).delete(); say(`${s.name} was removed. Their old work is under "Students who left".`, 6000); if (view().startsWith('st-')) location.hash = 'students'; else renderStudents(); } catch(e){ say('Could not remove: ' + e.message); } return; }
   if (r !== 1) return;
   const ids = s.pid ? [...students].filter(([, x]) => x.pid === s.pid).map(([u]) => u) : [id];
   const twins = [...students].filter(([u, x]) => !ids.includes(u) && x.group === s.group && norm(x.name) === norm(s.name)).length;
@@ -949,6 +1032,9 @@ function renderSettings(){
     </div>`).join('')}
     <form class="bar" id="gAdd"><div class="grow"><label for="nN">New group name</label><input id="nN" maxlength="40" placeholder="e.g. Teens A2"></div><div style="width:110px"><label for="nL">Level</label><input id="nL" maxlength="12" placeholder="A2"></div><button class="pri" type="submit" style="align-self:end">Add group</button></form>
   </div>
+  <div class="ed" id="bk"><h2 style="font-size:22px">Backup</h2>
+    <p class="hint" style="margin:0">Saves your groups, students, tasks, homework, answers and marks in one file. Keep it private, because it has your students' names and work.${tid ? '' : " Other teachers' classes are not in it."}</p>
+    <div class="bar"><button class="pri" id="bkS">${ic('download', 18)} Save a backup</button><button class="ghost" id="bkR">Put back missing things</button><span class="hint" id="bkM" role="status">${bkText()}</span></div></div>
   ${teachersHTML()}
   ${tid ? '' : `<form class="ed set" id="setf">
     <h2 style="font-size:22px">Your home page</h2>
@@ -963,7 +1049,7 @@ function renderSettings(){
     <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
   </form>`}
   ${tid ? `<p class="hint">Signed in as <b>${esc(myT?.name)}</b>, username ${esc(myT?.username)}.</p>` : teacherReviewsHTML()}</main>`;
-  bindTeacherReviews(); bindTeachers();
+  bindTeacherReviews(); bindTeachers(); $('#bkS').onclick = saveBackup; $('#bkR').onclick = pickBackup;
   root.querySelectorAll('[data-g]').forEach(row => {
     const id = row.dataset.g, g = () => groups.get(id) || {};
     row.querySelector('.gSave').onclick = () => { const v = row.querySelector('.gV'), u = cleanCall(v.value); if (u === null) { v.focus(); say('The video call link is not a link. Copy the whole link from Telemost.', 5000); return; } if (v.value !== v.defaultValue) saveCall(id, u);
@@ -1023,7 +1109,7 @@ function drawStudentHome(box){
     <div class="waitb"><span class="dot"></span><div><b>Waiting for your teacher</b><br><span class="hint">When the lesson starts, your task opens here by itself.</span></div></div>
     <div class="shg"><section><h2>Homework</h2>${todo.length ? `<div class="hwlist">${todo.slice(0, 4).map(hwRow).join('')}</div>` : `<p class="hint">Nothing to do right now.</p>`}<a href="#homework">All homework</a></section>
     <section class="pcard"><h2>Practice</h2><div class="pin"><div class="ring" style="--p:${Math.min(100, x.today / x.goal * 100)}"><b>${x.today}</b><small>${x.today >= x.goal ? 'points today' : `of ${x.goal} today`}</small></div><div><p>${ic('flame', 18)} <b>${x.streak}</b> day${x.streak === 1 ? '' : 's'} in a row</p><p>${x.mistakes ? `<a href="#p-fix">Fix ${x.mistakes} mistake${x.mistakes === 1 ? '' : 's'}</a>` : 'Words and sentences at your level'}</p></div></div><a class="btn red" href="#p-daily">${ic('play', 18)} Start today's mix</a></section></div>
-    ${marksHTML()}<p class="hint"><a href="#privacy">What this website saves about you</a></p></div>`;
+    ${marksHTML()}${ownHTML()}<p class="hint"><a href="#privacy">What this website saves about you</a></p></div>`;
 }
 function drawStudentTask(box, t, {preview}){
   if (!t) {
@@ -1091,9 +1177,9 @@ function sqHTML(q, i, a){
     const field = `<input id="a${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a || '')}" aria-label="Answer for question ${i+1}">`;
     inner = GAP.test(q.p) ? `<div class="p">${i+1}. ${esc(q.p).replace(GAP, field)}</div>` : `<div class="p">${i+1}. ${esc(q.p)}</div>${field}`;
   } else if (q.t === 'order') {
-    inner = `<div class="p">${i+1}. ${esc(q.p)}</div>${tilesHTML(keyText(q), a, 'a' + i)}`;
+    inner = `<div class="p">${i+1}. ${esc(q.p)}</div>${tilesHTML(q.w || keyText(q), a, 'a' + i)}`;
   } else if (q.t === 'listen') {
-    inner = `<div class="p">${i+1}. ${esc(q.p)}</div>${sayBtns(keyText(q))}${NOVOICE}<input id="a${i}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a || '')}" aria-label="Answer for question ${i+1}">`;
+    inner = `<div class="p">${i+1}. ${esc(q.p)}</div>${sayBtns(q.say || keyText(q))}${NOVOICE}<input id="a${i}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a || '')}" aria-label="Answer for question ${i+1}">`;
   } else {
     inner = `<div class="p">${i+1}. ${esc(q.p)}</div><textarea id="a${i}" rows="6" aria-label="Your writing for question ${i+1}">${esc(a || '')}</textarea><div class="hint" id="wc${i}"></div>`;
   }
@@ -1103,7 +1189,7 @@ function sqHTML(q, i, a){
 function saveMine(tid, entry){
   myAns = {...myAns, tasks: {...myAns.tasks, [tid]: entry}};
   updateStudentStatus();
-  whenLoaded(() => { patch('answers/' + me, {tasks: {[tid]: entry}}); updateStudentStatus(); });
+  whenLoaded(() => { patch('answers/' + mid(), {tasks: {[tid]: entry}}); updateStudentStatus(); });
 }
 let loadedCbs = [];
 const whenLoaded = fn => myAnsLoaded ? fn() : loadedCbs.push(fn);
@@ -1116,7 +1202,7 @@ function updateStudentStatus(){
   f.querySelectorAll('input,textarea,.tok').forEach(x => x.disabled = locked);
   const sub = $('#sSub'), sv = $('#sSave');
   if (g) { sub.hidden = true; sv.textContent = ''; }
-  else if (e.status === 'submitted') { sub.hidden = false; sub.textContent = 'Change my answers'; sub.className = 'ghost'; sub.disabled = !!live.locked; sv.textContent = !myAnsLoaded || saving('answers/' + me) ? 'Sending…' : 'Handed in ✓ Your teacher can see your answers.'; }
+  else if (e.status === 'submitted') { sub.hidden = false; sub.textContent = 'Change my answers'; sub.className = 'ghost'; sub.disabled = !!live.locked; sv.textContent = !myAnsLoaded || saving('answers/' + mid()) ? 'Sending…' : 'Handed in ✓ Your teacher can see your answers.'; }
   else { sub.hidden = false; sub.textContent = 'Hand in'; sub.className = 'pri'; sub.disabled = !!live.locked; if (live.locked) sv.textContent = 'Your teacher has locked answers.'; else if (/Handed in|Sending|locked/.test(sv.textContent)) sv.textContent = ''; }
   (t.qs||[]).forEach((q,i) => { if (q.t === 'write') { const ta = $('#a'+i), wc = $('#wc'+i); if (ta && wc) { const n = (ta.value.trim().match(/\S+/g) || []).length; wc.textContent = n + ' word' + (n === 1 ? '' : 's'); } } });
   const res = $('#res');
@@ -1127,7 +1213,7 @@ function updateStudentStatus(){
       const w = f.querySelector(`.sq[data-i="${i}"] .fbw`); if (!w) return;
       const got = g.m ? g.m[i] : 0, full = pts(q), ok = got >= full;
       w.innerHTML = `<div class="fb ${ok ? 'y' : ''}"></div>`;
-      w.firstChild.textContent = (ok ? '✓ ' : '✗ ') + `${got ?? 0}/${full}` + (!ok && keyText(q) ? `. Answer: ${keyText(q)}` : '');
+      w.firstChild.textContent = (ok ? '✓ ' : '✗ ') + `${got ?? 0}/${full}` + (!ok && showAns(q) ? `. Answer: ${showAns(q)}` : '');
     });
   } else { res.innerHTML = ''; f.querySelectorAll('.fbw').forEach(w => w.innerHTML = ''); }
   const mk = $('#marks'); if (mk) mk.outerHTML = marksHTML();
@@ -1137,12 +1223,12 @@ function marksHTML(){
   if (!list.length) return '<div id="marks"></div>';
   return `<div class="marks" id="marks"><h3 style="font-size:20px">Your marks</h3><ul>${list.map(([tid,g]) => `<li><span>${esc(tasks.get(tid)?.title || 'Task')}</span><b class="mk n">${esc(g.score)}/${esc(g.max)}</b></li>`).join('')}</ul></div>`;
 }
-document.addEventListener('saved', e => { if (!teacher && e.detail === 'answers/' + me) { const sv = $('#sSave'); if (sv && sv.textContent === 'Saving…' && !flushFn) sv.textContent = 'Saved'; updateStudentStatus(); } });
+document.addEventListener('saved', e => { if (!teacher && e.detail === 'answers/' + mid()) { const sv = $('#sSave'); if (sv && sv.textContent === 'Saving…' && !flushFn) sv.textContent = 'Saved'; updateStudentStatus(); } });
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#sf textarea')) updateStudentStatus(); });
 
 /* ================ PRACTICE ================ */
 function myMistakes(){
-  const out = [], can = q => q.t !== 'write' && !q.img && (q.t !== 'listen' || canSpeak()) && (q.t === 'mc' ? (q.o||[]).length > 1 : keyText(q));
+  const out = [], can = q => q.t !== 'write' && !q.img && (q.t !== 'listen' || canSpeak()) && (q.t === 'mc' ? (q.o||[]).length > 1 && q.k !== undefined : keyText(q));
   const add = (pre, t, g) => (t?.qs || []).forEach((q, i) => { if (can(q) && g.m && g.m[i] !== undefined && g.m[i] < pts(q)) out.push({id: `${pre}_${t.id}_${i}`, q, title: t.title}); });
   for (const [tid, g] of Object.entries(myGrade.tasks || {})) add('t', tasks.get(tid), g);
   for (const g of hwGrades.values()) { const h = stuHw.get(g.hw); if (h && !h.hideAns) add('h', h, g); }
@@ -1150,7 +1236,7 @@ function myMistakes(){
 }
 const practice = initPractice({ root, view: () => location.hash.slice(1) || 'home', tg: () => tid ? '' : tgUser(), studentName: () => myStudent?.name || '', mistakes: () => myStudent && !teacher ? myMistakes() : [],
   loadP: () => { if (myStudent && !teacher) return myAns.pr; try { return JSON.parse(localStorage.getItem('pr') || 'null'); } catch(e){ return null; } },
-  saveP: p => { if (myStudent && !teacher) { myAns = {...myAns, pr: p}; whenLoaded(() => patch('answers/' + me, {pr: p})); } else { try { localStorage.setItem('pr', JSON.stringify(p)); } catch(e){} } } });
+  saveP: p => { if (myStudent && !teacher) { myAns = {...myAns, pr: p}; whenLoaded(() => patch('answers/' + mid(), {pr: p})); } else { try { localStorage.setItem('pr', JSON.stringify(p)); } catch(e){} } } });
 
 /* ================ TEACHER: TODAY ================ */
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
@@ -1190,6 +1276,7 @@ function renderToday(){
       ${low.length || away.length ? `<section class="tdc"><h2>May need your help</h2>${low.length ? `<p><b>Average under 60%:</b> ${names(low)}</p>` : ''}${away.length ? `<p><b>Not seen for a week:</b> ${names(away)}</p>` : ''}</section>` : ''}
       ${rv ? `<section class="tdc"><h2>Reviews</h2><p>${rv} review${rv === 1 ? ' is' : 's are'} waiting for you in <a href="#settings">Settings</a>.</p></section>` : ''}
     </div></main>`;
+  if (students.size && Date.now() - bkLast() > 14 * 864e5) { $('.today').insertAdjacentHTML('beforeend', `<p class="bkn">${bkLast() ? 'Your last backup is more than two weeks old.' : 'You have no backup from this device yet.'} <button class="ghost sm" id="bkT">${ic('download', 18)} Save a backup</button></p>`); $('#bkT').onclick = async () => { await saveBackup(); renderToday(); }; }
   bindUnmarked();
   root.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => inviteDialog(b.dataset.inv));
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { curGroup = b.dataset.go; try { localStorage.setItem('group', curGroup); } catch(e){} pickLive(); });
@@ -1216,14 +1303,15 @@ function wrongList(x){
   for (const r of [...x.rows].reverse()) (r.t?.qs || []).forEach((q, i) => { if (q.t === 'write' || !r.g.m || r.g.m[i] === undefined || r.g.m[i] >= pts(q)) return; out.push({q, a: ansText(q, (r.a || [])[i]), k: keyText(q), title: r.title}); });
   return out;
 }
+const levelHTML = t => !t?.lv ? '' : `<h2>Level test</h2><p>Level <b>${esc(t.lv)}</b>, ${esc(t.right)} right out of ${esc(t.asked)}${t.d ? ` · ${esc(fmtDue(t.d))}` : ''}</p>${Array.isArray(t.w) ? t.w.length ? `<ul class="wrongs">${t.w.slice(0, 25).map(m => `<li><span>${m.l ? `<span class="lv">${esc(m.l)}</span> ` : ''}${esc(m.q)}</span><span><s>${esc(m.a || "didn't know")}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul>` : '<p class="hint">No mistakes.</p>' : '<p class="hint">This test was taken before mistakes were saved. Ask the student to take it again.</p>'}`;
 function renderReport(id){
   if (!students.has(id)) { root.innerHTML = `<main><p class="hint">Loading…</p><a href="#students">← Students</a></main>`; return; }
   const x = stuStats(id), w = wrongList(x).slice(0, 10), g = gName(x.s.group);
   const txt = [`Progress report: ${x.name} (${g})`, '', x.avg !== null ? `Average mark: ${x.avg}% over ${x.rows.length} piece${x.rows.length === 1 ? '' : 's'} of work` : 'No marks yet', x.hwAll ? `Homework handed in: ${x.hwIn} of ${x.hwAll}` : '', x.p.xp ? `Home practice: ${x.p.xp} points in total, ${x.week} this week` : 'Home practice: not started yet', w.length ? `\nTo work on:\n${w.slice(0, 5).map(m => `- ${m.q.t === 'listen' ? 'Listening' : m.q.p} (correct: ${m.k})`).join('\n')}` : ''].filter(l => l !== undefined && l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  root.innerHTML = `<main class="rep"><p><a href="#students">← Students</a></p><div class="bar"><div class="grow"><h1>${esc(x.name)}</h1><p class="lead">${esc(g)} · last here ${ago(x.last)}</p></div><button class="pri" id="rpC">${ic('copy', 18)} Copy report</button></div>
+  root.innerHTML = `<main class="rep"><p><a href="#students">← Students</a></p><div class="bar"><div class="grow"><h1>${esc(x.name)}</h1><p class="lead">${esc(g)} · last here ${ago(x.last)}${x.s.bk ? ` · own code ${neat(x.s.bk)}` : ''}</p></div><button class="pri" id="rpC">${ic('copy', 18)} Copy report</button></div>
     <div class="nums"><div><b>${x.avg === null ? '–' : x.avg + '%'}</b><span>average mark</span></div><div><b>${x.hwAll ? `${x.hwIn}/${x.hwAll}` : '–'}</b><span>homework handed in</span></div><div><b>${x.week}</b><span>practice points this week</span></div><div><b>${x.streak}</b><span>days in a row</span></div></div>
     <h2>Marks over time</h2>${x.rows.length ? `<div class="mrows">${x.rows.map(r => { const p = pct(r.g.score, r.g.max) || 0; return `<div class="mr"><span class="mt1">${esc(r.title)}<small>${r.kind}${r.at ? ' · ' + new Date(r.at).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : ''}</small></span><span class="prog"><b style="width:${p}%"></b></span><b>${esc(r.g.score)}/${esc(r.g.max)}</b></div>`; }).join('')}</div>` : '<p class="hint">Marks appear here after you return the first one.</p>'}
-    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul>` : ''}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
+    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul>` : ''}${levelHTML(x.p.test)}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
   $('#rpD').onclick = () => deleteStudent(id);
   $('#rpC').onclick = () => copyText(txt, 'Report copied. Paste it into your chat.');
 }
@@ -1424,7 +1512,7 @@ function profilesHTML(){
   const list = [...profiles.entries()].sort((a,b) => (a[1].name||'').localeCompare(b[1].name||''));
   return `<div class="ed" id="pcodes">
     <h2 style="font-size:22px">Personal codes</h2>
-    <p class="hint" style="margin:0">A personal code belongs to one student. They use it instead of the group code, and you can give homework to that student alone. Their homework follows them to any phone or computer. Class marks and practice stay on the device they used. Put them in a group, or give them their own one-to-one group.</p>
+    <p class="hint" style="margin:0">A personal code belongs to one student. They use it instead of the group code, and you can give homework to that student alone. On a new phone, students use the own code on their class page, and all their work opens there. You can see it in their report. Put them in a group, or give them their own one-to-one group.</p>
     ${list.length ? `<div class="scroll"><table class="gb"><thead><tr><th>Student</th><th>Group</th><th>Code</th><th></th></tr></thead><tbody>
       ${list.map(([pid, p]) => `<tr data-p="${esc(pid)}"><td><b>${esc(p.name)}</b></td><td>${esc(gName(p.group))}</td><td class="codecell">${esc(p.code)}</td>
       <td><div class="bar" style="margin:0;flex-wrap:nowrap"><button class="ghost pCopy">Copy link</button><button class="ghost pNew">New code</button><button class="ghost pDel">Delete</button></div></td></tr>`).join('')}
@@ -1465,7 +1553,8 @@ function bindProfiles(){
 /* ================ HOMEWORK: shared state ================ */
 let hwKeyOn = false;
 let homework = new Map(), hwSubs = new Map(), hwGrades = new Map(), hwEditing = null;
-const mySid = () => myStudent?.pid || me;
+const mid = () => myStudent?.as || me; // whose work this device uses
+const mySid = () => myStudent?.pid || mid();
 const subId = (hid, sid) => hid + '__' + sid;
 function hwAssignees(h){
   // teacher view: everyone who should do this homework, keyed by sid
@@ -1664,7 +1753,7 @@ function updateStudentHw(){
     res.innerHTML = `<div class="res"><div class="big">${esc(g.score)}/${esc(g.max)}</div><div class="cm"></div></div>`;
     res.querySelector('.cm').textContent = g.c || (g.score === g.max ? 'Excellent, full marks!' : 'Marked. Check the corrections below.');
     (h.qs||[]).forEach((q,i) => { const w = f.querySelector(`.sq[data-i="${i}"] .fbw`); if (!w) return; const got = g.m ? g.m[i] : 0, full = pts(q), ok = got >= full;
-      w.innerHTML = `<div class="fb ${ok ? 'y' : ''}"></div>`; w.firstChild.textContent = (ok ? '✓ ' : '✗ ') + `${got ?? 0}/${full}` + (!ok && !h.hideAns && keyText(q) ? `. Answer: ${keyText(q)}` : ''); });
+      w.innerHTML = `<div class="fb ${ok ? 'y' : ''}"></div>`; w.firstChild.textContent = (ok ? '✓ ' : '✗ ') + `${got ?? 0}/${full}` + (!ok && !h.hideAns && showAns(q) ? `. Answer: ${showAns(q)}` : ''); });
   } else res.innerHTML = '';
 }
 document.addEventListener('saved', e => { if (!teacher && String(e.detail).startsWith('hwsubs/')) { const sv = $('#hSave'); if (sv && sv.textContent === 'Saving…' && !flushFn) sv.textContent = 'Saved'; updateStudentHw(); } });
@@ -1755,7 +1844,7 @@ function quizNext(){
     if (g.mode === 'teams' && !Object.keys(g.teams || {}).length) Object.assign(patch, makeTeams(g));
     return setGame(patch);
   }
-  if (g.state === 'question') return setGame({state: 'reveal', sAt: Date.now(), pausedAt: null, ...publishScores(g, g.qi)});
+  if (g.state === 'question') return setGame({state: 'reveal', sAt: Date.now(), pausedAt: null, key: quizQs(tasks.get(g.taskId))[g.qi]?.k ?? '', ...publishScores(g, g.qi)});
   if (g.state === 'reveal' || g.state === 'board') return g.qi + 1 < g.n ? setGame({state: 'question', qi: g.qi + 1, qAt: Date.now(), pausedAt: null}) : setGame({state: 'final', pausedAt: null, ...publishScores(g, g.qi)});
 }
 function teamBarsHTML(ts, big){
@@ -1880,13 +1969,13 @@ function gameActive(){ return myGame && myGame.state && myGame.state !== 'off' &
 function ensureGameJoin(){
   if (!gameActive() || !myStudent || !myGAReady) return; // wait for answers already saved, so a reload cannot wipe them
   if (myGA && myGA.game === myGame.id) return;
-  myGA = {owner: me, gid: myStudent.group, game: myGame.id, name: myStudent.name || 'Player', ans: {}};
-  write('gameans/' + myStudent.group + '__' + me, myGA);
+  myGA = {owner: mid(), gid: myStudent.group, game: myGame.id, name: myStudent.name || 'Player', ans: {}};
+  write('gameans/' + myStudent.group + '__' + mid(), myGA);
 }
 function renderStudentGame(){
-  const g = myGame, t = tasks.get(g.taskId), qs = quizQs(t), q = qs[g.qi];
-  const isT = g.mode === 'teams', myT = isT ? (g.teams || {})[me] : undefined, team = myT !== undefined ? TEAMS[myT] : null;
-  const sc = (g.scores || {})[me], tsc = team ? (g.teamScores || [])[myT] : null;
+  const g = myGame, t = tasks.get(g.taskId), qs = quizQs(t); let q = qs[g.qi]; if (q && ['reveal','board'].includes(g.state) && g.key !== undefined) q = {...q, k: g.key};
+  const isT = g.mode === 'teams', myT = isT ? (g.teams || {})[mid()] : undefined, team = myT !== undefined ? TEAMS[myT] : null;
+  const sc = (g.scores || {})[mid()], tsc = team ? (g.teamScores || [])[myT] : null;
   const mine = myGA && myGA.game === g.id ? (myGA.ans || {})[g.qi] : undefined;
   const sk = g.id + ':' + g.qi;
   if (g.state === 'question') { // a pause does not cost the student any time
@@ -1898,7 +1987,7 @@ function renderStudentGame(){
   if (stuDrawn !== key) { const i = $('#qzIn'); if (i && g.state === 'question') qDraft = {k: sk, v: i.value}; }
   stuDrawn = key;
   const teamTag = team ? `<div class="qz-s-team" style="--c:${team.c}">Team ${team.n}</div>` : '';
-  const mates = team ? Object.entries(g.roster || {}).filter(([u, r]) => r.t === myT && u !== me).map(([, r]) => r.n) : [];
+  const mates = team ? Object.entries(g.roster || {}).filter(([u, r]) => r.t === myT && u !== mid()).map(([, r]) => r.n) : [];
   let html = '';
   if (g.state === 'lobby') html = `<div class="qz-s-wait">${team ? '' : '<div class="dot"></div>'}<h2>You're in, <span id="qzMe"></span>!</h2>
     ${team ? `<p>You're in <b style="color:${team.c}">Team ${team.n}</b>${mates.length ? ' with <span id="qzMates"></span>' : ''}.</p>` : isT ? '<p>Your teacher will put you in a team soon.</p>' : ''}
@@ -1928,7 +2017,7 @@ function renderStudentGame(){
   const send = a => {
     const ms = performance.now() - (qSeenAt[g.id + ':' + g.qi] || performance.now());
     myGA = {...myGA, ans: {...(myGA.ans || {}), [g.qi]: {a, ms: Math.round(ms)}}};
-    write('gameans/' + myStudent.group + '__' + me, myGA); renderStudentGame();
+    write('gameans/' + myStudent.group + '__' + mid(), myGA); renderStudentGame();
   };
   root.querySelectorAll('.qz-s-opt').forEach(b => b.onclick = () => send(Number(b.dataset.a)));
   const gf = $('#qzGap'); if (gf) { gf.onsubmit = e => { e.preventDefault(); const v = $('#qzIn').value.trim(); if (v) send(v); }; if (qDraft.k === sk) $('#qzIn').value = qDraft.v; $('#qzIn').focus(); }
@@ -1941,12 +2030,40 @@ function renderStudentGame(){
 }
 
 /* ================ SUBSCRIPTIONS ================ */
+let rawTasks = null, rawHw = null, keysIn = false, hwKeysIn = false, moved1 = false;
+function setTasks(){
+  if (!rawTasks || (teacher && !keysIn)) return; // never show or edit a task without its answers
+  tasks = new Map([...rawTasks].map(([id, t]) => [id, unhide(t, keys)]));
+  refresh('tasks'); if (teacher) { hideOld(); importLibrary(); }
+}
+function setHomework(){
+  if (!rawHw || (teacher && !hwKeysIn)) return;
+  homework = new Map([...rawHw].map(([id, t]) => [id, unhide(t, hwKeys)])); refresh('homework'); if (teacher) hideOld();
+}
+/* tasks saved before the answers were kept apart: move their answers once */
+async function hideOld(){
+  if (moved1 || !rawTasks || !rawHw || !keysIn || !hwKeysIn) return; moved1 = true;
+  for (const [pre, m] of [['tasks/', rawTasks], ['homework/', rawHw]]) for (const [id, t] of [...m]) if (!t.h && t.qs?.length) { try { await db.doc(pre + id).set(t); } catch(e){ console.warn('hide', e); moved1 = false; return; } }
+}
+const toMap = s => new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; }));
+/* student: the answers of one marked task, once the rules allow it */
+const askedKey = new Set();
+async function getKey(kind, id){
+  const m = kind === 'keys' ? keys : hwKeys, tag = kind + id; if (teacher || m.has(id) || askedKey.has(tag)) return; askedKey.add(tag);
+  try { const x = await db.doc(kind + '/' + id).get(); if (!x.exists) return; m.set(id, x.data().qs);
+    if (kind === 'keys') { if (tasks.has(id)) tasks.set(id, unhide(tasks.get(id), keys)); } else if (stuHw.has(id)) stuHw.set(id, unhide(stuHw.get(id), hwKeys));
+    updateStudentStatus(); updateStudentHw(); practiceData();
+  } catch(e){ if (e.code !== 'permission-denied') askedKey.delete(tag); }
+}
+const lostPoints = (t, g) => (t?.qs || []).some((q, i) => (g.m?.[i] ?? pts(q)) < pts(q));
+function wantKeys(){ if (teacher) return; for (const [id, g] of Object.entries(myGrade.tasks || {})) { const t = tasks.get(id); if (t?.h && lostPoints(t, g)) getKey('keys', id); } for (const g of hwGrades.values()) { const h = stuHw.get(g.hw); if (h?.h && !h.hideAns && lostPoints(h, g)) getKey('hwkeys', g.hw); } }
 function commonSubs(){
-  subs.push(db.collection('tasks').onSnapshot(s => {
-    tasks = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; }));
-    refresh('tasks');
-    if (teacher) importLibrary();
-  }, onErr));
+  rawTasks = rawHw = null; keysIn = hwKeysIn = false; keys = new Map(); hwKeys = new Map(); askedKey.clear();
+  subs.push(db.collection('tasks').onSnapshot(s => { rawTasks = toMap(s); setTasks(); wantKeys(); }, onErr));
+  if (teacher) {
+    subs.push(db.collection('keys').onSnapshot(s => { keys = new Map(s.docs.map(d => [d.id, d.data().qs || []])); keysIn = true; setTasks(); }, onErr));
+    subs.push(db.collection('hwkeys').onSnapshot(s => { hwKeys = new Map(s.docs.map(d => [d.id, d.data().qs || []])); hwKeysIn = true; setHomework(); }, onErr));
+  }
   if (teacher) {
     subs.push(db.collection('live').onSnapshot(s => {
       const prev = JSON.stringify(live);
@@ -2053,13 +2170,13 @@ function becomeTeacher(){
     pickLive();
     refresh('groups');
   }, onErr));
-  subs.push(db.collection('students').onSnapshot(s => { students = new Map(s.docs.map(d => [d.id, d.data()])); got.students = !s.metadata?.fromCache; refresh('students'); }, onErr));
+  subs.push(db.collection('students').onSnapshot(s => { { const all = s.docs.map(d => [d.id, d.data()]); students = new Map(all.filter(([, x]) => !x.as)); aliases = new Map(all.filter(([, x]) => x.as)); } got.students = !s.metadata?.fromCache; refresh('students'); }, onErr));
   subs.push(db.collection('answers').onSnapshot(s => { answers = new Map(s.docs.map(d => [d.id, d.data() || {}])); refresh('answers'); }, onErr));
   subs.push(db.collection('grades').onSnapshot(s => { grades = new Map(s.docs.map(d => [d.id, d.data() || {tasks:{}}])); refresh('grades'); }, onErr));
   subs.push(db.collection('game').onSnapshot(s => { games = new Map(s.docs.map(d => [d.id, d.data()])); refresh('game'); }, onErr));
   subs.push(db.collection('gameans').onSnapshot(s => { gameAns = new Map(s.docs.map(d => [d.id, d.data()])); refresh('gameans'); }, onErr));
   subs.push(db.collection('profiles').onSnapshot(s => { profiles = new Map(s.docs.map(d => [d.id, d.data()])); got.profiles = !s.metadata?.fromCache; refresh('profiles'); }, onErr));
-  subs.push(db.collection('homework').onSnapshot(s => { homework = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; })); refresh('homework'); }, onErr));
+  subs.push(db.collection('homework').onSnapshot(s => { rawHw = toMap(s); setHomework(); }, onErr));
   subs.push(db.collection('hwsubs').onSnapshot(s => { hwSubs = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwsubs'); }, onErr));
   subs.push(db.collection('hwgrades').onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwgrades'); }, onErr));
   if (tid) { // their account can be deleted while they are signed in
@@ -2075,8 +2192,8 @@ function becomeTeacher(){
 function startStudent(){
   stopSubs(); myAnsLoaded = false; myAns = {tasks: {}};
   if (!myStudent?.group) { myStudent = null; say('Please join your class again with your class code.'); location.hash = 'join'; return; }
-  commonSubs();
-  subs.push(db.doc('answers/' + me).onSnapshot(s => {
+  commonSubs(); ownCode();
+  subs.push(db.doc('answers/' + mid()).onSnapshot(s => {
     if (s.metadata && s.metadata.fromCache && !myAnsLoaded) return;
     const server = s.exists ? (s.data() || {}) : {};
     if (!myAnsLoaded) {
@@ -2084,10 +2201,10 @@ function startStudent(){
       myAnsLoaded = true;
       const first = {seen: myAns.seen};
       try { const v = JSON.parse(localStorage.getItem('pr') || 'null'); if (v) { first.pr = myAns.pr = mergeP(myAns.pr, v); localStorage.removeItem('pr'); } } catch(e){} // practice done before joining
-      patch('answers/' + me, first);
+      patch('answers/' + mid(), first);
       loadedCbs.splice(0).forEach(f => f());
       stuDrawn = null; renderStudent(); practiceData();
-    } else if (!saving('answers/' + me)) { // a second tab or another change: stay in step
+    } else if (!saving('answers/' + mid())) { // a second tab or another change: stay in step
       const t = curTask(), a = t && myAns.tasks?.[t.id], b = t && server.tasks?.[t.id];
       myAns = {...server, tasks: {...(server.tasks || {})}};
       if (t && b && !flushFn && (b.updated || 0) > (a?.updated || 0) && view() === 'class' && $('#sf')) { stuDrawn = null; renderStudent(); } else updateStudentStatus();
@@ -2095,14 +2212,14 @@ function startStudent(){
   }, onErr));
   subs.push(db.doc('game/' + myStudent.group).onSnapshot(s => { myGame = s.exists ? s.data() : null; refresh('game'); }, e => console.warn('game', e)));
   myGAReady = false; myGA = null;
-  subs.push(db.doc('gameans/' + myStudent.group + '__' + me).onSnapshot(s => { const first = !myGAReady; myGAReady = true; if (first) setTimeout(() => refresh('gameans')); const d = s.exists ? s.data() : null; if (d && (!myGA || myGA.game !== d.game || Object.keys(d.ans || {}).length > Object.keys(myGA.ans || {}).length)) { myGA = d; refresh('gameans'); } }, e => { console.warn('gameans', e); myGAReady = true; refresh('gameans'); }));
-  const hwA = new Map(), hwB = new Map(), mergeHw = () => { stuHw = new Map([...hwA, ...hwB]); refresh('homework'); };
+  subs.push(db.doc('gameans/' + myStudent.group + '__' + mid()).onSnapshot(s => { const first = !myGAReady; myGAReady = true; if (first) setTimeout(() => refresh('gameans')); const d = s.exists ? s.data() : null; if (d && (!myGA || myGA.game !== d.game || Object.keys(d.ans || {}).length > Object.keys(myGA.ans || {}).length)) { myGA = d; refresh('gameans'); } }, e => { console.warn('gameans', e); myGAReady = true; refresh('gameans'); }));
+  const hwA = new Map(), hwB = new Map(), mergeHw = () => { stuHw = new Map([...hwA, ...hwB].map(([k, h]) => [k, unhide(h, hwKeys)])); refresh('homework'); wantKeys(); };
   subs.push(db.query('homework', 'groups', 'array-contains', myStudent.group).onSnapshot(s => { hwA.clear(); s.docs.forEach(d => hwA.set(d.data().id || d.id, {...d.data(), id: d.data().id || d.id})); mergeHw(); }, e => console.warn('hw', e)));
   if (myStudent.pid) subs.push(db.query('homework', 'pids', 'array-contains', myStudent.pid).onSnapshot(s => { hwB.clear(); s.docs.forEach(d => hwB.set(d.data().id || d.id, {...d.data(), id: d.data().id || d.id})); mergeHw(); }, e => console.warn('hw2', e)));
   subs.push(db.query('hwsubs', 'owner', '==', mySid()).onSnapshot(s => { const fresh = new Map(s.docs.map(d => [d.id, d.data()])); for (const [k, v] of hwSubs) if (!fresh.has(k) || (v.updated || 0) > (fresh.get(k).updated || 0)) fresh.set(k, v); const id = hwShown && subId(hwShown, mySid()); hwStale = !flushFn && !!id && (fresh.get(id)?.updated || 0) > (hwSubs.get(id)?.updated || 0); hwSubs = fresh; refresh('hwsubs'); hwStale = false; }, e => console.warn('hwsubs', e)));
-  subs.push(db.query('hwgrades', 'owner', '==', mySid()).onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwgrades'); }, e => console.warn('hwgrades', e)));
-  subs.push(db.doc('grades/' + me).onSnapshot(s => {
-    myGrade = s.exists ? {tasks:{}, ...s.data()} : {tasks:{}};
+  subs.push(db.query('hwgrades', 'owner', '==', mySid()).onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); wantKeys(); refresh('hwgrades'); }, e => console.warn('hwgrades', e)));
+  subs.push(db.doc('grades/' + mid()).onSnapshot(s => {
+    myGrade = s.exists ? {tasks:{}, ...s.data()} : {tasks:{}}; wantKeys();
     updateStudentStatus();
     if (!curTask() && view() === 'class' && !gameActive()) renderStudent(true); practiceData();
   }, () => {}));
@@ -2127,7 +2244,9 @@ onAuthStateChanged(auth, async u => {
     } else if (teacherUid === u.uid) setTid('');
     if (teacherUid === u.uid || myT) { becomeTeacher(); if (['home','join','teacher','class',''].includes(view())) location.hash = 'today'; }
   } else if (u && u.isAnonymous) {
-    try { const s = await getSure('students/' + u.uid, u); if (joining) return; if (s.exists) { myStudent = s.data(); startStudent(); if ( !location.hash || (location.hash === '#home' && !booted)) location.hash = 'class'; } }
+    try { const s = await getSure('students/' + u.uid, u); if (joining) return; if (s.exists) { myStudent = s.data();
+      if (myStudent.as) { const f = await getSure('students/' + myStudent.as, u); if (!f.exists) { try { await db.doc('students/' + u.uid).delete(); } catch(e){} myStudent = null; say('Please join your class again.'); booted = true; route(); return; } const x = f.data(); if (x.code !== myStudent.code || x.group !== myStudent.group || x.name !== myStudent.name) { myStudent = {...x, as: myStudent.as, bk: myStudent.bk}; try { await db.doc('students/' + u.uid).set(myStudent); } catch(e){} } }
+      startStudent(); if ( !location.hash || (location.hash === '#home' && !booted)) location.hash = 'class'; } }
     catch(e){ return; }
   }
   booted = true;
