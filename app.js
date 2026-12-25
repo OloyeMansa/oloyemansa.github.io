@@ -1,8 +1,8 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=27';
-import { qrcode } from './qrcode.js?v=27';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=27';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=27';
+import { ic } from './icons.js?v=28';
+import { qrcode } from './qrcode.js?v=28';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=28';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=28';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -240,6 +240,8 @@ function renderPrivacy(){
   <p>Everyone who visits the website can see your review and the name you give. You can delete it yourself on the home page, on the same device.</p>
   <h2>If you are a teacher here</h2>
   <p>The website saves your name, your username and everything you make for your class. Google keeps your password in a protected form, and nobody can read it. The owner of this website can delete your profile and your class data. Ask the owner if you want that.</p>
+  <h2>Video calls</h2>
+  <p>The "Join video call" button opens another website, for example Yandex Telemost. That website has its own privacy rules. This website does not record or save the call.</p>
   <h2>Why it is saved</h2>
   <p>So your teacher can give you exercises, mark your work and help you improve.</p>
   <h2>Who can see it</h2>
@@ -416,7 +418,7 @@ async function deleteTeacher(x){
     for (const [k, v] of [...invites]) if (v.tid === x.tid && k !== mark) await db.doc('invites/' + k).delete();
     const all = async q => { const r = await getDocs(q); await Promise.all(r.docs.map(d => deleteDoc(d.ref))); };
     await all(query(collection(fs, 'codes'), where('t', '==', x.tid))); // first, so nobody can join or write
-    for (const c of ['groups','students','answers','grades','tasks','live','game','gameans','profiles','homework','hwsubs','hwgrades','settings']) await all(collection(fs, `t/${x.tid}/${c}`));
+    for (const c of ['groups','students','answers','grades','tasks','live','game','gameans','profiles','homework','hwsubs','hwgrades','settings','pics']) await all(collection(fs, `t/${x.tid}/${c}`));
     await db.doc('invites/' + mark).delete();
     say(`${x.name}'s profile was deleted.`, 5000);
   } catch(e){ say('It is not finished: ' + (e.message || e) + '. Press Delete again.'); }
@@ -428,7 +430,7 @@ function boardHTML(t, showKey){
   return `<div class="board"><h2>${esc(t.title)}</h2>${t.ins?`<p class="ins">${esc(t.ins)}</p>`:''}${passageHTML(t)}<ol>${(t.qs||[]).map(q => {
     let p = esc(q.p);
     if (GAP.test(q.p)) p = esc(q.p).replace(GAP, '<span class="gap"></span>');
-    let extra = '';
+    p += picHTML(q); let extra = '';
     if (q.t==='mc') extra = `<div class="opts">${(q.o||[]).map((o,i) => `<span class="${showKey && i===Number(q.k)?'k':''}">${esc(o)}</span>`).join('')}</div>`;
     if (q.t==='order' && !showKey) extra = `<div class="opts">${(tilesHTML(keyText(q)).match(/class="tok">[^<]*/g) || []).map(x => `<span>${x.slice(12)}</span>`).join('')}</div>`;
     if (q.t==='listen') extra = sayBtns(keyText(q));
@@ -450,7 +452,7 @@ function renderLive(){
   const done = list.filter(s => s.st === 'submitted').length;
   root.innerHTML = `<main>
   <div class="bar t"><div class="grow"><h1>${old ? 'Marking' : 'Live class'}</h1>
-    <div class="bar" style="margin:6px 0 0">${groupSelect()}<button class="ghost sm" id="bInv">${ic('qr-code', 18)} ${esc(gcode() || '…')}</button><button class="ghost sm" id="bTools">${ic('timer', 18)} Class tools</button></div></div>
+    <div class="bar" style="margin:6px 0 0">${groupSelect()}<button class="ghost sm" id="bInv">${ic('qr-code', 18)} ${esc(gcode() || '…')}</button><button class="ghost sm" id="bTools">${ic('timer', 18)} Class tools</button>${callURL(live) ? callBtn(callURL(live), 'Video call', 'line sm') : `<button class="ghost sm" id="bCall">${ic('video', 18)} Add video call</button>`}</div></div>
     ${t ? `<button id="bKey" class="ghost">${showKeyOn?'Hide answers':'Show answers'}</button>
     ${old ? '<button id="bBack" class="ghost">Back to live class</button>' : `<button id="bLock" class="ghost">${live.locked?'Unlock answers':'Lock answers'}</button>`}
     <button id="bPres" class="pri">Present</button>
@@ -468,17 +470,17 @@ function renderLive(){
     </aside>
   </div><button class="xb exitp" id="exP" aria-label="Stop presenting">${ic('x')}</button></main>`;
   bindGroupSelect(); $('#exP').onclick = togglePresent;
-  $('#bInv').onclick = () => inviteDialog(curGroup); $('#bTools').onclick = toolsDialog;
+  $('#bInv').onclick = () => inviteDialog(curGroup); $('#bTools').onclick = toolsDialog; $('#bCall')?.addEventListener('click', () => curGroup && callDialog(curGroup));
   root.querySelectorAll('[data-push]').forEach(b => b.onclick = () => sendTask(b.dataset.push));
   bindUnmarked(); bindGameOpen();
   $('#bBack')?.addEventListener('click', () => { markTask = null; renderLive(); });
   if (!t) return;
   $('#bKey').onclick = () => { showKeyOn = !showKeyOn; renderLive(); };
-  if (!old) $('#bLock').onclick = () => write(liveDoc(), {...live, locked: !live.locked});
+  if (!old) $('#bLock').onclick = () => patch(liveDoc(), {locked: !live.locked});
   if (!old) $('#bClose').onclick = async () => {
     const n = studentsFor(t).filter(s => s.st === 'submitted' && !(grades.get(s.id)?.tasks || {})[t.id]).length;
     if (n) { const r = await ask('End this task?', `${n} student${n === 1 ? ' has' : 's have'} handed in and ${n === 1 ? "doesn't" : "don't"} have a mark yet.`, ['Mark first', 'End, mark later']); if (r !== 1) return; say('You can mark it later. It is under "Not marked yet" here and on Today.', 6000); }
-    write(liveDoc(), {taskId: null, at: Date.now()}); };
+    patch(liveDoc(), {taskId: null, at: Date.now()}); };
   $('#bPres').onclick = togglePresent;
   $('#bQuiz')?.addEventListener('click', () => startQuiz(t.id));
   $('#bTeam')?.addEventListener('click', () => startQuiz(t.id, 20, 'teams'));
@@ -508,7 +510,7 @@ async function sendTask(id){
     if (r === 0) { use = uid(); const c = {...structuredClone(t), id: use, title: t.title.replace(/ \(again\)$/, '') + ' (again)', created: Date.now(), updated: Date.now()}; delete c.lesson; tasks.set(use, c); write('tasks/' + use, c); }
   }
   closeGame(); markTask = null; showKeyOn = false;
-  live = {taskId: use, at: Date.now(), locked: false}; lives.set(curGroup, live); write(liveDoc(), live);
+  { const go = {taskId: use, at: Date.now(), locked: false}; live = {...live, ...go}; lives.set(curGroup, live); patch(liveDoc(), go); }
   if (view() === 'live') renderLive(); else location.hash = 'live';
   return true;
 }
@@ -568,7 +570,7 @@ function deckNext(box, key, items, from){
   else say(items.some(x => x.st === 'work' || x.st === 'none') ? 'Everyone who handed in is marked.' : 'Everyone is marked.', 3500);
 }
 /* one row of a card: right answers fold away, writing gets big point buttons */
-const qaRow = (q, i) => `<div class="qa ${q.t === 'write' ? 'wr' : ''}"><span class="hint">${i+1}.</span><span><small class="qx">${esc(['order','listen'].includes(q.t) ? TYPES[q.t] : q.p)}</small><span class="ans"></span></span><input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})">${q.t === 'write' && pts(q) <= 10 ? `<div class="ptb" role="group" aria-label="Points for question ${i+1}">${Array.from({length: Math.floor(pts(q)) + 1}, (_, n) => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div>` : ''}</div>`;
+const qaRow = (q, i) => `<div class="qa ${q.t === 'write' ? 'wr' : ''}"><span class="hint">${i+1}.</span><span><small class="qx">${esc(['order','listen'].includes(q.t) ? TYPES[q.t] : q.p)}</small>${q.t === 'write' ? picHTML(q, 'sm') : ''}<span class="ans"></span></span><input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})">${q.t === 'write' && pts(q) <= 10 ? `<div class="ptb" role="group" aria-label="Points for question ${i+1}">${Array.from({length: Math.floor(pts(q)) + 1}, (_, n) => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div>` : ''}</div>`;
 const cardFoot = `<button type="button" class="ghost sm fold"></button><div class="foot"><div class="tot"><span class="stamp"></span><span class="hint sum"></span></div>
   <div class="tot"><input class="cm" placeholder="Comment for the student (optional)" aria-label="Comment"><button class="red ret">Return mark</button></div></div>`;
 function bindCard(el){
@@ -674,6 +676,64 @@ function returnAll(){
   updateCards();
 }
 
+/* ================ VIDEO CALL LINK ================
+   One link for each group (Telemost, or any other call website), kept in live/<group>.call so students can read it. */
+const callURL = l => /^https:\/\/\S+$/.test(l?.call || '') ? l.call : '';
+function cleanCall(v){ v = String(v || '').trim(); if (!v) return ''; const m = v.match(/https?:\/\/\S+/); v = m ? m[0].replace(/^http:/, 'https:') : 'https://' + v; try { const u = new URL(v); return /\./.test(u.hostname) && !/\s/.test(v) ? u.href : null; } catch(e){ return null; } }
+const callBtn = (u, label, cls) => `<a class="btn ${cls}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('video', 18)} ${label}</a>`;
+const drawCall = () => { const b = $('#vc'); if (!b) return; const u = callURL(live), h = u ? callBtn(u, 'Join video call', 'line') : ''; if (b._h !== h) { b._h = h; b.innerHTML = h; } };
+function callDialog(id){
+  const d = dialog(`<h2>Video call for ${esc(gName(id))}</h2><ol class="stl"><li>Open Telemost and start a new video meeting.</li><li>Copy its link.</li><li>Paste it here.</li></ol>
+    <form class="set" id="vcF"><div><label for="vcI">Meeting link</label><input id="vcI" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(callURL(lives.get(id)))}" placeholder="https://telemost.yandex.ru/j/…"></div><p class="err" id="vcE" role="alert"></p><button class="pri" type="submit">Save link</button></form>
+    <p class="hint">Students in this group see a "Join video call" button. You can use the same link for every lesson.</p>`);
+  d.querySelector('#vcF').onsubmit = e => { e.preventDefault(); const u = cleanCall($('#vcI').value); if (u === null) { $('#vcE').textContent = 'This is not a link. Copy the whole link from Telemost.'; return; } d.close(); saveCall(id, u); };
+}
+function saveCall(id, u){ lives.set(id, {...(lives.get(id) || {}), call: u}); patch('live/' + id, {call: u}); pickLive(); say(u ? 'Video call link saved.' : 'Video call link removed.', 3000); if (view() === 'live') renderLive(); }
+
+/* ================ PICTURES IN QUESTIONS ================
+   A question holds img: {id, w, h}; the picture itself is in pics/<id> and is loaded only when it is shown. */
+const picHTML = (q, cls) => q?.img?.id ? `<img class="qimg ${cls || ''}" data-pic="${esc(q.img.id)}" width="${Number(q.img.w) || 4}" height="${Number(q.img.h) || 3}" alt="Picture for this question">` : '';
+const picCache = new Map(), OKPIC = /^data:image\/(webp|jpeg|png);base64,/;
+function loadPic(img){
+  const id = img.dataset.pic, c = picCache.get(id); if (typeof c === 'string') { img.src = c; return; }
+  const p = c || db.doc('pics/' + id).get().then(x => { const d = x.exists ? x.data().d : ''; if (!OKPIC.test(d)) throw new Error('no picture'); picCache.set(id, d); return d; });
+  if (!c) { picCache.set(id, p); p.catch(e => { picCache.delete(id); if (!/no picture|denied/.test(e.message)) setTimeout(() => document.querySelectorAll(`img[data-pic="${id}"]:not([src])`).forEach(loadPic), 5000); }); }
+  p.then(d => { img.src = d; }, () => {});
+}
+new MutationObserver(l => { if (l.some(m => m.addedNodes.length)) document.querySelectorAll('img[data-pic]:not([src])').forEach(loadPic); }).observe(document.body, {childList: true, subtree: true});
+async function shrinkPic(file){
+  const url = URL.createObjectURL(file), im = new Image();
+  try { im.src = url; await im.decode(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  for (let side = 1000, q = .82; ; ) {
+    const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    let d = c.toDataURL('image/webp', q); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', q);
+    if (d.length < 180000 || side < 400) return {d, w: c.width, h: c.height};
+    if (q > .6) q -= .12; else side *= .8;
+  }
+}
+const picBox = q => `<div class="qpic">${picHTML(q, 'sm')}<button type="button" class="ghost sm" data-pa>${ic('image', 18)} ${q.img ? 'Change picture' : 'Add picture'}</button>${q.img ? '<button type="button" class="ghost sm" data-pr>Remove picture</button>' : ''}</div>`;
+function setPic(qe, img){ if (img) qe.dataset.img = JSON.stringify(img); else delete qe.dataset.img; qe.querySelector('.qpic').outerHTML = picBox({img}); qe.dispatchEvent(new Event('input', {bubbles: true})); }
+document.addEventListener('click', e => {
+  const qe = e.target.closest('.qe'), a = e.target.closest('[data-pa]');
+  if (e.target.closest('[data-pr]')) return setPic(qe, null);
+  if (!a) { const im = e.target.closest('img.qimg[src]'); if (im && !im.closest('.qz-wrap')) dialog(`<img class="full" src="${esc(im.src)}" alt="Picture for this question">`, 'picd'); return; }
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+  f.onchange = async () => {
+    const file = f.files[0], box = qe.querySelector('.qpic'); if (!file) return;
+    box.classList.add('busy'); a.disabled = true; a.textContent = 'Adding picture…';
+    const fail = m => { box.classList.remove('busy'); if (qe.isConnected) { a.disabled = false; a.innerHTML = `${ic('image', 18)} Add picture`; } say(m, 5000); };
+    let p; try { p = await shrinkPic(file); } catch(x){ return fail('This picture did not open. Try a JPG or PNG picture.'); }
+    const id = secret().slice(0, 16);
+    try { await Promise.race([db.doc('pics/' + id).set({d: p.d, at: Date.now()}), wait(25000).then(() => { throw new Error('slow'); })]); } catch(x){ return fail('The picture was not saved. Check your internet and try again.'); }
+    picCache.set(id, p.d); if (!qe.isConnected) return say('The question changed while the picture was loading. Add the picture again.', 5000);
+    setPic(qe, {id, w: p.w, h: p.h});
+  };
+  f.click();
+});
+/* delete pictures that no task or homework uses any more */
+function gcPics(qs){ for (const q of qs || []) { const id = q.img?.id; if (id && ![...tasks.values(), ...homework.values(), editing, hwEditing].some(t => t?.qs?.some(x => x.img?.id === id))) db.doc('pics/' + id).delete().catch(() => {}); } }
+
 /* ================ TEACHER: TASKS ================ */
 let levelFilter = 'all', taskFind = '';
 function renderTasks(){
@@ -703,7 +763,7 @@ function renderTasks(){
   root.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { const t = tasks.get(b.dataset.hw); openHwEditor({id: uid(), title: t.title, ins: t.ins || '', text: t.text || '', due: '', groups: curGroup ? [curGroup] : [], pids: [], qs: structuredClone(t.qs || [])}); });
   root.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(tasks.get(b.dataset.dup)); c.id = uid(); c.title = (c.title || '') + ' (copy)'; c.created = Date.now(); delete c.src; write('tasks/' + c.id, c); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    if (b.dataset.sure) { db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); for (const [gid, l] of lives) if (l.taskId === b.dataset.del) write('live/' + gid, {taskId: null, at: Date.now()}); }
+    if (b.dataset.sure) { const oldQs = tasks.get(b.dataset.del)?.qs; db.doc('tasks/' + b.dataset.del).delete().catch(e => say('Could not delete: ' + e.message)); for (const [gid, l] of lives) if (l.taskId === b.dataset.del) patch('live/' + gid, {taskId: null, at: Date.now()}); tasks.delete(b.dataset.del); gcPics(oldQs); }
     else { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; } }, 3500); }
   });
   if (editing) drawEditor();
@@ -753,13 +813,13 @@ function drawEditor(){
     const d = {...(t.lesson != null ? {lesson: t.lesson} : {}), ...(t.src ? {src: t.src} : {}), id: t.id, title: t.title.trim(), ins: t.ins.trim(), text: (t.text||'').trim(), level: t.level.trim(), qs: t.qs, created: t.created || Date.now(), updated: Date.now()};
     const n = [...answers.values()].filter(a => a.tasks?.[t.id]?.a?.length).length;
     if (n && moved(tasks.get(t.id)?.qs, d.qs)) { const r = await askMoved(n); if (r === null) return; if (r === 0) { d.id = uid(); d.title += ' (new)'; d.created = Date.now(); delete d.lesson; } }
-    write('tasks/' + d.id, d); tasks.set(d.id, d);
-    editing = null; try { sessionStorage.removeItem('draft'); } catch(e){}
+    const oldQs = tasks.get(d.id)?.qs; write('tasks/' + d.id, d); tasks.set(d.id, d);
+    editing = null; gcPics(oldQs); try { sessionStorage.removeItem('draft'); } catch(e){}
     renderTasks(); if (push) sendTask(d.id);
   };
   ed.onsubmit = e => { e.preventDefault(); save(false); };
   $('#eSP').onclick = () => save(true);
-  $('#eX').onclick = () => { editing = null; try { sessionStorage.removeItem('draft'); } catch(e){} w.innerHTML = ''; };
+  $('#eX').onclick = () => { const q = editing.qs; editing = null; gcPics(q); try { sessionStorage.removeItem('draft'); } catch(e){} w.innerHTML = ''; };
 }
 function qEditor(q, i){
   const body = q.t === 'mc'
@@ -769,10 +829,11 @@ function qEditor(q, i){
     : q.t === 'order' || q.t === 'listen'
     ? `<div><label for="k${i}">${q.t === 'order' ? 'The correct sentence. Students get its words mixed up' : 'The sentence the website reads aloud. Students write it'}</label><input class="qk" id="k${i}" value="${esc(q.k)}" placeholder="I usually get up at seven."></div>`
     : `<p class="hint" style="margin:0">Students write freely; you give the points when marking.</p>`;
-  return `<div class="qe"><div class="top"><b>Q${i+1}</b><select class="qt" data-i="${i}" aria-label="Question type">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${q.t===k?'selected':''}>${v}</option>`).join('')}</select>
+  return `<div class="qe" ${q.img ? `data-img="${esc(JSON.stringify(q.img))}"` : ''}><div class="top"><b>Q${i+1}</b><select class="qt" data-i="${i}" aria-label="Question type">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${q.t===k?'selected':''}>${v}</option>`).join('')}</select>
     <span style="margin-left:auto"></span><button type="button" class="ghost" data-up="${i}" aria-label="Move question up" ${i?'':'disabled'}>↑</button><button type="button" class="ghost" data-rm="${i}">Remove</button></div>
     <div class="two"><div><label for="p${i}">${q.t==='gap' ? 'Sentence. Type ___ where the gap goes' : 'Question'}</label><textarea class="qp" id="p${i}" rows="2">${esc(q.p)}</textarea></div>
     <div><label for="pt${i}">Points</label><input class="qpts" id="pt${i}" type="number" min="0.5" step="0.5" value="${esc(pts(q))}"></div></div>
+    ${picBox(q)}
     ${body}</div>`;
 }
 
@@ -881,6 +942,7 @@ function renderSettings(){
     <p class="hint" style="margin:0">Make one group for each level or class. Each group has its own code, so a task you send only reaches that group. Students go to <b>${esc(link)}</b>, press <b>Join class</b> and type their group's code.</p>
     ${groupList().map(([id, g]) => `<div class="grow-row qe" data-g="${esc(id)}">
       <div class="meta"><div><label>Group name</label><input class="gN" maxlength="40" value="${esc(g.name)}"></div><div><label>Level</label><input class="gL" maxlength="12" value="${esc(g.level)}" placeholder="A1"></div></div>
+      <div><label>Video call link (Telemost)</label><input class="gV" inputmode="url" autocapitalize="none" spellcheck="false" value="${esc(callURL(lives.get(id)))}" placeholder="https://telemost.yandex.ru/j/…"></div>
       <div class="bar"><span class="codebox" style="font-size:34px">${esc(g.code)}</span><span class="grow"></span>
         <button class="ghost gSave">Save</button><button class="ghost gQR">${ic('qr-code', 18)} Invite</button><button class="ghost gCopy">Copy join link</button><button class="ghost gNew">New code</button><button class="ghost gDel">Delete</button></div>
       <p class="hint" style="margin:0">Join link: ${esc(link)}?code=${esc(g.code)}#join</p>
@@ -904,7 +966,8 @@ function renderSettings(){
   bindTeacherReviews(); bindTeachers();
   root.querySelectorAll('[data-g]').forEach(row => {
     const id = row.dataset.g, g = () => groups.get(id) || {};
-    row.querySelector('.gSave').onclick = () => { write('groups/' + id, {...g(), name: row.querySelector('.gN').value.trim() || 'Group', level: row.querySelector('.gL').value.trim()}); say('Group saved.', 2000); };
+    row.querySelector('.gSave').onclick = () => { const v = row.querySelector('.gV'), u = cleanCall(v.value); if (u === null) { v.focus(); say('The video call link is not a link. Copy the whole link from Telemost.', 5000); return; } if (v.value !== v.defaultValue) saveCall(id, u);
+      write('groups/' + id, {...g(), name: row.querySelector('.gN').value.trim() || 'Group', level: row.querySelector('.gL').value.trim()}); say('Group saved.', 2000); };
     row.querySelector('.gQR').onclick = () => inviteDialog(id);
     row.querySelector('.gCopy').onclick = async () => { try { await navigator.clipboard.writeText(`${link}?code=${g().code}#join`); say('Join link copied.', 2500); } catch(e){ say('Copy did not work — select the link instead.', 3000); } };
     row.querySelector('.gNew').onclick = async e => { const b = e.currentTarget;
@@ -943,6 +1006,7 @@ function renderPreview(){
 let stuDrawn = null, saveT = null;
 function renderStudent(force){
   if (view() !== 'class') return;
+  drawCall();
   if (gameActive() && !myGAReady) { stuDrawn = null; root.innerHTML = '<main><p class="hint">Loading the game…</p></main>'; return; }
   if (gameActive()) { ensureGameJoin(); if (force) stuDrawn = null; renderStudentGame(); return; }
   if (String(stuDrawn || '').split(':').length > 2) { stuDrawn = null; clearInterval(quizTimer); quizTimer = null; }
@@ -950,7 +1014,7 @@ function renderStudent(force){
   const key = t ? t.id + ':' + (t.updated || 0) : 'none';
   if (!force && stuDrawn === key && $('#stu')) { updateStudentStatus(); return; }
   stuDrawn = key;
-  root.innerHTML = `<main><div id="stu"></div></main>`;
+  root.innerHTML = `<main><div id="vc"></div><div id="stu"></div></main>`; drawCall();
   drawStudentTask($('#stu'), t, {});
 }
 function drawStudentHome(box){
@@ -1033,6 +1097,7 @@ function sqHTML(q, i, a){
   } else {
     inner = `<div class="p">${i+1}. ${esc(q.p)}</div><textarea id="a${i}" rows="6" aria-label="Your writing for question ${i+1}">${esc(a || '')}</textarea><div class="hint" id="wc${i}"></div>`;
   }
+  if (q.img) { const at = inner.indexOf('</div>') + 6; inner = inner.slice(0, at) + picHTML(q) + inner.slice(at); }
   return `<div class="sq" data-i="${i}">${inner}<div class="fbw"></div></div>`;
 }
 function saveMine(tid, entry){
@@ -1077,7 +1142,7 @@ document.addEventListener('input', e => { if (e.target.matches && e.target.match
 
 /* ================ PRACTICE ================ */
 function myMistakes(){
-  const out = [], can = q => q.t !== 'write' && (q.t !== 'listen' || canSpeak()) && (q.t === 'mc' ? (q.o||[]).length > 1 : keyText(q));
+  const out = [], can = q => q.t !== 'write' && !q.img && (q.t !== 'listen' || canSpeak()) && (q.t === 'mc' ? (q.o||[]).length > 1 : keyText(q));
   const add = (pre, t, g) => (t?.qs || []).forEach((q, i) => { if (can(q) && g.m && g.m[i] !== undefined && g.m[i] < pts(q)) out.push({id: `${pre}_${t.id}_${i}`, q, title: t.title}); });
   for (const [tid, g] of Object.entries(myGrade.tasks || {})) add('t', tasks.get(tid), g);
   for (const g of hwGrades.values()) { const h = stuHw.get(g.hw); if (h && !h.hideAns) add('h', h, g); }
@@ -1236,21 +1301,22 @@ function bindPaste(ed, add){
   g('#psC').onclick = () => copyText(`Write ${g('#psN').value || 10} English exercises for my students.\nLevel: ${g('#psL').value || 'B1'}\nTopic: ${g('#psT').value || '(write your topic here)'}\n\nEvery question must have only one correct answer. Use natural, original sentences. Mix the question types. Reply with only the questions, in exactly this format:\n\nTitle: a short title\n1. She ___ to school yesterday.\na) go\nb) went *\nc) gone\n2. I ___ (eat) rice for lunch. = ate\n3. ORDER: I usually get up at seven.\n4. LISTEN: My brother works in a bank.\n5. WRITE: Describe your last weekend in three sentences.\n\nRules: put * after the correct option and vary its position. For a gap, write the answer after =, with other accepted answers separated by /. ORDER is a sentence the students put in order. LISTEN is a sentence the website reads aloud.`, 'Request copied. Paste it into a Claude chat.');
   g('#psA').onclick = () => { const r = parsePaste(g('#psX').value); if (!r.qs.length) { g('#psM').textContent = 'No questions found. Start each one with a number, like "1."'; return; } add(r); say(`Added ${r.qs.length} question${r.qs.length === 1 ? '' : 's'}.` + (r.bad.length ? ` Check the right answer for question ${r.bad.join(', ')} of the ones you pasted.` : ' Check them, then save.'), 7000); };
 }
-const qProblem = qs => { const i = qs.findIndex(q => !q.p.trim() || (q.t === 'mc' && q.o.length < 2) || (['gap','order','listen'].includes(q.t) && !String(q.k || '').trim())); if (i < 0) return ''; const q = qs[i]; return `Question ${i + 1} needs ${!q.p.trim() ? 'its text' : q.t === 'mc' ? 'at least two options' : q.t === 'gap' ? 'a correct answer' : 'the sentence'}.`; };
+const qProblem = qs => { if ($('.qpic.busy')) return 'Wait a moment. A picture is still being added.'; const i = qs.findIndex(q => !q.p.trim() || (q.t === 'mc' && q.o.length < 2) || (['gap','order','listen'].includes(q.t) && !String(q.k || '').trim())); if (i < 0) return ''; const q = qs[i]; return `Question ${i + 1} needs ${!q.p.trim() ? 'its text' : q.t === 'mc' ? 'at least two options' : q.t === 'gap' ? 'a correct answer' : 'the sentence'}.`; };
 const NEWQ = {mc: () => ({t:'mc',p:'',o:['','',''],k:0,pts:1}), gap: () => ({t:'gap',p:'',k:'',pts:1}), order: () => ({t:'order',p:'Put the words in the right order.',k:'',pts:1}), listen: () => ({t:'listen',p:'Listen and write what you hear.',k:'',pts:1}), write: () => ({t:'write',p:'',pts:5})};
 const ADDQ = `<div class="bar addq"><span class="hint">Add:</span>${Object.entries({mc:'Multiple choice',gap:'Gap fill',order:'Word order',listen:'Listening',write:'Writing'}).map(([k, l]) => `<button type="button" class="ghost sm" data-add="${k}">+ ${l}</button>`).join('')}</div>`;
 
 /* ================ SHARED QUESTION EDITOR HELPERS ================ */
 function parseQs(box){
   return [...box.querySelectorAll('.qe')].map(el => {
+    let img; try { img = JSON.parse(el.dataset.img || 'null') || undefined; } catch(e){} const im = img ? {img} : {};
     const t = el.querySelector('.qt').value, p = el.querySelector('.qp').value, pt = Number(el.querySelector('.qpts').value) || 1;
     if (t === 'mc') {
       const lines = el.querySelector('.qo').value.split('\n').map(s => s.trim()).filter(Boolean);
       let k = lines.findIndex(l => l.startsWith('*')); if (k < 0) k = 0;
-      return {t, p, o: lines.map(l => l.replace(/^\*\s*/, '')), k, pts: pt};
+      return {t, p, o: lines.map(l => l.replace(/^\*\s*/, '')), k, pts: pt, ...im};
     }
-    if (KEYED.includes(t)) return {t, p: p || NEWQ[t]().p, k: el.querySelector('.qk')?.value || '', pts: pt};
-    return {t, p, pts: pt};
+    if (KEYED.includes(t)) return {t, p: p || NEWQ[t]().p, k: el.querySelector('.qk')?.value || '', pts: pt, ...im};
+    return {t, p, pts: pt, ...im};
   });
 }
 const fmtDue = d => { if (!d) return 'No due date'; const x = new Date(d + 'T00:00'); return isNaN(x) ? d : x.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'}); };
@@ -1431,6 +1497,7 @@ function renderHomeworkT(){
   root.querySelectorAll('[data-hedit]').forEach(b => b.onclick = () => openHwEditor(structuredClone(homework.get(b.dataset.hedit))));
   root.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure? Delete'; b.className = 'red sm'; return; }
+    const oldQs = homework.get(b.dataset.hdel)?.qs; homework.delete(b.dataset.hdel); gcPics(oldQs);
     db.doc('homework/' + b.dataset.hdel).delete().catch(e => say('Could not delete: ' + e.message));
   });
   if (hwEditing) drawHwEditor();
@@ -1478,10 +1545,10 @@ function drawHwEditor(){
     const d = {id: h.id, title: h.title.trim(), ins: h.ins.trim(), text: (h.text||'').trim(), hideAns: !!h.hideAns, due: h.due || '', groups: h.groups, pids: h.pids, qs: h.qs, created: h.created || Date.now(), updated: Date.now()};
     const n = [...hwSubs.values()].filter(x => x.hw === h.id && x.a?.length).length;
     if (n && moved(homework.get(h.id)?.qs, d.qs)) { const r = await askMoved(n); if (r === null) return; if (r === 0) { d.id = uid(); d.title += ' (new)'; d.created = Date.now(); } }
-    write('homework/' + d.id, d); homework.set(d.id, d);
+    const oldQs = homework.get(d.id)?.qs; write('homework/' + d.id, d); homework.set(d.id, d); setTimeout(() => gcPics(oldQs));
     hwEditing = null; renderHomeworkT(); say('Homework saved. Students see it under Homework.', 4000);
   };
-  $('#hX').onclick = () => { hwEditing = null; w.innerHTML = ''; };
+  $('#hX').onclick = () => { const q = hwEditing.qs; hwEditing = null; gcPics(q); w.innerHTML = ''; };
 }
 
 /* ================ HOMEWORK: teacher marking ================ */
@@ -1719,13 +1786,13 @@ function renderQuizHost(){
     const answered = players.filter(p => p.ans[g.qi] !== undefined).length;
     body = `<div class="qz-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span class="qz-tleft" id="qzT">${g.dur}</span><span>${answered} / ${players.length} answered</span></div>
       <div class="qz-timebar"><b id="qzBar"></b></div>
-      <h1 class="qz-prompt">${esc(q.p).replace(GAP, '<span class="qz-gap">_____</span>')}</h1>
+      ${picHTML(q)}<h1 class="qz-prompt">${esc(q.p).replace(GAP, '<span class="qz-gap">_____</span>')}</h1>
       ${q.t === 'mc' ? `<div class="qz-opts">${(q.o||[]).map((o,i) => `<div class="qz-opt" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span>${esc(o)}</div>`).join('')}</div>` : `<p class="qz-type">Type your answer on your phone</p>`}</div>`;
   } else if (g.state === 'reveal' && q) {
     const counts = (q.o || []).map((_, i) => players.filter(p => p.ans[g.qi] && Number(p.ans[g.qi].a) === i).length);
     const right = players.filter(p => p.ans[g.qi] && autoMark(q, p.ans[g.qi].a)).length;
     body = `<div class="qz-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span id="qzAuto"></span><span>${right} of ${players.length} got it right</span></div>
-      <h1 class="qz-prompt">${esc(q.p).replace(GAP, `<span class="qz-gap ok">${esc(keyText(q))}</span>`)}</h1>
+      ${picHTML(q)}<h1 class="qz-prompt">${esc(q.p).replace(GAP, `<span class="qz-gap ok">${esc(keyText(q))}</span>`)}</h1>
       ${q.t === 'mc' ? `<div class="qz-opts">${(q.o||[]).map((o,i) => `<div class="qz-opt ${i === Number(q.k) ? 'right' : 'dim'}" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span>${esc(o)}<span class="qz-n">${counts[i]}</span></div>`).join('')}</div>`
         : `<p class="qz-type">Answer: <b>${esc(keyText(q))}</b></p>`}
       ${isT ? teamBarsHTML(teamTotals(g, g.qi), false) : ''}</div>`;
@@ -1842,7 +1909,7 @@ function renderStudentGame(){
     else if (g.pausedAt) html = `<div class="qz-s-wait"><h2>Paused</h2><p>Look at your teacher. Your time has stopped.</p></div>`;
     else html = `<div class="qz-s-q"><div class="qz-top"><span>Question ${g.qi + 1} of ${g.n}</span><span id="qzSL"></span></div><div class="qz-timebar"><b id="qzSB"></b></div>
       ${t.text ? `<details class="qz-txt"><summary>Show the text</summary>${passageHTML(t)}</details>` : ''}
-      <p class="qz-s-prompt">${esc(q.p).replace(GAP, '_____')}</p>
+      ${picHTML(q)}<p class="qz-s-prompt">${esc(q.p).replace(GAP, '_____')}</p>
       ${q.t === 'mc' ? `<div class="qz-s-opts">${(q.o||[]).map((o,i) => `<button class="qz-s-opt" data-a="${i}" style="--c:${QCOL[i % 6][0]}"><span class="qz-sh">${QCOL[i % 6][1]}</span><span>${esc(o)}</span></button>`).join('')}</div>`
         : `<form id="qzGap" class="bar"><input id="qzIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer" aria-label="Your answer" style="flex:1"><button class="pri">Send</button></form>`}</div>`;
   } else if ((g.state === 'reveal' || g.state === 'board') && q) {
@@ -1884,7 +1951,7 @@ function commonSubs(){
     subs.push(db.collection('live').onSnapshot(s => {
       const prev = JSON.stringify(live);
       lives = new Map(s.docs.map(d => [d.id, d.data() || {}]));
-      pickLive();
+      pickLive(); if (view() === 'settings') renderSettings();
       if (prev !== JSON.stringify(live)) refresh('live');
     }, onErr));
   } else {
