@@ -489,3 +489,33 @@ dialog h2{font-size:32px;padding-right:52px;margin-bottom:14px}.dx{position:abso
 .qz-gap:not(.ok){color:transparent}
 .bar>.grow:has(h1){flex:1 1 440px}
 @media(min-width:901px){.wodw{font-size:clamp(48px,calc(68vw/var(--n)),140px)}}
+/* ---------- marking: one student at a time ---------- */
+.who{position:sticky;top:0;z-index:16;display:flex;gap:6px;align-items:center;background:var(--bg);padding:10px 0;margin-bottom:6px;scroll-margin-top:0}
+.who .xb .ic{transform:rotate(90deg)}.who .xb[data-step="1"] .ic{transform:rotate(-90deg)}
+.whol{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:3px;scroll-behavior:smooth;position:relative}
+.wc,button.wc{flex:none;flex-direction:column;align-items:flex-start;gap:2px;min-height:54px;padding:7px 15px;border-radius:16px;background:var(--soft);text-align:left;font-size:16px;line-height:1.2}
+.wc b{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wc span{font-size:13px;font-weight:500;color:var(--mute)}
+.wc.sub{background:var(--peach)}.wc.sub span{color:var(--red);font-weight:650}.wc.done span{color:var(--ok);font-weight:650}
+.wc[aria-pressed=true],button.wc[aria-pressed=true]{background:var(--panel);color:#fff}.wc[aria-pressed=true] span{color:#cfd9f7}
+.who:empty,.who+.cards>.sc:not(.cur){display:none}
+.who+.cards>.sc.cur{border-top:0;padding-top:8px}
+.sc.cur header b{font-size:27px}
+.qa.right{display:none}.sc.all .qa.right{display:grid}
+.qa{padding:9px 0;border-bottom:1px solid var(--line)}
+.fold{margin:12px 0}
+.ptb{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 4px}
+.ptb button{width:46px;height:46px;min-height:46px;padding:0;font-size:17px}.ptb button[aria-pressed=true]{background:var(--panel);color:#fff}
+.foot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 12px;z-index:5}
+.foot .tot{margin-top:0}.foot .tot+.tot{margin-top:8px;flex-wrap:nowrap}.foot .cm{flex:1 1 auto}.foot .ret{flex:none}
+.foot .tot .stamp{font-size:30px}
+@media(max-width:900px){.foot{bottom:calc(70px + env(safe-area-inset-bottom))}.foot .cm{min-height:46px}}
+@media(max-width:1080px){.live.has .side{order:-1}}
+@media(min-width:1081px){.live.has:not(.marking) .side{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px}}
+.live.marking{grid-template-columns:minmax(0,760px)}.live.marking .side{order:-1}.live.marking .board{margin-top:8px}
+#hwCards{max-width:760px}.hwcards~*{max-width:760px}main>.who{max-width:760px}
+/* ---------- other teachers ---------- */
+.trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.trow .grow{min-width:180px}.trow b{font-size:18px}
+.lnk{overflow-wrap:anywhere;background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px}
+#tl{display:grid;gap:16px}.panel hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+#gAdd .grow,#tAdd .grow{min-width:min(100%,200px)}

@@ -1,11 +1,11 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=25';
-import { qrcode } from './qrcode.js?v=25';
-import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=25';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=25';
+import { ic } from './icons.js?v=26';
+import { qrcode } from './qrcode.js?v=26';
+import { LEVELS, LEVEL_INFO, ALLWORDS } from './content.js?v=26';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=26';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $ = s => document.querySelector(s);
 window.__booted = true;
@@ -29,16 +29,22 @@ const fs = initializeFirestore(fb, { ignoreUndefinedProperties: true });
 
 /* --- tiny wrapper so the rest of the code stays simple --- */
 const wrapDoc = s => ({ exists: s.exists(), id: s.id, data: () => s.data(), metadata: s.metadata });
+/* Every other teacher has a separate part of the database, t/<their id>/…, with the same shape as the owner's.
+   full() adds that part to a path, so the rest of the code is the same for all teachers. */
+let tid = ''; try { tid = localStorage.getItem('cls') || ''; } catch(e){}
+const setTid = t => { tid = t || ''; try { tid ? localStorage.setItem('cls', tid) : localStorage.removeItem('cls'); } catch(e){} };
+const SHARED = /^(codes|teachers|invites|reviews)(\/|$)|^settings\/(site|teacher)$/;
+const full = p => tid && !SHARED.test(p) ? `t/${tid}/${p}` : p;
 const db = {
   doc: p => ({
-    set: d => setDoc(doc(fs, p), d),
-    merge: d => setDoc(doc(fs, p), d, {merge: true}),
-    delete: () => deleteDoc(doc(fs, p)),
-    get: async () => wrapDoc(await getDoc(doc(fs, p))),
-    onSnapshot: (cb, err) => onSnapshot(doc(fs, p), s => cb(wrapDoc(s)), err)
+    set: d => setDoc(doc(fs, full(p)), tid && p.startsWith('codes/') ? {...d, t: tid} : d),
+    merge: d => setDoc(doc(fs, full(p)), d, {merge: true}),
+    delete: () => deleteDoc(doc(fs, full(p))),
+    get: async () => wrapDoc(await getDoc(doc(fs, full(p)))),
+    onSnapshot: (cb, err) => onSnapshot(doc(fs, full(p)), s => cb(wrapDoc(s)), err)
   }),
-  collection: p => ({ onSnapshot: (cb, err) => onSnapshot(collection(fs, p), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) }),
-  query: (p, field, op, val) => ({ onSnapshot: (cb, err) => onSnapshot(query(collection(fs, p), where(field, op, val)), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) })
+  collection: p => ({ onSnapshot: (cb, err) => onSnapshot(collection(fs, full(p)), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) }),
+  query: (p, field, op, val) => ({ onSnapshot: (cb, err) => onSnapshot(query(collection(fs, full(p)), where(field, op, val)), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err) })
 };
 /* Saving. patch() sends only the part that changed, so a second tab can never wipe the rest of the document. */
 const writers = {}, isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -125,6 +131,7 @@ function route(){
   if (teacher && v.startsWith('st-')) return renderReport(v.slice(3));
   if (v === 'join') return renderJoin();
   if (v === 'teacher') return renderTeacherLogin();
+  if (v.startsWith('invite-')) return renderInvite(v.slice(7));
   if (v === 'class') return myStudent ? renderStudent(true) : (location.hash = 'join');
   if (!teacher && myStudent && v === 'homework') return renderStudentHomework();
   if (!teacher && myStudent && v.startsWith('hw-')) return renderStudentHw(v.slice(3));
@@ -231,18 +238,20 @@ function renderPrivacy(){
   <p>It does not ask for your full name, address, phone number or email. Please don't write private things in your answers.</p>
   <h2>If you write a review</h2>
   <p>Everyone who visits the website can see your review and the name you give. You can delete it yourself on the home page, on the same device.</p>
+  <h2>If you are a teacher here</h2>
+  <p>The website saves your name, your username and everything you make for your class. Google keeps your password in a protected form, and nobody can read it. The owner of this website can delete your profile and your class data. Ask the owner if you want that.</p>
   <h2>Why it is saved</h2>
   <p>So your teacher can give you exercises, mark your work and help you improve.</p>
   <h2>Who can see it</h2>
-  <ul><li>Your teacher can see all of it.</li><li>In games, your classmates can see your name, and sometimes your score or team.</li><li>Your teacher may share your progress with you or your parents.</li><li>Other students can't open your answers or marks.</li></ul>
+  <ul><li>Your teacher can see all of it.</li><li>Some classes here have another teacher. The owner of this website can also open and delete the data of those classes.</li><li>In games, your classmates can see your name, and sometimes your score or team.</li><li>Your teacher may share your progress with you or your parents.</li><li>Other students can't open your answers or marks.</li></ul>
   <h2>Where it is saved</h2>
   <p>In a Google database (Firebase) in Europe. The website itself is on GitHub. Like most websites, Google and GitHub also receive technical information, such as your IP address. This website has no adverts and no tracking tools.</p>
   <h2>How long it is kept</h2>
   <p>Until your teacher deletes it. If you press "Leave", your old work stays saved until then.</p>
   <h2>See it, correct it or delete it</h2>
   <p>You or your parent can ask your teacher at any time to show you, correct or delete what is saved about you.${privContact()}</p>
-  ${tgLink('Message your teacher', '', "Hello! I have a question about my data on the class website.")}
-  <p class="hint">Last updated: 23 December 2026</p></main>`;
+  ${tgLink(tid ? 'Message the website owner' : 'Message your teacher', '', "Hello! I have a question about my data on the class website.")}
+  <p class="hint">Last updated: 25 December 2026</p></main>`;
 }
 const privContact = () => tgUser() ? '' : site.contact ? ' Contact: ' + esc(site.contact) : '';
 let moving = false, joining = false;
@@ -251,7 +260,7 @@ function renderJoin(){
   if (myStudent && !moving && (!urlCode || urlCode === myStudent.code)) { location.hash = 'class'; return; }
   root.innerHTML = `<main><form class="panel" id="jf">
     <h1>${myStudent ? 'Move to another class?' : 'Join your class'}</h1>
-    ${myStudent ? '<p style="margin:0">You keep your marks and your practice.</p>' : ''}
+    ${myStudent ? '<p style="margin:0">You keep your practice. If the new class has the same teacher, you keep your marks too.</p>' : ''}
     <p class="hint" style="margin:0">Type the class code or your personal code from your teacher.</p>
     <div><label for="jn">First name or nickname</label><input id="jn" maxlength="40" autocomplete="given-name" required placeholder="e.g. Anna" aria-describedby="jnh"><p class="hint" id="jnh" style="margin:6px 0 0">Please don't use your full name.</p></div>
     <div><label for="jc">Code</label><input id="jc" class="code-in" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE"></div>
@@ -272,10 +281,16 @@ function renderJoin(){
       me = auth.currentUser.uid;
       const c = await db.doc('codes/' + code).get();
       if (!c.exists) { const e = new Error('bad code'); e.code = 'permission-denied'; throw e; }
-      const group = c.data().group, pid = c.data().pid;
+      const group = c.data().group, pid = c.data().pid, was = tid, to = c.data().t || '';
       const sd = { name, code, group, joined: Date.now(), ...(pid ? {pid} : {}) };
-      await db.doc('students/' + me).set(sd);
       const moved = !!myStudent;
+      if (to !== was) { // a class of another teacher: practice comes along, marks stay with the old teacher
+        flushSave(); for (let i = 0; i < 20 && anySaving(); i++) await wait(250);
+        const old = doc(fs, full('students/' + me)), pr = myAns.pr;
+        setTid(to);
+        try { await db.doc('students/' + me).set(sd); } catch(e){ setTid(was); throw e; }
+        if (moved) { if (pr) try { localStorage.setItem('pr', JSON.stringify(pr)); } catch(e){} deleteDoc(old).catch(() => {}); tasks = new Map(); hwSubs = new Map(); hwGrades = new Map(); myGrade = {tasks:{}}; }
+      } else await db.doc('students/' + me).set(sd);
       myStudent = sd; moving = joining = false; booted = true;
       if (moved) { live = {}; myGame = null; stuHw = new Map(); stuDrawn = null; }
       startStudent();
@@ -298,13 +313,19 @@ async function renderTeacherLogin(){
   }
   root.innerHTML = `<main><div class="panel">
     <h1>Teacher sign-in</h1>
-    ${!signedGoogle ? `<p class="hint" style="margin:0">Sign in with the Google account you use for this website.</p><button class="pri" id="gs">Sign in with Google</button>`
+    ${!signedGoogle ? `<form id="tl"><div><label for="tu">Username</label><input id="tu" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></div><div><label for="tp">Password</label><input id="tp" type="password" autocomplete="current-password" required></div><button class="red big" type="submit" id="tb">Sign in</button></form><p class="hint" style="margin:0">Forgot your password? Ask the owner of this website for a new sign-in link.</p><hr><button class="ghost" id="gs">Owner: sign in with Google</button>`
+      : u.email?.endsWith(TMAIL) ? `<p>This teacher account is not active. If you are still a teacher here, ask the owner of this website for a new sign-in link.</p><button class="ghost" id="so">Sign out</button>`
       : claimed === null ? `<p>Signed in as <b>${esc(u.email)}</b>. This website has no teacher yet.</p><button class="red" id="claim">Make me the teacher of this website</button>`
       : `<p>Signed in as <b>${esc(u.email)}</b>, but this website belongs to a different teacher account.</p><button class="ghost" id="so">Sign out</button>`}
     <p class="err" id="te" role="alert"></p></div></main>`;
   $('#gs')?.addEventListener('click', async () => {
     try { if (u && u.isAnonymous) { await signOut(auth); } await signInWithPopup(auth, new GoogleAuthProvider()); }
     catch(e){ $('#te').textContent = e.code === 'auth/unauthorized-domain' ? 'This web address is not yet allowed in Firebase (Authentication → Settings → Authorized domains).' : 'Sign-in did not finish: ' + (e.message || e); }
+  });
+  $('#tl')?.addEventListener('submit', async e => {
+    e.preventDefault(); const b = $('#tb'); b.disabled = true; $('#te').textContent = '';
+    try { await signInWithEmailAndPassword(auth, tMail($('#tu').value), $('#tp').value); }
+    catch(err){ b.disabled = false; $('#te').textContent = tErr(err); }
   });
   $('#so')?.addEventListener('click', () => signOut(auth).then(() => location.reload()));
   $('#claim')?.addEventListener('click', async () => {
@@ -316,6 +337,89 @@ async function renderTeacherLogin(){
       teacherUid = u.uid; becomeTeacher(); location.hash = 'settings';
     } catch(e){ $('#te').textContent = 'Could not claim: ' + (e.message || e); }
   });
+}
+
+/* ================ OTHER TEACHERS: username and password ================
+   Firebase signs people in with an email address, so a username becomes <username>@… (a made-up address; no email is ever sent). */
+const TMAIL = '@teachers.oloyemansa.github.io', cleanUser = u => String(u || '').trim().toLowerCase(), tMail = u => cleanUser(u) + TMAIL;
+const tErr = e => ({'auth/invalid-credential': 'That username or password is not right.', 'auth/wrong-password': 'That username or password is not right.', 'auth/user-not-found': 'That username or password is not right.', 'auth/invalid-email': 'That username or password is not right.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.', 'auth/network-request-failed': 'No internet. Check your connection and try again.', 'auth/weak-password': 'Choose a longer password.', 'auth/operation-not-allowed': 'Username sign-in is not switched on yet. Tell the owner of this website.'}[e.code] || 'It did not work: ' + (e.message || e));
+async function renderInvite(code){
+  const bad = m => { root.innerHTML = `<main><div class="panel"><h1>Teacher invitation</h1><p>${m}</p><a class="btn ghost" href="#home">Home page</a></div></main>`; };
+  if (teacher) return bad('You are already signed in as a teacher. This link is for the new teacher, so send it to them.');
+  root.innerHTML = '<main><p class="hint">Loading…</p></main>';
+  let iv = null; try { const x = await db.doc('invites/' + code).get(); iv = x.exists ? x.data() : null; } catch(e){ return bad('The invitation could not open. Check your internet, then open the link again.'); }
+  if (view() !== 'invite-' + code) return;
+  if (!iv || iv.exp < Date.now()) return bad('This link was already used, or it is too old. Ask for a new one. If you already made your account, <a href="#teacher">sign in here</a>.');
+  root.innerHTML = `<main><form class="panel" id="nt"><h1>Welcome, ${esc(iv.name)}</h1>
+    <p style="margin:0">Choose a username and a password for your teacher account. You will have your own groups, students and tasks.</p>
+    <div><label for="nu">Username</label><input id="nu" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required aria-describedby="nuh"><p class="hint" id="nuh" style="margin:6px 0 0">3 to 20 letters or numbers, no spaces.</p></div>
+    <div><label for="np">Password</label><input id="np" type="password" autocomplete="new-password" required aria-describedby="nph"><p class="hint" id="nph" style="margin:6px 0 0">At least 8 characters. Save it somewhere safe.</p></div>
+    <label class="chk"><input type="checkbox" id="ns"> Show password</label>
+    <p class="err" id="ne" role="alert"></p><button class="red big" type="submit" id="nb">Make my account</button>
+    <p class="hint" style="margin:0"><a href="#privacy">What this website saves</a></p></form></main>`;
+  $('#ns').onchange = e => { $('#np').type = e.target.checked ? 'text' : 'password'; };
+  $('#nt').onsubmit = async e => {
+    e.preventDefault(); const un = cleanUser($('#nu').value), pw = $('#np').value, err = m => { joining = false; $('#nb').disabled = false; $('#ne').textContent = m; };
+    if (!/^[a-z0-9]{3,20}$/.test(un)) { $('#nu').focus(); return err('Use 3 to 20 letters or numbers for the username, with no spaces.'); }
+    if (pw.length < 8) { $('#np').focus(); return err('Use at least 8 characters for the password.'); }
+    $('#nb').disabled = true; $('#ne').textContent = ''; joining = true;
+    let cred, fresh = true;
+    try { cred = await createUserWithEmailAndPassword(auth, tMail(un), pw); }
+    catch(x){ if (x.code !== 'auth/email-already-in-use') return err(tErr(x));
+      fresh = false; try { cred = await signInWithEmailAndPassword(auth, tMail(un), pw); } catch(y){ return err('That username is taken. Choose another one.'); } }
+    try { const b = writeBatch(fs); b.set(doc(fs, 'teachers/' + cred.user.uid), {tid: iv.tid, name: iv.name, username: un, created: Date.now(), inv: code}); b.delete(doc(fs, 'invites/' + code)); await b.commit(); }
+    catch(x){ try { if (fresh) await cred.user.delete(); else await signOut(auth); } catch(y){} return err(x.code === 'permission-denied' ? 'This link does not work any more. Ask for a new one.' : tErr(x)); }
+    location.hash = 'today'; location.reload();
+  };
+}
+/* the owner's list of teachers, in Settings */
+let teachers = new Map(), invites = new Map();
+const inviteURL = c => location.origin + location.pathname + '#invite-' + c;
+const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map(n => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
+function teacherRows(){
+  const m = new Map(); for (const [id, x] of teachers) m.set(x.tid, {...x, uid: id});
+  for (const [c, x] of invites) m.set(x.tid, {...(m.get(x.tid) || {}), ...x, inv: c});
+  return [...m.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+const teachersHTML = () => tid ? '' : `<div class="ed" id="tch"><h2 style="font-size:22px">Other teachers</h2>
+  <p class="hint" style="margin:0">Each teacher signs in with a username and password. They only see their own groups, students and tasks. They can't see yours or change your home page.</p>
+  ${teacherRows().map(x => `<div class="trow" data-t="${esc(x.tid)}"><div class="grow"><b>${esc(x.name)}</b><div class="hint">${x.uid ? `Username: ${esc(x.username)}` : x.del ? 'Not fully deleted yet' : x.exp < Date.now() ? 'The link is too old. Make a new one.' : 'Has not opened the link yet'}</div></div>
+    ${x.uid || x.del ? '' : x.exp < Date.now() ? '' : '<button class="ghost sm" data-a="show">Show link</button>'}${x.del ? '' : '<button class="ghost sm" data-a="new">New sign-in link</button>'}<button class="ghost sm" data-a="del">Delete</button></div>`).join('')}
+  <form class="bar" id="tAdd"><div class="grow"><label for="tN">Teacher's name</label><input id="tN" maxlength="40" placeholder="e.g. Bisi"></div><button class="pri" type="submit" style="align-self:end">Invite teacher</button></form></div>`;
+function inviteTeacherDialog(name, c){
+  const u = inviteURL(c), d = dialog(`<h2>Invite ${esc(name)}</h2><p>Send this link only to ${esc(name)}. It works once, for 7 days.</p><p class="lnk">${esc(u)}</p><div class="bar"><button class="pri" id="tiM">Copy invitation</button><button class="ghost" id="tiL">Copy link only</button></div>`);
+  d.querySelector('#tiL').onclick = () => { d.close(); copyText(u, 'Link copied.'); };
+  d.querySelector('#tiM').onclick = () => { d.close(); copyText(`Hello ${name}! Here is your link to teach on my class website:\n${u}\n\nOpen it and choose a username and password. The link works once, for 7 days.`, 'Invitation copied. Paste it into your chat.'); };
+}
+async function makeInvite(name, t){ const c = secret(); await db.doc('invites/' + c).set({tid: t, name, exp: Date.now() + 7 * 864e5}); return c; }
+function bindTeachers(){
+  const f = $('#tAdd'); if (!f) return;
+  f.onsubmit = async e => { e.preventDefault(); const n = $('#tN').value.trim().replace(/\s+/g, ' '); if (!n) { $('#tN').focus(); return; }
+    try { document.activeElement?.blur(); const c = await makeInvite(n, secret().slice(0, 12)); inviteTeacherDialog(n, c); } catch(x){ say('Could not make the link: ' + x.message); } };
+  root.querySelectorAll('.trow [data-a]').forEach(b => b.onclick = async () => {
+    const x = teacherRows().find(r => r.tid === b.closest('.trow').dataset.t); if (!x) return;
+    if (b.dataset.a === 'show') return inviteTeacherDialog(x.name, x.inv);
+    if (b.dataset.a === 'new') {
+      if (await ask(`New sign-in link for ${x.name}?`, 'Use this if they forgot their password. The old username and password stop working. They keep their groups, students and tasks.', ['Make new link', 'Cancel']) !== 0) return;
+      try { const c = await makeInvite(x.name, x.tid); if (x.uid) await db.doc('teachers/' + x.uid).delete(); for (const [k, v] of [...invites]) if (v.tid === x.tid && k !== c) await db.doc('invites/' + k).delete(); inviteTeacherDialog(x.name, c); } catch(e){ say('Could not make the link: ' + e.message); }
+      return;
+    }
+    if (await ask(`Delete ${x.name}'s profile?`, `This stops their sign-in and deletes their groups, students, tasks, homework and marks. You can't undo it.`, ['Delete everything', 'Keep']) !== 0) return;
+    deleteTeacher(x);
+  });
+}
+async function deleteTeacher(x){
+  say(`Deleting ${x.name}'s profile…`);
+  try {
+    const mark = secret(); await db.doc('invites/' + mark).set({tid: x.tid, name: x.name, exp: 0, del: true}); // stays in the list if the internet stops half way
+    if (x.uid) await db.doc('teachers/' + x.uid).delete();
+    for (const [k, v] of [...invites]) if (v.tid === x.tid && k !== mark) await db.doc('invites/' + k).delete();
+    const all = async q => { const r = await getDocs(q); await Promise.all(r.docs.map(d => deleteDoc(d.ref))); };
+    await all(query(collection(fs, 'codes'), where('t', '==', x.tid))); // first, so nobody can join or write
+    for (const c of ['groups','students','answers','grades','tasks','live','game','gameans','profiles','homework','hwsubs','hwgrades','settings']) await all(collection(fs, `t/${x.tid}/${c}`));
+    await db.doc('invites/' + mark).delete();
+    say(`${x.name}'s profile was deleted.`, 5000);
+  } catch(e){ say('It is not finished: ' + (e.message || e) + '. Press Delete again.'); }
 }
 
 /* ================ TEACHER: LIVE ================ */
@@ -354,8 +458,8 @@ function renderLive(){
     ${old ? '' : '<button id="bClose" class="ghost">End task</button>'}` : ''}
   </div>
   <div id="gopen">${gameOpenHTML()}</div>
-  <div class="live">
-    <section>${boardHTML(t, showKeyOn)}</section>
+  <div class="live ${t ? 'has' : ''} ${old ? 'marking' : ''}">
+    <section>${old ? `<details class="allm" ${showKeyOn ? 'open' : ''}><summary>Show the task</summary>${boardHTML(t, showKeyOn)}</details>` : boardHTML(t, showKeyOn)}</section>
     <aside class="side">
       ${t ? `<div class="bar"><div class="grow"><div class="stat" id="cnt">${done} / ${list.length}</div><div class="hint">handed in${live.locked && !old?' · answers locked':''}</div>
       <div class="prog"><b id="pb" style="width:${list.length?done/list.length*100:0}%"></b></div></div>
@@ -433,6 +537,52 @@ function studentsFor(t){
   out.sort((x,y) => nameOf(x.id).localeCompare(nameOf(y.id)));
   return out;
 }
+/* Marking: names across the top, one student's work below, and the next student after each mark.
+   items: [{sid, name, st: 'sub' | 'done' | 'work' | 'none', txt}] ; key remembers who was open */
+const deckSel = {};
+let deckBusy = false; // "Return all" marks many at once and must not jump around
+function deck(box, key, items, pick){
+  if (!items.length) { box.parentElement.querySelector('.who')?.remove(); return; }
+  let who = box.parentElement.querySelector('.who');
+  if (!who) { who = document.createElement('div'); who.className = 'who'; who.setAttribute('role', 'group'); who.setAttribute('aria-label', 'Students'); box.before(who); }
+  const el = sid => [...box.children].find(x => x.dataset.sid === sid), sel = deckSel[key];
+  if (pick) deckSel[key] = {sid: pick, mine: true};
+  else if (!sel || !items.some(x => x.sid === sel.sid) || (!sel.mine && items.find(x => x.sid === sel.sid).st !== 'sub')) deckSel[key] = {sid: (items.find(x => x.st === 'sub') || items.find(x => x.st === 'done') || items.find(x => x.st === 'work') || items[0]).sid};
+  const cur = deckSel[key].sid, i = items.findIndex(x => x.sid === cur), left = items.filter(x => x.st === 'sub');
+  const html = `<button class="xb" data-step="-1" aria-label="Previous student" ${items.length < 2 ? 'disabled' : ''}>${ic('chevron-down')}</button><div class="whol">${items.map(x => `<button class="wc ${x.st}" data-s="${esc(x.sid)}" aria-pressed="${x.sid === cur}"><b>${esc(x.name)}</b><span>${esc(x.txt)}</span></button>`).join('')}</div><button class="xb" data-step="1" aria-label="Next student" ${items.length < 2 ? 'disabled' : ''}>${ic('chevron-down')}</button>`;
+  if (who._h !== html) { const l = who.querySelector('.whol'), x = l ? l.scrollLeft : 0, was = who._c; who._h = html; who._c = cur; who.innerHTML = html; const n = who.querySelector('.whol'); n.scrollLeft = x;
+    if (was !== cur) { const c = n.querySelector('[aria-pressed=true]'); if (c) n.scrollLeft = c.offsetLeft - n.offsetLeft - (n.clientWidth - c.clientWidth) / 2; } }
+  for (const c of box.children) { const on = c.dataset.sid === cur; c.classList.toggle('cur', on); }
+  const r = el(cur)?.querySelector('.ret'), done = items[i]?.st === 'done', more = left.some(x => x.sid !== cur);
+  if (r) r.textContent = done ? 'Update mark' : more ? 'Return and next' : 'Return mark';
+  const go = sid => { deck(box, key, items, sid); const top = who.getBoundingClientRect().top; if (innerWidth <= 1080 || top < 0 || el(sid)?.getBoundingClientRect().top < 0) who.scrollIntoView({block: 'start'}); };
+  who.querySelectorAll('[data-s]').forEach(b => b.onclick = () => go(b.dataset.s));
+  who.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(items[(i + Number(b.dataset.step) + items.length) % items.length].sid));
+}
+/* after a mark: open the next student who is waiting */
+function deckNext(box, key, items, from){
+  if (deckBusy) return;
+  const i = items.findIndex(x => x.sid === from), nx = [...items.slice(i + 1), ...items.slice(0, i)].find(x => x.st === 'sub');
+  deck(box, key, items, nx ? nx.sid : from);
+  if (nx) { const w = box.parentElement.querySelector('.who'); if (innerWidth <= 1080 || box.getBoundingClientRect().top < 60) w.scrollIntoView({block: 'start'}); say(`Mark returned. Next: ${nx.name}.`, 2500); }
+  else say(items.some(x => x.st === 'work' || x.st === 'none') ? 'Everyone who handed in is marked.' : 'Everyone is marked.', 3500);
+}
+/* one row of a card: right answers fold away, writing gets big point buttons */
+const qaRow = (q, i) => `<div class="qa ${q.t === 'write' ? 'wr' : ''}"><span class="hint">${i+1}.</span><span><small class="qx">${esc(['order','listen'].includes(q.t) ? TYPES[q.t] : q.p)}</small><span class="ans"></span></span><input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})">${q.t === 'write' && pts(q) <= 10 ? `<div class="ptb" role="group" aria-label="Points for question ${i+1}">${Array.from({length: Math.floor(pts(q)) + 1}, (_, n) => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div>` : ''}</div>`;
+const cardFoot = `<button type="button" class="ghost sm fold"></button><div class="foot"><div class="tot"><span class="stamp"></span><span class="hint sum"></span></div>
+  <div class="tot"><input class="cm" placeholder="Comment for the student (optional)" aria-label="Comment"><button class="red ret">Return mark</button></div></div>`;
+function bindCard(el){
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = b.closest('.qa').querySelector('input'); i.value = b.dataset.p; i.dispatchEvent(new Event('input', {bubbles: true})); });
+  el.querySelector('.fold').onclick = () => { el.classList.toggle('all'); foldCard(el); };
+  el.querySelectorAll('.qa input').forEach((i, n, all) => i.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const nx = [...all].slice(n + 1).find(x => x.offsetParent && x.value === ''); (nx || el.querySelector('.ret')).focus(); }));
+}
+function foldCard(el){
+  const n = el.querySelectorAll('.qa.right').length, b = el.querySelector('.fold'); if (!b) return;
+  b.hidden = !n; b.textContent = el.classList.contains('all') ? 'Hide right answers' : `Show ${n} right answer${n === 1 ? '' : 's'}`;
+  el.querySelectorAll('.ptb').forEach(p => { const v = p.parentElement.querySelector('input').value; p.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', v !== '' && Number(v) === Number(x.dataset.p))); });
+}
+const liveItems = t => studentsFor(t).map(s => { const g = (grades.get(s.id)?.tasks || {})[t.id], n = (s.a || []).filter(x => x !== null && x !== undefined && String(x).trim() !== '').length;
+  return {sid: s.id, name: nameOf(s.id), st: g ? 'done' : s.st === 'submitted' ? 'sub' : s.st === 'working' ? 'work' : 'none', txt: g ? `${g.score}/${g.max}` : s.st === 'submitted' ? 'To mark' : s.st === 'working' ? `${n} of ${(t.qs||[]).length}` : 'Not started'}; });
 let cardEls = new Map(), cardTask = null;
 function updateCards(){
   const t = curTask(), box = $('#cards');
@@ -450,18 +600,17 @@ function updateCards(){
     fillCard(el, t, s);
   });
   for (const [id, el] of cardEls) if (!list.some(s => s.id === id)) { el.remove(); cardEls.delete(id); }
+  deck(box, 'live:' + cardKey(t), liveItems(t));
   if (showKeyOn) classResults(t);
 }
 function makeCard(t, sid){
   const el = document.createElement('div');
-  el.className = 'sc';
+  el.className = 'sc'; el.dataset.sid = sid;
   el.innerHTML = `<header><b class="nm"></b><span class="pill st"></span></header>
-  <div class="rows">${(t.qs||[]).map((q,i) => `<div class="qa"><span class="hint">${i+1}.</span><span class="ans"></span>
-    <input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})"></div>`).join('')}</div>
-  <div class="tot"><span class="stamp"></span><span class="hint sum"></span></div>
-  <div class="tot"><input class="cm" placeholder="Comment for the student (optional)" aria-label="Comment"><button class="red ret">Return mark</button></div>`;
+  <div class="rows">${(t.qs||[]).map(qaRow).join('')}</div>${cardFoot}`;
+  bindCard(el);
   for (const inp of el.querySelectorAll('input')) inp.addEventListener('input', () => { inp.dataset.dirty = '1'; sumCard(el, t); });
-  el.querySelector('.ret').onclick = () => returnMark(t, sid, el);
+  el.querySelector('.ret').onclick = () => { if (returnMark(t, sid, el)) { updateCards(); deckNext($('#cards'), 'live:' + cardKey(t), liveItems(t), sid); } };
   return el;
 }
 function fillCard(el, t, s){
@@ -483,17 +632,18 @@ function fillCard(el, t, s){
     }
     const inp = row.querySelector('input');
     if (document.activeElement !== inp && !inp.dataset.dirty) inp.value = g && g.m ? (g.m[i] ?? '') : (m === null ? (at || s.st !== 'submitted' ? '' : 0) : (m ? pts(q) : 0));
+    row.classList.toggle('right', m === true && Number(inp.value) === pts(q));
   });
   const cm = el.querySelector('.cm');
   if (document.activeElement !== cm && !cm.dataset.dirty) cm.value = g?.c || '';
   el.querySelector('.stamp').textContent = g ? `${g.score}/${g.max}` : '';
-  el.querySelector('.ret').textContent = g ? 'Update mark' : 'Return mark';
   sumCard(el, t);
 }
 function sumCard(el, t){
   let s = 0, blank = 0;
   el.querySelectorAll('.qa input').forEach(i => { if (i.value === '') blank++; else s += Number(i.value) || 0; });
   el.querySelector('.sum').textContent = `Total ${s} / ${maxOf(t)}` + (blank ? ` · ${blank} to mark` : '');
+  foldCard(el);
 }
 function gradeDoc(sid, tid, g){
   const cur = grades.get(sid) || {tasks:{}};
@@ -503,12 +653,13 @@ function gradeDoc(sid, tid, g){
 }
 const blankMark = el => [...el.querySelectorAll('.qa input')].find(i => i.value.trim() === '');
 function returnMark(t, sid, el){
-  const b = blankMark(el); if (b) { b.focus(); el.querySelector('.sum').textContent = 'Give points for the writing first (0 is fine).'; return; }
+  const b = blankMark(el); if (b) { b.focus(); el.querySelector('.sum').textContent = 'Give points for the writing first (0 is fine).'; return false; }
   const m = [...el.querySelectorAll('.qa input')].map((i, ix) => Math.max(0, Math.min(pts(t.qs[ix]), Number(i.value) || 0)));
   const score = m.reduce((a,b) => a + b, 0);
   gradeDoc(sid, t.id, {m, score, max: maxOf(t), c: el.querySelector('.cm').value.trim(), at: Date.now()});
   el.querySelectorAll('input').forEach(i => delete i.dataset.dirty);
   const s = studentsFor(t).find(x => x.id === sid); if (s) fillCard(el, t, s);
+  return true;
 }
 function returnAll(){
   const t = curTask(); if (!t) return;
@@ -721,7 +872,7 @@ function renderStudents(){
 function renderSettings(){
   if (view() !== 'settings') return;
   const act = document.activeElement;
-  if (act && act.closest && act.closest('#setf, #grps, #pcodes') && /INPUT|TEXTAREA|SELECT/.test(act.tagName)) return;
+  if (act && act.closest && act.closest('#setf, #grps, #pcodes, #tAdd') && /INPUT|TEXTAREA|SELECT/.test(act.tagName)) return;
   const s = site;
   const link = location.origin + location.pathname;
   root.innerHTML = `<main><h1>Settings</h1>
@@ -736,7 +887,8 @@ function renderSettings(){
     </div>`).join('')}
     <form class="bar" id="gAdd"><div class="grow"><label for="nN">New group name</label><input id="nN" maxlength="40" placeholder="e.g. Teens A2"></div><div style="width:110px"><label for="nL">Level</label><input id="nL" maxlength="12" placeholder="A2"></div><button class="pri" type="submit" style="align-self:end">Add group</button></form>
   </div>
-  <form class="ed set" id="setf">
+  ${teachersHTML()}
+  ${tid ? '' : `<form class="ed set" id="setf">
     <h2 style="font-size:22px">Your home page</h2>
     <div><label for="sN">Site name (shown at the top)</label><input id="sN" maxlength="60" value="${esc(s.name)}" placeholder="e.g. English with Ms Lee"></div>
     <div><label for="sH">Big headline</label><input id="sH" maxlength="100" value="${esc(s.headline)}" placeholder="Learn English with me, live and together."></div>
@@ -747,9 +899,9 @@ function renderSettings(){
     <div><label for="sTg">Telegram username (adds a "Message me on Telegram" button)</label><input id="sTg" maxlength="33" value="${esc(s.telegram || tgUser())}" placeholder="@yourname" autocapitalize="off" spellcheck="false"></div>
     <div><label for="sC">Other contact (optional, shown publicly)</label><input id="sC" maxlength="120" value="${esc(s.contact)}"></div>
     <div class="bar"><button class="pri" type="submit">Save home page</button><a href="#home" class="hint">See the home page</a><span class="hint" id="sMsg"></span></div>
-  </form>
-  ${teacherReviewsHTML()}</main>`;
-  bindTeacherReviews();
+  </form>`}
+  ${tid ? `<p class="hint">Signed in as <b>${esc(myT?.name)}</b>, username ${esc(myT?.username)}.</p>` : teacherReviewsHTML()}</main>`;
+  bindTeacherReviews(); bindTeachers();
   root.querySelectorAll('[data-g]').forEach(row => {
     const id = row.dataset.g, g = () => groups.get(id) || {};
     row.querySelector('.gSave').onclick = () => { write('groups/' + id, {...g(), name: row.querySelector('.gN').value.trim() || 'Group', level: row.querySelector('.gL').value.trim()}); say('Group saved.', 2000); };
@@ -772,7 +924,7 @@ function renderSettings(){
     try { await db.doc('codes/' + code).set({group: gid}); await db.doc('groups/' + gid).set({name, level, code}); if (!curGroup) setGroup(gid); }
     catch(err){ say('Could not add group: ' + err.message); }
   };
-  $('#setf').onsubmit = e => {
+  if ($('#setf')) $('#setf').onsubmit = e => {
     e.preventDefault();
     const d = {name: $('#sN').value.trim(), headline: $('#sH').value.trim(), tagline: $('#sT').value.trim(), aboutTitle: $('#sAT').value.trim(), about: $('#sA').value.trim(), offers: $('#sOf').value.trim(), contact: $('#sC').value.trim(), telegram: $('#sTg').value.trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '')};
     site = {...site, ...d}; write('settings/site', site); $('#sMsg').textContent = 'Saved ✓'; drawNav('settings');
@@ -931,7 +1083,7 @@ function myMistakes(){
   for (const g of hwGrades.values()) { const h = stuHw.get(g.hw); if (h && !h.hideAns) add('h', h, g); }
   return out;
 }
-const practice = initPractice({ root, view: () => location.hash.slice(1) || 'home', tg: () => tgUser(), studentName: () => myStudent?.name || '', mistakes: () => myStudent && !teacher ? myMistakes() : [],
+const practice = initPractice({ root, view: () => location.hash.slice(1) || 'home', tg: () => tid ? '' : tgUser(), studentName: () => myStudent?.name || '', mistakes: () => myStudent && !teacher ? myMistakes() : [],
   loadP: () => { if (myStudent && !teacher) return myAns.pr; try { return JSON.parse(localStorage.getItem('pr') || 'null'); } catch(e){ return null; } },
   saveP: p => { if (myStudent && !teacher) { myAns = {...myAns, pr: p}; whenLoaded(() => patch('answers/' + me, {pr: p})); } else { try { localStorage.setItem('pr', JSON.stringify(p)); } catch(e){} } } });
 
@@ -1136,6 +1288,7 @@ function drawReviewList(){
 }
 async function drawReviewForm(){
   const w = $('#rvFormWrap'); if (!w) return;
+  if (tid) { w.innerHTML = ''; return; } // reviews are about the owner's lessons
   const u = auth.currentUser;
   if (u && !u.isAnonymous && teacher) { w.innerHTML = `<p class="hint">You're signed in as the teacher. Manage reviews in Settings.</p>`; return; }
   if (u && myReview === null) { try { const s = await db.doc('reviews/' + u.uid).get(); myReview = s.exists ? s.data() : false; } catch(e){ myReview = false; } }
@@ -1344,12 +1497,15 @@ function renderHwMark(hid){
     ${hwKeyOn ? `<div class="passage keybox"><div class="ptag">Answer key</div>${passageHTML(h) ? '' : ''}<ol>${(h.qs||[]).map(q => `<li>${esc(q.p)} <b>${q.t==='write' ? '(marked by you)' : esc(keyText(q))}</b></li>`).join('')}</ol></div>` : ''}
     <div class="cards hwcards" id="hwCards" data-h="${esc(hid)}">${who.length ? '' : '<div class="empty">No students in the chosen groups yet.</div>'}</div></main>`;
   const box = $('#hwCards');
+  const items = () => who.map(w => { const sub = hwSubs.get(subId(hid, w.sid)), g = hwGrades.get(subId(hid, w.sid)); return {sid: w.sid, name: w.name, st: g ? 'done' : sub?.status === 'submitted' ? 'sub' : sub ? 'work' : 'none', txt: g ? `${g.score}/${g.max}` : sub?.status === 'submitted' ? 'To mark' : sub ? 'Started' : w.notJoined ? 'Not joined' : 'Not started'}; });
   who.forEach(w => { const el = hwCard(h, w), v = drafts.get(w.sid); box.append(el); if (v) { const ins = el.querySelectorAll('input'); if (ins.length === v.length) { ins.forEach((i, j) => i.value = v[j]); el.dataset.dirty = 1; ins[0].dispatchEvent(new Event('input')); } } });
+  deck(box, 'hw:' + hid, items()); box._next = sid => deckNext(box, 'hw:' + hid, items(), sid);
   $('#hKey').onclick = () => { hwKeyOn = !hwKeyOn; renderHwMark(hid); };
   $('#hSA').onclick = () => { const d = {...h, hideAns: !h.hideAns, updated: Date.now()}; write('homework/' + hid, d); homework.set(hid, d); say(d.hideAns ? 'Students will not see the right answers.' : 'Students will see the right answers after you mark.', 3500); renderHwMark(hid); };
   const ba = $('#hAuto'); if (ba) ba.onclick = () => {
-    let n = 0, wait = 0;
+    let n = 0, wait = 0; deckBusy = true;
     for (const el of [...box.querySelectorAll('.sc.sub')]) { if (blankMark(el)) { wait++; continue; } el.querySelector('.ret').click(); n++; }
+    deckBusy = false; deck(box, 'hw:' + hid, items());
     say((n ? `Returned marks to ${n} student${n>1?'s':''}.` : wait ? '' : 'No new hand-ins to mark.') + (wait ? ` ${wait} student${wait === 1 ? '' : 's'} still need${wait === 1 ? 's' : ''} points for the writing.` : ''), 5000);
   };
 }
@@ -1358,22 +1514,22 @@ function hwCard(h, w){
   const el = document.createElement('div'); el.dataset.sid = sid; el.className = 'sc' + (g ? ' done' : sub?.status === 'submitted' ? ' sub' : '');
   const st = g ? 'Marked' : sub?.status === 'submitted' ? 'Handed in' + (isLate(h.due, sub.at) ? ' (late)' : '') : sub ? 'Started' : w.notJoined ? 'Has not joined yet' : 'Not started';
   el.innerHTML = `<header><b class="nm"></b><span class="pill ${g ? 'g' : sub?.status === 'submitted' ? 's' : sub ? 'w' : ''}">${esc(st)}</span></header>
-    ${sub ? `<div class="rows">${(h.qs||[]).map((q,i) => `<div class="qa"><span class="hint">${i+1}.</span><span><small class="qx">${esc(['order','listen'].includes(q.t) ? TYPES[q.t] : q.p)}</small><span class="ans"></span></span><input type="number" inputmode="decimal" min="0" max="${pts(q)}" step="0.5" aria-label="Points for question ${i+1} (out of ${pts(q)})"></div>`).join('')}</div>
-    <div class="tot"><span class="stamp"></span><span class="hint sum"></span></div>
-    <div class="tot"><input class="cm" placeholder="Comment for the student (optional)" aria-label="Comment"><button class="red ret">${g ? 'Update mark' : 'Return mark'}</button></div>` : ''}`;
+    ${sub ? `<div class="rows">${(h.qs||[]).map(qaRow).join('')}</div>${cardFoot}` : '<p class="hint">Nothing to mark yet.</p>'}`;
   el.querySelector('.nm').textContent = w.name;
   if (!sub) return el;
+  bindCard(el);
   (h.qs||[]).forEach((q,i) => {
     const row = el.querySelectorAll('.qa')[i], a = (sub.a||[])[i], at = ansText(q, a), m = autoMark(q, a);
     const span = row.querySelector('.ans'); span.textContent = at || '—'; span.classList.toggle('blank', !at);
     if (m !== null && at) { const k = document.createElement('span'); k.className = 'mk ' + (m ? 'y' : 'n'); k.textContent = m ? ' ✓' : ' ✗'; span.append(k);
       if (!m && keyText(q)) { const kk = document.createElement('span'); kk.className = 'hint'; kk.textContent = ' (' + keyText(q) + ')'; span.append(kk); } }
     row.querySelector('input').value = g && g.m ? (g.m[i] ?? '') : (m === null ? (at ? '' : 0) : (m ? pts(q) : 0));
+    row.classList.toggle('right', m === true && Number(row.querySelector('input').value) === pts(q));
   });
   el.addEventListener('input', () => el.dataset.dirty = 1);
   el.querySelector('.cm').value = g?.c || '';
   el.querySelector('.stamp').textContent = g ? `${g.score}/${g.max}` : '';
-  const sum = () => { let s = 0, blank = 0; el.querySelectorAll('.qa input').forEach(i => { if (i.value === '') blank++; else s += Number(i.value)||0; }); el.querySelector('.sum').textContent = `Total ${s} / ${maxOf(h)}` + (blank ? ` · ${blank} to mark` : ''); };
+  const sum = () => { let s = 0, blank = 0; el.querySelectorAll('.qa input').forEach(i => { if (i.value === '') blank++; else s += Number(i.value)||0; }); el.querySelector('.sum').textContent = `Total ${s} / ${maxOf(h)}` + (blank ? ` · ${blank} to mark` : ''); foldCard(el); };
   el.querySelectorAll('.qa input').forEach(i => i.addEventListener('input', sum)); sum();
   el.querySelector('.ret').onclick = () => {
     const b = blankMark(el); if (b) { b.focus(); el.querySelector('.sum').textContent = 'Give points for the writing first (0 is fine).'; return; }
@@ -1381,8 +1537,8 @@ function hwCard(h, w){
     const m = [...el.querySelectorAll('.qa input')].map((i, ix) => Math.max(0, Math.min(pts(h.qs[ix]), Number(i.value) || 0)));
     const d = {hw: h.id, owner: sid, m, score: m.reduce((a,b)=>a+b,0), max: maxOf(h), c: el.querySelector('.cm').value.trim(), at: Date.now()};
     write('hwgrades/' + subId(h.id, sid), d); hwGrades.set(subId(h.id, sid), d);
-    el.querySelector('.stamp').textContent = `${d.score}/${d.max}`; el.querySelector('.ret').textContent = 'Update mark'; el.className = 'sc done';
-    say(`Mark returned to ${w.name}.`, 2500);
+    el.querySelector('.stamp').textContent = `${d.score}/${d.max}`; el.className = 'sc done cur'; const p = el.querySelector('header .pill'); p.textContent = 'Marked'; p.className = 'pill g';
+    el.parentElement?._next?.(sid);
   };
   return el;
 }
@@ -1711,7 +1867,7 @@ function commonSubs(){
    New ones are copied into your task list automatically (once each). */
 let libImported = null;
 async function importLibrary(){
-  if (libDone || !teacher) return;
+  if (libDone || !teacher || tid) return; // lesson tasks belong to the owner
   libDone = true;
   try {
     const r = await fetch('library.json?v=' + Date.now(), {cache: 'no-store'});
@@ -1763,7 +1919,7 @@ function refresh(what){
     else if (v === 'tasks' && !editing && what !== 'answers') renderTasks();
     else if (v === 'students' && !document.activeElement?.closest?.('#pcodes form') && !$('.allm[open]')) renderStudents();
     else if (v === 'preview' && (what === 'tasks' || what === 'live')) renderPreview();
-    else if (v === 'settings' && (what === 'groups' || what === 'reviews')) renderSettings();
+    else if (v === 'settings' && ['groups','reviews','teachers'].includes(what)) renderSettings();
     else if (v === 'students' && what === 'profiles') renderStudents();
     else if (v === 'homework' && !hwEditing && ['homework','hwsubs','hwgrades','profiles','students'].includes(what)) renderHomeworkT();
     else if (v.startsWith('hw-') && ['homework','hwsubs','hwgrades','profiles'].includes(what)) { const a = document.activeElement; if (!(a && a.closest && a.closest('#hwCards') && /INPUT|TEXTAREA/.test(a.tagName))) renderHwMark(v.slice(3)); }
@@ -1781,6 +1937,8 @@ function refresh(what){
     }
   }
 }
+let myT = null;
+const kicked = async () => { stopSubs(); setTid(''); await signOut(auth); location.hash = 'teacher'; location.reload(); };
 function becomeTeacher(){
   teacher = true; stopSubs(); commonSubs();
   let migrated = false;
@@ -1805,6 +1963,13 @@ function becomeTeacher(){
   subs.push(db.collection('homework').onSnapshot(s => { homework = new Map(s.docs.map(d => { const v = d.data(); return [v.id || d.id, {...v, id: v.id || d.id}]; })); refresh('homework'); }, onErr));
   subs.push(db.collection('hwsubs').onSnapshot(s => { hwSubs = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwsubs'); }, onErr));
   subs.push(db.collection('hwgrades').onSnapshot(s => { hwGrades = new Map(s.docs.map(d => [d.id, d.data()])); refresh('hwgrades'); }, onErr));
+  if (tid) { // their account can be deleted while they are signed in
+    subs.push(db.doc('teachers/' + me).onSnapshot(s => { if (!s.exists && !s.metadata?.fromCache) kicked(); }, kicked));
+    try { const d = sessionStorage.getItem('draft'); if (d) editing = JSON.parse(d); } catch(e){}
+    return;
+  }
+  subs.push(db.collection('teachers').onSnapshot(s => { teachers = new Map(s.docs.map(d => [d.id, d.data()])); refresh('teachers'); }, e => console.warn('teachers', e)));
+  subs.push(db.collection('invites').onSnapshot(s => { invites = new Map(s.docs.map(d => [d.id, d.data()])); refresh('teachers'); }, e => console.warn('invites', e)));
   subs.push(db.collection('reviews').onSnapshot(s => { reviews = new Map(s.docs.map(d => [d.id, d.data()])); refresh('reviews'); if (view() === 'home') drawReviewList(); }, onErr));
   try { const d = sessionStorage.getItem('draft'); if (d) editing = JSON.parse(d); } catch(e){}
 }
@@ -1853,10 +2018,15 @@ async function getSure(p, u){ for (;;) { try { const s = await db.doc(p).get(); 
 const TRYING = 'No internet. Trying again…';
 onAuthStateChanged(auth, async u => {
   if (joining) return; // the join form is doing this itself
-  me = u ? u.uid : null; teacher = false; myStudent = null;
+  me = u ? u.uid : null; teacher = false; myStudent = null; myT = null;
+  if (!u) setTid('');
   if (u && !u.isAnonymous) {
     try { const s = await getSure('settings/teacher', u); teacherUid = s.exists ? s.data().uid : null; } catch(e){ return; }
-    if (teacherUid === u.uid) { becomeTeacher(); if (['home','join','teacher','class',''].includes(view())) location.hash = 'today'; }
+    if (teacherUid !== u.uid && u.email?.endsWith(TMAIL)) {
+      try { const s = await getSure('teachers/' + u.uid, u); if (joining) return; myT = s.exists ? s.data() : null; } catch(e){ return; }
+      setTid(myT?.tid);
+    } else if (teacherUid === u.uid) setTid('');
+    if (teacherUid === u.uid || myT) { becomeTeacher(); if (['home','join','teacher','class',''].includes(view())) location.hash = 'today'; }
   } else if (u && u.isAnonymous) {
     try { const s = await getSure('students/' + u.uid, u); if (joining) return; if (s.exists) { myStudent = s.data(); startStudent(); if ( !location.hash || (location.hash === '#home' && !booted)) location.hash = 'class'; } }
     catch(e){ return; }

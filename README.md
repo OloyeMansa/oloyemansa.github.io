@@ -34,7 +34,17 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
-- After changing a `.js` or `.css` file, raise the `?v=25` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=26` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.
+
+## Other teachers (added 2026-12-25)
+- The owner invites a teacher in Settings > Other teachers. The link (`#invite-<secret>`) works once, for 7 days. The teacher chooses a username and password. Firebase needs an email, so the username becomes `<username>@teachers.oloyemansa.github.io` (no email is ever sent).
+- Each other teacher's data is in `t/<tid>/...` with the same collections as the owner's. `full()` in `app.js` adds that part to every path. Shared: `codes`, `teachers`, `invites`, `reviews`, `settings/site`, `settings/teacher`. A code with a `t` field belongs to that teacher.
+- `library.json` tasks go only to the owner.
+- Forgotten password: "New sign-in link" keeps the class. "Delete" removes the profile and all class data; the empty login stays in Firebase Authentication but opens nothing.
+- `firestore.rules` has the same rules twice: once for the owner, once under `match /t/{tid}`. Change both.
+
+## Marking (added 2026-12-25)
+Live and homework marking show one student at a time (`deck()` in `app.js`).
