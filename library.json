@@ -3453,11 +3453,11 @@
     },
     {
      "t": "mc",
-     "p": "Sam is 80. He ___ old.",
+     "p": "Sam is old. Sam ___ old. (какой)",
      "o": [
       "is",
       "has",
-      "does"
+      "have"
      ],
      "k": 0,
      "pts": 1
@@ -3497,7 +3497,7 @@
     },
     {
      "t": "mc",
-     "p": "Grandpa has ___ hair. (белые, седые)",
+     "p": "Grandpa has ___ hair. (седые)",
      "o": [
       "grey",
       "green",
@@ -3519,7 +3519,7 @@
     },
     {
      "t": "mc",
-     "p": "He has short hair. It is not ___ hair.",
+     "p": "Ruby has ___ hair. (длинные)",
      "o": [
       "long",
       "tall",
