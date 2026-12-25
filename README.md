@@ -34,7 +34,7 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
-- After changing a `.js` or `.css` file, raise the `?v=29` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=30` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.
@@ -65,3 +65,8 @@ When everyone has answered, or time is up, the answer shows for 3 seconds (`REVE
 - Own code: `back/<8 letters>` points to the student's first sign-up. A second device has `students/<uid>.as`; `mid()` gives the id whose work is used.
 - `firestore.rules` is made by `tools/rules.py`. Change the template, never the result.
 - `share/<code>`: progress page for parents. `lessons/`, `courses/`: see Lessons.
+
+## Fun and new exercise types (added 2026-12-26)
+- `fun.js`: faces (`face(mood)`: hi, happy, proud, oops, think, wow), sounds, confetti, notes (`toast`), levels and `BADGES`. Points and badges are in `pr` (`xp`, `bd`, `hi`, `win`, `bs`, `best`). Handing in a task gives 10 points once.
+- `kinds.js`: question types `match`, `sort`, `lines`, `fix`, `label`. Library format: match `o: [{l, r}]` · sort `c: ["Food","Drink"], o: [{w, c}]` · lines `o: ["first line", …]` in the right order · fix `s` (wrong sentence), `k` (right one) · label needs `img`, so only the editor makes it. They give part points.
+- Phones show one question at a time (`stepper`). Games in Practice: `#p-race`, `#p-memory`.
