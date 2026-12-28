@@ -5509,6 +5509,368 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l16-homework",
+   "lesson": 16,
+   "level": "A1",
+   "course": "beginner",
+   "title": "Lesson 16 · Homework: Omar's Flat",
+   "ins": "Read the story. Then answer questions 1-5. Questions 6-10: choose. Questions 11-15: write the missing word. Questions 16-20: write the whole sentence.",
+   "text": "Omar's Flat\nOmar has a new flat. There is a small kitchen and a bedroom. In the kitchen there is a table and two chairs. The fridge is next to the door. In the bedroom there is a bed. A cat is under the bed! Omar is tall. He has short black hair and glasses.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "How many chairs are in the kitchen?",
+     "o": [
+      "one",
+      "two",
+      "three"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Where is the fridge?",
+     "o": [
+      "next to the door",
+      "under the table",
+      "in the bedroom"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Where is the cat?",
+     "o": [
+      "on the bed",
+      "under the bed",
+      "in the kitchen"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does Omar have long hair?",
+     "o": [
+      "Yes, he does.",
+      "No, he doesn’t.",
+      "Yes, he is."
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Is Omar tall?",
+     "o": [
+      "Yes, he is.",
+      "No, he isn’t.",
+      "Yes, he has."
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There ___ three windows in my room.",
+     "o": [
+      "is",
+      "are",
+      "am"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ there a lamp on the table?",
+     "o": [
+      "Is",
+      "Are",
+      "Does"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The ball is ___ the box. (в)",
+     "o": [
+      "in",
+      "on",
+      "under"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She ___ long red hair. (у неё)",
+     "o": [
+      "is",
+      "has",
+      "have"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does he ___ glasses?",
+     "o": [
+      "has",
+      "have",
+      "is"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There ___ a sofa in the living room. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There ___ two beds in the bedroom. (is / are)",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The cat is ___ the bed. (под)",
+     "k": "under",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Tom ___ tall. (is / has)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Mia ___ green eyes. (is / has)",
+     "k": "has",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: lamp / next to / is / the bed / There / a → ___",
+     "k": "There is a lamp next to the bed",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: the chairs / Where / are → ___",
+     "k": "Where are the chairs",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: under / is / The cat / the table → ___",
+     "k": "The cat is under the table",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: has / She / hair / long black → ___",
+     "k": "She has long black hair",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: a TV / Is / in the kitchen / there → ___",
+     "k": "Is there a TV in the kitchen",
+     "pts": 1
+    }
+   ]
+  },
+  {
+   "id": "a1-l17-homework",
+   "lesson": 17,
+   "level": "A1",
+   "course": "beginner",
+   "title": "Lesson 17 · Homework: Nora at the Party",
+   "ins": "Read the story. Then answer questions 1-5. Questions 6-10: choose. Questions 11-15: write the missing word. Questions 16-20: write the whole sentence.",
+   "text": "Nora at the Party\nNora is at a party. She is wearing a green dress and white shoes. She has a red hat. Her friend Dan is wearing blue jeans and a black jacket. Dan has yellow socks! “Do you like my socks?” he asks. “Yes, I do. They are nice!” says Nora.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "What is Nora wearing?",
+     "o": [
+      "a green dress and white shoes",
+      "blue jeans and a black jacket",
+      "a red hat and yellow socks"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What colour is Nora’s hat?",
+     "o": [
+      "red",
+      "green",
+      "white"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Is Dan wearing a jacket?",
+     "o": [
+      "Yes, he is.",
+      "No, he isn’t.",
+      "Yes, he does."
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What colour are Dan’s socks?",
+     "o": [
+      "black",
+      "yellow",
+      "blue"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Does Nora like the socks?",
+     "o": [
+      "Yes, she does.",
+      "No, she doesn’t.",
+      "Yes, she is."
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "I ___ wearing a red T-shirt.",
+     "o": [
+      "am",
+      "is",
+      "are"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "He ___ wearing blue jeans.",
+     "o": [
+      "am",
+      "is",
+      "are"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Which is right? (синие джинсы)",
+     "o": [
+      "blue jeans",
+      "a jeans blue",
+      "a blue jeans"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What ___ you wearing?",
+     "o": [
+      "is",
+      "are",
+      "do"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Do you like my hat? Yes, I ___.",
+     "o": [
+      "do",
+      "does",
+      "am"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She is ___ a yellow dress. (wearing / wear)",
+     "k": "wearing",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "I am wearing black ___. (носки)",
+     "k": "socks",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "He ___ wearing a white T-shirt. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Do you ___ my jacket? (нравится)",
+     "k": "like",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What colour ___ her shoes? (is / are)",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: a red hat / wearing / I / am → ___",
+     "k": "I am wearing a red hat",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: a green dress / is / She / wearing → ___",
+     "k": "She is wearing a green dress",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: wearing / are / What / you → ___",
+     "k": "What are you wearing",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: blue jeans / is / He / wearing → ___",
+     "k": "He is wearing blue jeans",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: like / Do / my jacket / you → ___",
+     "k": "Do you like my jacket",
+     "pts": 1
+    }
+   ]
   }
  ],
  "fixes": [
