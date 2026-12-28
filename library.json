@@ -5360,6 +5360,155 @@
      "pts": 5
     }
    ]
+  },
+  {
+   "id": "a1-l16-wearing",
+   "lesson": 16,
+   "level": "A1",
+   "title": "Lesson 16 · What are you wearing?",
+   "ins": "Choose the right word. Then write the missing word.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "I ___ wearing a red T-shirt.",
+     "o": [
+      "am",
+      "is",
+      "are"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She ___ wearing a blue dress.",
+     "o": [
+      "am",
+      "is",
+      "are"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What are you ___? (носишь сейчас)",
+     "o": [
+      "wearing",
+      "wear",
+      "wears"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Blue ___ (джинсы)",
+     "o": [
+      "jeans",
+      "a jeans",
+      "jean"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Choose the right phrase: (жёлтая шапка)",
+     "o": [
+      "a yellow hat",
+      "a hat yellow",
+      "yellow a hat"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Tom is wearing white ___. (обувь)",
+     "o": [
+      "shoes",
+      "a shoes",
+      "shoe is"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ you like my hat?",
+     "o": [
+      "Do",
+      "Does",
+      "Are"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Yes, I do. It is ___. (красивая)",
+     "o": [
+      "nice",
+      "wearing",
+      "tall"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Kim is wearing a pink dress. She ___ a yellow hat. (у неё)",
+     "o": [
+      "has",
+      "is",
+      "are"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "The jacket is ___ the chair. (на)",
+     "o": [
+      "on",
+      "under",
+      "wearing"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "I am ___ a green skirt. (wearing / wear)",
+     "k": "wearing",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "He ___ wearing black jeans. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What ___ you wearing? (is / are)",
+     "k": "are",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "She is wearing a ___ dress. (цвет: red / pink / ...)",
+     "k": "red/pink/blue/green/yellow/black/white/orange/purple",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Do you like my hat? Yes, I ___.",
+     "k": "do",
+     "pts": 1
+    }
+   ]
   }
  ],
  "fixes": [
