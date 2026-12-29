@@ -1,8 +1,8 @@
 /* Slides for live lessons. A slide is one small object; kinds are listed in SLIDES.
    steps(sl): how many times "Next" shows something new before the next slide.
    The teacher's page sends one slide at a time to the class (live/<group>.les.sl), so students never see what comes later. */
-import { ic } from './icons.js?v=31';
-import { face } from './fun.js?v=31';
+import { ic } from './icons.js?v=32';
+import { face } from './fun.js?v=32';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/_{3,}/g, '<span class="sgap"></span>');
 const L = s => String(s ?? '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -25,6 +25,38 @@ export const SLIDES = {
   bingo: {n: 'Bingo', f: {t: 'At least 9 words: word = clue, one on each line'}},
   task: {n: 'Exercise', task: 1}, game: {n: 'Game', task: 1}
 };
+/* a whole lesson as text: "# Title", then "## kind: heading" for each slide, its lines under it, and "Note: …" for the teacher.
+   A lesson from library.json (JSON) works too. */
+export const LESSON_EXAMPLE = `# Lesson 18 · In the park
+## Title: In the park
+Lesson 18
+## New words: Look around
+🌳 tree = дерево
+🦆 duck = утка
+## Text: What is there?
+We say:
+- There **is** a tree.
+- There **are** two ducks.
+Note: 5 minutes. Ask about her park.
+## Quick check: There ___ two ducks.
+is
+*are
+## Poll: Do you like parks?
+Yes
+No`;
+export function parseLesson(text){
+  const raw = String(text || '').replace(/^```\w*|```$/gm, '').trim();
+  if (/^[{[]/.test(raw)) { let j; try { j = JSON.parse(raw); } catch(e){ return {err: 'This JSON has a mistake in it.'}; } j = Array.isArray(j) ? {slides: j} : j.lessons ? j.lessons[0] : j; return j?.slides?.length ? {...j, slides: j.slides.filter(s => SLIDES[s?.k])} : {err: 'There are no slides in this text.'}; }
+  const kind = n => { n = n.trim().toLowerCase(); return Object.keys(SLIDES).find(k => k === n || SLIDES[k].n.toLowerCase() === n || SLIDES[k].n.toLowerCase().split(' ')[0] === n); };
+  let title = '', cur = null; const out = [], end = () => { if (cur) out.push(fromText(cur.k, cur.h, cur.t.join('\n').trim(), {...(cur.note ? {note: cur.note} : {}), ...(cur.y ? {t: cur.y} : {})})); cur = null; };
+  for (const l of raw.split('\n')) { let m;
+    if (m = l.match(/^##\s*(.+)$/)) { end(); const c = m[1].indexOf(':'), k = c > 0 && kind(m[1].slice(0, c)); cur = {k: k || 'text', h: (k ? m[1].slice(c + 1) : m[1]).trim(), t: []}; }
+    else if (!cur && (m = l.match(/^#\s*(.+)$/))) title = m[1].trim();
+    else if (cur && (m = l.match(/^note:\s*(.+)$/i))) cur.note = m[1].trim();
+    else if (cur?.k === 'check' && (m = l.match(/^why:\s*(.+)$/i))) cur.y = m[1].trim();
+    else if (cur) cur.t.push(l); }
+  end(); return out.length ? {title, slides: out} : {err: 'Start every slide with ##, like in the example.'};
+}
 /* the text box of the editor <-> the slide */
 export function toText(s){
   if (s.k === 'words' || s.k === 'bingo') return (s.w || []).map(lineWord).join('\n');

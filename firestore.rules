@@ -62,7 +62,7 @@ service cloud.firestore {
       allow list, create, update: if isTeacher();
       allow delete: if isTeacher() || (signedIn() && getAfter(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.inv == inv);
     }
-    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', false); }
+    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', true); }
     function validReview(d) {
       return d.keys().hasOnly(['name', 'stars', 'text', 'hidden', 'created', 'updated'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 40
@@ -101,6 +101,10 @@ service cloud.firestore {
     function linkOk(d) {
       return !('as' in d) || (get(/databases/$(database)/documents/back/$(d.bk)).data.uid == d.as && get(/databases/$(database)/documents/back/$(d.bk)).data.get('t', '') == '');
     }
+    // a student can't change a task that already has a mark
+    function unmarked(uid, was) {
+      return !exists(/databases/$(database)/documents/grades/$(uid)) || !request.resource.data.get('tasks', {}).diff(was).affectedKeys().hasAny(get(/databases/$(database)/documents/grades/$(uid)).data.get('tasks', {}).keys());
+    }
     match /students/{uid} {
       allow read: if isTeacher() || isMe(uid);
       allow create, update: if isTeacher() || (isMe(uid)
@@ -124,10 +128,13 @@ service cloud.firestore {
     }
     match /live/{g} { allow read: if isTeacher() || (isStudent() && me().group == g); allow write: if isTeacher(); }
     match /lessons/{id} { allow get: if isTeacher() || isStudent(); allow list, write: if isTeacher(); }
+    match /lnotes/{id} { allow read, write: if isTeacher(); }
     match /courses/{id} { allow read, write: if isTeacher(); }
     match /answers/{uid} {
       allow read: if isTeacher() || isMe(uid);
-      allow create, update: if isTeacher() || (isStudent() && isMe(uid));
+      allow create: if isTeacher() || (isStudent() && isMe(uid) && request.resource.data.keys().hasOnly(['seen', 'tasks', 'pr', 'pl', 're']) && unmarked(uid, {}));
+      allow update: if isTeacher() || (isStudent() && isMe(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'tasks', 'pr', 'pl', 're']) && unmarked(uid, resource.data.get('tasks', {})));
       allow delete: if isTeacher();
     }
     match /grades/{uid} { allow read: if isTeacher() || isMe(uid); allow write: if isTeacher(); }
@@ -184,6 +191,10 @@ service cloud.firestore {
       function linkOkT(d) {
         return !('as' in d) || (get(/databases/$(database)/documents/back/$(d.bk)).data.uid == d.as && get(/databases/$(database)/documents/back/$(d.bk)).data.get('t', '') == tid);
       }
+      // a student can't change a task that already has a mark
+      function unmarkedT(uid, was) {
+        return !exists(/databases/$(database)/documents/t/$(tid)/grades/$(uid)) || !request.resource.data.get('tasks', {}).diff(was).affectedKeys().hasAny(get(/databases/$(database)/documents/t/$(tid)/grades/$(uid)).data.get('tasks', {}).keys());
+      }
       match /students/{uid} {
         allow read: if boss() || isMeT(uid);
         allow create, update: if boss() || (isMeT(uid)
@@ -207,10 +218,13 @@ service cloud.firestore {
       }
       match /live/{g} { allow read: if boss() || (isStudentT() && meT().group == g); allow write: if boss(); }
       match /lessons/{id} { allow get: if boss() || isStudentT(); allow list, write: if boss(); }
+      match /lnotes/{id} { allow read, write: if boss(); }
       match /courses/{id} { allow read, write: if boss(); }
       match /answers/{uid} {
         allow read: if boss() || isMeT(uid);
-        allow create, update: if boss() || (isStudentT() && isMeT(uid));
+        allow create: if boss() || (isStudentT() && isMeT(uid) && request.resource.data.keys().hasOnly(['seen', 'tasks', 'pr', 'pl', 're']) && unmarkedT(uid, {}));
+        allow update: if boss() || (isStudentT() && isMeT(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'tasks', 'pr', 'pl', 're']) && unmarkedT(uid, resource.data.get('tasks', {})));
         allow delete: if boss();
       }
       match /grades/{uid} { allow read: if boss() || isMeT(uid); allow write: if boss(); }

@@ -1,4 +1,4 @@
-    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', false); }
+    function approveFirst() { return get(/databases/$(database)/documents/settings/site).data.get('approveReviews', true); }
     function validReview(d) {
       return d.keys().hasOnly(['name', 'stars', 'text', 'hidden', 'created', 'updated'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 40

@@ -34,7 +34,7 @@ Format:
 - `practice.js`: practice zone, level test, speech and word tiles. Progress is stored in `answers/{uid}.pr`
   for students and in the browser for visitors.
 - `icons.js` (Lucide, ISC), `qrcode.js` (qrcode-generator, MIT), `fonts/` (Literata, Onest, Caveat; OFL). `sig.svg` and `loops.svg` are traced from `logo.png`.
-- After changing a `.js` or `.css` file, raise the `?v=31` number everywhere it appears, so phones load the new file.
+- After changing a `.js` or `.css` file, raise the `?v=32` number everywhere it appears, so phones load the new file.
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.
@@ -81,3 +81,16 @@ When everyone has answered, or time is up, the answer shows for 3 seconds (`REVE
 - **Calendar**: `groups/<id>.sch` = `{d: weekdays, h: time, z: time zone, x: ["YYYY-MM-DD=HH:MM", "YYYY-MM-DD=" (cancelled)]}`.
 - **Parents**: `share/<code>` is a small copy of the report; it changes when the teacher's website is open. `settings/shares` keeps the codes.
 - Exercises for Think are original. Never copy text from the books: this repository is public.
+
+## Safer saving, private things, Think units (added 2026-12-29)
+- **Answers** are saved one by one: `aq: {"0": answer, …}` in `answers/<id>.tasks.<task>` and `hwsubs/<id>`, always with `patch()`. `fillA()` turns them into the usual list `a` when they are read. Older documents still have `a`.
+- **Unsent work** of a student is also in `localStorage` (`out:<uid>:<teacher>`) until the server has it, and is sent when the page opens again. A refused save fires `notsent`; the page says "Not sent" and keeps the answers.
+- Unfinished work of the teacher is in `sessionStorage`: `draft` (task), `draftL` (lesson), `draftH` (homework), `marks`.
+- A task older than 12 hours (`OLD`) or a game older than 6 hours no longer takes over the class page. Today lists what is still open.
+- **Notes in lessons** are in `lnotes/<lesson id>` (teacher only). `db.doc('lessons/…').set()` splits them.
+- `body.sharing` hides notes, names and marking until "Show…" is pressed (`localStorage.share`, on at the start).
+- Rules: a student can't change a task that has a mark, or add other fields to `answers/`. New reviews wait for approval unless `settings/site.approveReviews` is `false`.
+- **Corrections to old tasks**: `fixes` in `library.json`, `{f: unique id, id: task, p: old question, q: new question}` or `{f, id, ins, text}`. Each runs once, also on homework made from that task. If students already answered the homework, a question keeps its type.
+- Course units: `unit` ("3" becomes "Unit 3") plus `lesson`. A unit is done when all its exercises are, or when the teacher ticks it (`groups/<id>.done.e_…`).
+- A whole lesson can be pasted in the slide editor: `# Title`, then `## kind: heading`, lines, `Note: …` (`parseLesson()` in `lessons.js`).
+- Beginner words have Russian (`RU` in `content.js`, in the order of the sets).

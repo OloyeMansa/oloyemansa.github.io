@@ -24,6 +24,10 @@ BLOCK = '''
     function linkOk@(d) {
       return !('as' in d) || (get(%/back/$(d.bk)).data.uid == d.as && get(%/back/$(d.bk)).data.get('t', '') == TID);
     }
+    // a student can't change a task that already has a mark
+    function unmarked@(uid, was) {
+      return !exists(~/grades/$(uid)) || !request.resource.data.get('tasks', {}).diff(was).affectedKeys().hasAny(get(~/grades/$(uid)).data.get('tasks', {}).keys());
+    }
     match @@/students/{uid} {
       allow read: if BOSS || isMe@(uid);
       allow create, update: if BOSS || (isMe@(uid)
@@ -47,10 +51,13 @@ BLOCK = '''
     }
     match @@/live/{g} { allow read: if BOSS || (isStudent@() && me@().group == g); allow write: if BOSS; }
     match @@/lessons/{id} { allow get: if BOSS || isStudent@(); allow list, write: if BOSS; }
+    match @@/lnotes/{id} { allow read, write: if BOSS; }
     match @@/courses/{id} { allow read, write: if BOSS; }
     match @@/answers/{uid} {
       allow read: if BOSS || isMe@(uid);
-      allow create, update: if BOSS || (isStudent@() && isMe@(uid));
+      allow create: if BOSS || (isStudent@() && isMe@(uid) && request.resource.data.keys().hasOnly(['seen', 'tasks', 'pr', 'pl', 're']) && unmarked@(uid, {}));
+      allow update: if BOSS || (isStudent@() && isMe@(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'tasks', 'pr', 'pl', 're']) && unmarked@(uid, resource.data.get('tasks', {})));
       allow delete: if BOSS;
     }
     match @@/grades/{uid} { allow read: if BOSS || isMe@(uid); allow write: if BOSS; }

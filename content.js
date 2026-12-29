@@ -278,10 +278,19 @@ sustainable|able to continue without harming the planet|We need a more sustainab
 widespread|existing in many places or among many people|The decision met with widespread approval.|`]
 }
 };
+/* Russian for the beginner words, in the same order as the sets above */
+const RU = {
+ "family": "мать, мама|отец, папа|сестра|брат|бабушка|дедушка|малыш, младенец|муж|жена|друг, подруга",
+ "food": "хлеб|сыр|яйцо|яблоко|рис|рыба|вода|молоко|чай|суп",
+ "day": "вставать|завтракать|идти в школу|делать домашнее задание|готовить ужин|смотреть телевизор|принимать душ|ложиться спать|читать книгу|играть в футбол",
+ "house": "кухня|спальня|ванная комната|стул|дверь|окно|кровать|диван|лампа|сад",
+ "clothes": "рубашка|туфли, обувь|шапка, шляпа|платье|пальто|носки|брюки|очки|перчатки|сумка",
+ "animals": "собака|кошка|птица|лошадь|корова|лев|слон|обезьяна|кролик|змея"
+};
 export const LEVELS = ['A1','A2','B1','B2','C1'];
 export const SETS = Object.fromEntries(LEVELS.map(l => [l, Object.entries(W[l]).map(([id, [title, raw]]) => ({
   id, title, level: l,
-  words: raw.trim().split('\n').map(x => { const [w, m, s, e] = x.split('|'); return {alt: ALT[s], w, m, s, e: e || '', key: l + ':' + w, level: l, set: id}; })
+  words: raw.trim().split('\n').map((x, n) => { const [w, m, s, e] = x.split('|'); return {alt: ALT[s], ru: l === 'A1' ? (RU[id] || '').split('|')[n] || '' : '', w, m, s, e: e || '', key: l + ':' + w, level: l, set: id}; })
 }))]));
 export const ALLWORDS = LEVELS.flatMap(l => SETS[l].flatMap(s => s.words));
 export const LEVEL_INFO = {

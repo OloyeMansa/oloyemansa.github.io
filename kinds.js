@@ -22,7 +22,7 @@ export function addKinds(KINDS, {mixed, norm, picHTML}){
 
   KINDS.match = { name: 'Match the pairs', short: 'Match', nice, frac,
     fresh: () => ({t: 'match', p: 'Match the pairs.', o: [], pts: 4}),
-    key: q => q.o ? q.o.map(x => x.r).join('|') : '',
+    key: q => q.o ? q.o.map(x => x.r).join('|') : '', rows: q => q.o.map(x => x.l),
     hide: (q, o) => { const {o: _, ...r} = o; return {...r, L: q.o.map(x => x.l), R: mixed(q.o.map(x => x.r))}; },
     html(q, i, a){ const v = q.L ? q : this.hide(q, q); return slots(i, a, v.L.map(esc), v.R); },
     board(q, key){ const v = q.L ? q : this.hide(q, q); return rowsBoard(v.L.map(esc), key && q.o?.map(x => x.r)) + (key ? '' : bankBoard(v.R)); },
@@ -32,7 +32,7 @@ export function addKinds(KINDS, {mixed, norm, picHTML}){
 
   KINDS.sort = { name: 'Sort into groups', short: 'Sort', nice, frac,
     fresh: () => ({t: 'sort', p: 'Put each word in the right group.', c: [], o: [], pts: 4}),
-    key: q => q.o ? q.o.map(x => (q.c || [])[x.c] ?? '').join('|') : '',
+    key: q => q.o ? q.o.map(x => (q.c || [])[x.c] ?? '').join('|') : '', rows: q => q.o.map(x => x.w),
     hide: (q, o) => { const {o: _, ...r} = o; return {...r, W: q.o.map(x => x.w)}; },
     html(q, i, a){ const v = q.W ? q : this.hide(q, q), s = a ? parts(a) : []; return `<div class="sorts">${hid(i, a)}${v.W.map((w, n) => `<div class="sortr" role="group" aria-label="${esc(w)}"><b>${esc(w)}</b><span>${v.c.map(c => `<button type="button" class="cat kb" data-n="${n}" aria-pressed="${s[n] === c}">${esc(c)}</button>`).join('')}</span></div>`).join('')}</div>`; },
     board(q, key){ const v = q.W ? q : this.hide(q, q); return `<p class="kcat">${v.c.map(c => `<b>${esc(c)}</b>`).join('')}</p>` + (key ? rowsBoard(v.W.map(esc), q.o?.map(x => q.c[x.c])) : bankBoard(v.W)); },
@@ -44,7 +44,7 @@ export function addKinds(KINDS, {mixed, norm, picHTML}){
 
   KINDS.lines = { name: 'Put the lines in order', short: 'Order lines', nice, frac,
     fresh: () => ({t: 'lines', p: 'Put the conversation in order.', o: [], pts: 4}),
-    key: q => q.o ? q.o.join('|') : '',
+    key: q => q.o ? q.o.join('|') : '', rows: q => q.o.map((_, n) => n + 1),
     hide: (q, o) => { const {o: _, ...r} = o; return {...r, W: mixed(q.o)}; },
     html(q, i, a){ const v = q.W ? q : this.hide(q, q), on = a ? parts(a).filter(x => v.W.includes(x)) : [], tok = x => `<button type="button" class="tok ln">${esc(x)}</button>`;
       return `<div class="ord lns" data-sep="|"><input type="hidden" id="a${i}" value="${esc(on.join('|'))}"><div class="ord-line" aria-label="Your order">${on.map(tok).join('')}</div><div class="ord-bank" aria-label="Lines">${v.W.filter(x => !on.includes(x)).map(tok).join('')}</div></div>`; },
@@ -66,7 +66,7 @@ export function addKinds(KINDS, {mixed, norm, picHTML}){
 
   KINDS.label = { name: 'Label the picture', short: 'Label a picture', nice, frac, ownPic: true,
     fresh: () => ({t: 'label', p: 'Write the names on the picture.', o: [], pts: 4}),
-    key: q => q.o ? q.o.map(x => x.n).join('|') : '',
+    key: q => q.o ? q.o.map(x => x.n).join('|') : '', rows: q => q.o.map((_, n) => n + 1),
     hide: (q, o) => { const {o: _, ...r} = o; return {...r, P: q.o.map(({x, y}) => ({x, y})), R: mixed(q.o.map(x => x.n))}; },
     html(q, i, a){ const v = q.P ? q : this.hide(q, q); return pins(q, v.P) + slots(i, a, v.P.map((_, n) => `<b class="pn">${n + 1}</b>`), v.R); },
     board(q, key){ const v = q.P ? q : this.hide(q, q); return pins(q, v.P) + (key ? rowsBoard(v.P.map((_, n) => n + 1), q.o?.map(x => x.n)) : bankBoard(v.R)); },

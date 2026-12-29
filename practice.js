@@ -1,8 +1,8 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=31';
-import { ic } from './icons.js?v=31';
-import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=31';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=32';
+import { ic } from './icons.js?v=32';
+import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=32';
 
 /* ---------- speech ----------
    Every practice word and sentence is a recording in audio/a, made by tools/record.py.
@@ -109,6 +109,9 @@ export function initPractice(ctx){
   const due = p => ALLWORDS.filter(w => { const b = p.box[w.key]; return b && b[1] <= day(); });
   const openMistakes = p => mistakes().filter(m => ((p.fix || {})[m.id] || 0) < 2);
 
+  /* Russian help for beginner words. It can be switched off. */
+  const ruOn = () => { try { return localStorage.getItem('ru') !== '0'; } catch(e){ return true; } };
+  const ru = w => ruOn() ? w.ru || '' : '', mean = w => ru(w) ? `<span lang="ru">${attr(ru(w))}</span>` : attr(w.m), both = w => ru(w) ? `<span lang="ru">${attr(ru(w))}</span><small class="en2">${attr(w.m)}</small>` : attr(w.m);
   function hub(){
     const p = P(), L = level(), t = xpToday(p), s = streakOf(p), d = due(p).length, mk = openMistakes(p).length;
     const pct = Math.min(100, t / GOAL * 100);
@@ -122,13 +125,14 @@ export function initPractice(ctx){
       ${mk ? `<a class="pz-fix" href="#p-fix">${ic('wrench', 24)}<span class="grow"><b>Fix your mistakes</b><br>${mk} question${mk === 1 ? '' : 's'} you got wrong in class or homework. Get each one right twice.</span><span class="btn">Fix them</span></a>` : ''}
       <div class="bar"><h2 class="grow">Games</h2><button class="ghost sm" id="snd">${ic(muted() ? 'volume-x' : 'volume-2', 18)} Sound ${muted() ? 'off' : 'on'}</button></div>
       <div class="gms"><a class="gm g1" href="#p-race"><span aria-hidden="true">⚡</span><b>Word race</b><span class="hint">As many as you can in 60 seconds${p.best?.race ? `. Your best: ${p.best.race}` : ''}</span></a><a class="gm g2" href="#p-memory"><span aria-hidden="true">🃏</span><b>Memory</b><span class="hint">Turn the cards and find the pairs</span></a></div>
-      <div class="bar"><h2 class="grow">Words and sentences</h2><div class="lvls" role="group" aria-label="Level">${LEVELS.map(l => `<button data-l="${l}" ${l === L ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${l}</button>`).join('')}</div></div>
+      <div class="bar"><h2 class="grow">Words and sentences</h2><div class="lvls" role="group" aria-label="Level">${LEVELS.map(l => `<button data-l="${l}" ${l === L ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${l}</button>`).join('')}</div></div>${L === 'A1' ? `<p><button class="ghost sm" id="ruB" aria-pressed="${ruOn()}">Русский перевод: ${ruOn() ? 'да' : 'нет'}</button></p>` : ''}
       <div class="sets">${SETS[L].map(x => { const k = x.words.filter(w => (p.box[w.key] || [0])[0] >= 3).length, seen = x.words.filter(w => p.box[w.key]).length;
         const pr = x.words.reduce((a, w) => a + Math.min(3, (p.box[w.key] || [0])[0]), 0); return `<a class="set" href="#p-${L}-${x.id}"><span class="set-pic" aria-hidden="true">${x.words.slice(0, 3).map(w => w.e).filter(Boolean).join('') || attr(x.words[0].w)}</span><b>${attr(x.title)}</b><span class="prog"><b style="width:${pr / 30 * 100}%"></b></span><span class="hint">${k === 10 ? 'All 10 learned' : k ? `${k} of 10 learned` : seen ? `${seen} of 10 started` : '10 words'}</span></a>`; }).join('')}</div>
       <p class="hint">A word is learned when you get it right on three different days.</p>
       <p class="hint">Not sure which level is yours? <a href="#level">Take the level test</a></p>
     </main>`;
     root.querySelector('#snd').onclick = () => { setMuted(!muted()); sfx('ok'); hub(); };
+    root.querySelector('#ruB')?.addEventListener('click', () => { try { localStorage.setItem('ru', ruOn() ? '0' : '1'); } catch(e){} hub(); });
     root.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lvl = b.dataset.l; const q = P(); q.lv = lvl; saveP(q); hub(); });
   }
 
@@ -138,7 +142,7 @@ export function initPractice(ctx){
     const G = [['cards','layers','Flashcards','Learn the words first'],['match','puzzle','Match','Words and meanings, against the clock'],['memory','copy','Memory','Turn the cards and find the pairs'],['choose','target','Choose','Pick the right word'],['spell','spell-check','Spell it', sp ? 'Listen and type the word' : 'Read the meaning, type the word'],['build','shuffle','Build the sentence','Put the words in order'], ...(sp ? [['listen','headphones','Listen and write','Write the sentence you hear']] : [])];
     root.innerHTML = `<main class="pz"><p><a href="#practice">← Practice</a></p><h1>${attr(s.title)} <span class="lv">${s.level}</span></h1>
       <div class="modes">${G.map(([m, i, t, d]) => `<a class="mode" href="${base}-${m}">${ic(i, 26)}<b>${t}</b><span class="hint">${d}</span></a>`).join('')}</div>
-      <h2>The words</h2><ul class="wl">${s.words.map(w => { const b = (p.box[w.key] || [0])[0]; return `<li>${w.e ? `<span class="we" aria-hidden="true">${w.e}</span>` : ''}<div class="grow"><b>${attr(w.w)}</b> <span class="hint">${attr(w.m)}</span><br><i>${attr(w.s)}</i></div><span class="dots" title="${b} of 5" aria-label="Strength ${b} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>${sp ? `<button type="button" class="sayb" data-say="${attr(w.w + '|' + w.s)}" aria-label="Listen to ${attr(w.w)}">${ic('volume-2', 20)}</button>` : ''}</li>`; }).join('')}</ul></main>`;
+      <h2>The words</h2><ul class="wl">${s.words.map(w => { const b = (p.box[w.key] || [0])[0]; return `<li>${w.e ? `<span class="we" aria-hidden="true">${w.e}</span>` : ''}<div class="grow"><b>${attr(w.w)}</b> <span class="hint">${mean(w)}</span><br><i>${attr(w.s)}</i></div><span class="dots" title="${b} of 5" aria-label="Strength ${b} of 5">${[1,2,3,4,5].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>${sp ? `<button type="button" class="sayb" data-say="${attr(w.w + '|' + w.s)}" aria-label="Listen to ${attr(w.w)}">${ic('volume-2', 20)}</button>` : ''}</li>`; }).join('')}</ul></main>`;
   }
 
   function cards(s){
@@ -147,7 +151,7 @@ export function initPractice(ctx){
       if (!q.length) return finish({title: 'Cards finished', right: known, total, xp: known, back: `#p-${s.level}-${s.id}`, again: () => cards(s), next: [`#p-${s.level}-${s.id}-match`, 'Now play Match']});
       const w = q[0];
       root.innerHTML = `<main class="pz play">${topbar(known, total, `#p-${s.level}-${s.id}`)}
-        <button class="card3 ${flipped ? 'flip' : ''}" id="cd">${flipped ? `<span class="cm">${attr(w.m)}</span><i>${attr(w.s)}</i>` : `${w.e ? `<span class="ce" aria-hidden="true">${w.e}</span>` : ''}<span class="cw">${attr(w.w)}</span><span class="hint">Tap to see the meaning</span>`}</button>
+        <button class="card3 ${flipped ? 'flip' : ''}" id="cd">${flipped ? `<span class="cm">${both(w)}</span><i>${attr(w.s)}</i>` : `${w.e ? `<span class="ce" aria-hidden="true">${w.e}</span>` : ''}<span class="cw">${attr(w.w)}</span><span class="hint">Tap to see the meaning</span>`}</button>
         <div class="bar mid">${sayBtns(flipped ? w.s : w.w)}</div>
         <div class="two-b"><button class="ghost" id="cn">Still learning</button><button class="pri" id="cy">I know it</button></div></main>`;
       root.querySelector('#cd').onclick = () => { flipped = !flipped; draw(); if (flipped) speak(w.s); };
@@ -161,7 +165,7 @@ export function initPractice(ctx){
     const ws = shuffle(s.words).slice(0, 6), t0 = Date.now(); let left = ws.length, miss = 0, sel = null;
     const A = shuffle(ws), B = shuffle(ws);
     root.innerHTML = `<main class="pz play"><div class="pz-bar"><a class="xb" href="#p-${s.level}-${s.id}" aria-label="Stop">${ic('x')}</a><b class="grow">Match the words</b><span id="mt">0s</span></div>
-      <div class="mt"><div>${A.map(w => `<button class="mb" data-k="${attr(w.key)}" data-s="a">${attr(w.w)}</button>`).join('')}</div><div>${B.map(w => `<button class="mb" data-k="${attr(w.key)}" data-s="b">${w.e ? `<span aria-hidden="true">${w.e}</span> ` : ''}${attr(w.m)}</button>`).join('')}</div></div><p class="sr" role="status" id="mr"></p></main>`;
+      <div class="mt"><div>${A.map(w => `<button class="mb" data-k="${attr(w.key)}" data-s="a">${attr(w.w)}</button>`).join('')}</div><div>${B.map(w => `<button class="mb" data-k="${attr(w.key)}" data-s="b">${w.e ? `<span aria-hidden="true">${w.e}</span> ` : ''}${mean(w)}</button>`).join('')}</div></div><p class="sr" role="status" id="mr"></p></main>`;
     clearInterval(timer); timer = setInterval(() => { const m = document.getElementById('mt'); if (m) m.textContent = Math.round((Date.now() - t0) / 1000) + 's'; else clearInterval(timer); }, 500);
     root.querySelectorAll('.mb').forEach(b => b.onclick = () => {
       if (sel === b) { b.classList.remove('on'); sel = null; return; }
@@ -175,11 +179,12 @@ export function initPractice(ctx){
 
   /* one engine for every question-by-question game */
   const item = {
-    choose: w => ({kind: 'choice', key: w.key, p: w.m, e: w.e, k: w.w, o: shuffle([w.w, ...shuffle((SETS[w.level].find(s => s.id === w.set)).words.filter(x => x.w !== w.w)).slice(0, 3).map(x => x.w)]), after: w.s}),
-    spell: w => ({kind: 'type', key: w.key, lab: 'Listen and type the word', p: w.m, e: w.e, k: w.w, say: w.w, after: w.s, hint: w.w[0] + w.w.slice(1).replace(/[^\s'-]/g, '·')}),
+    choose: w => ({kind: 'choice', key: w.key, w, p: ru(w) || w.m, p2: ru(w) ? w.m : '', e: w.e, k: w.w, o: shuffle([w.w, ...shuffle((SETS[w.level].find(s => s.id === w.set)).words.filter(x => x.w !== w.w)).slice(0, 3).map(x => x.w)]), after: w.s}),
+    spell: w => ({kind: 'type', key: w.key, lab: 'Listen and type the word', p: ru(w) || w.m, p2: ru(w) ? w.m : '', e: w.e, k: w.w, say: w.w, after: w.s, hint: w.w[0] + w.w.slice(1).replace(/[^\s'-]/g, '·')}),
     build: w => ({kind: 'build', key: w.key, lab: 'Build the sentence', p: '', k: w.s, alts: [w.s, ...(w.alt || [])], after: ''}),
     listen: w => ({kind: 'type', key: w.key, lab: 'Write what you hear', p: '', k: w.s, say: w.s, long: true}),
-    fix: m => m.q.t === 'mc' ? {kind: 'choice', fix: m.id, lab: m.title, p: m.q.p, k: String((m.q.o || [])[m.q.k]), o: shuffle(m.q.o)} : m.q.t === 'order' ? {kind: 'build', fix: m.id, lab: m.title, p: '', k: String(m.q.k).split('/')[0].trim()} : {kind: 'type', fix: m.id, lab: m.title, p: m.q.t === 'listen' ? '' : m.q.p, k: String(m.q.k), say: m.q.t === 'listen' ? String(m.q.k).split('/')[0].trim() : ''}
+    fix: m => ({...item.fix1(m), txt: m.text}),
+    fix1: m => m.q.t === 'mc' ? {kind: 'choice', fix: m.id, lab: m.title, p: m.q.p, k: String((m.q.o || [])[m.q.k]), o: shuffle(m.q.o)} : m.q.t === 'order' ? {kind: 'build', fix: m.id, lab: m.title, p: '', k: String(m.q.k).split('/')[0].trim(), alts: String(m.q.k).split('/')} : m.q.t === 'fix' ? {kind: 'type', fix: m.id, lab: m.title + ' · Write it without the mistake', p: m.q.s, k: String(m.q.k), long: true} : {kind: 'type', fix: m.id, lab: m.title, p: m.q.t === 'listen' ? '' : m.q.p, k: String(m.q.k), say: m.q.t === 'listen' ? String(m.q.k).split('/')[0].trim() : ''}
   };
   const topbar = (n, of, back) => `<div class="pz-bar"><a class="xb" href="${back}" aria-label="Stop">${ic('x')}</a><span class="prog grow" role="img" aria-label="${n} of ${of} done"><b style="width:${of ? n / of * 100 : 0}%"></b></span></div>`;
   function round(items, {title, back, again, next}){
@@ -188,10 +193,14 @@ export function initPractice(ctx){
     const draw = () => {
       if (!q.length) return finish({title, right, total, xp, wrong, back, again, next});
       const x = q[0]; let answered = false;
+      if (x.meet && !x.met) { x.met = true; const w = x.w; // a new word is shown before it is tested
+        root.innerHTML = `<main class="pz play">${topbar(done, total, back)}<p class="pl">New word</p><div class="card3 nw">${w.e ? `<span class="ce" aria-hidden="true">${w.e}</span>` : ''}<span class="cw">${attr(w.w)}</span><span class="cm">${both(w)}</span><i>${attr(w.s)}</i></div><div class="bar mid">${sayBtns(w.w)}</div><div class="bar mid"><button class="pri big" id="nwB">Got it</button></div></main>`;
+        root.querySelector('#nwB').onclick = () => { q.shift(); q.splice(Math.min(q.length, 2), 0, x); draw(); }; root.querySelector('#nwB').focus({preventScroll: true}); setTimeout(() => speak(w.w), 250); return; }
       root.innerHTML = `<main class="pz play">${topbar(done, total, back)}<form id="pf">
         <p class="pl" id="pl" tabindex="-1">${attr(x.lab || 'Which word is it?')}${x.retry ? ' · try again' : ''}</p>
+        ${x.txt ? `<details class="pas" ${x.retry ? '' : 'open'}><summary>Read the text</summary><div class="passage"><p>${attr(x.txt)}</p></div></details>` : ''}
         ${x.e ? `<div class="pe" aria-hidden="true">${x.e}</div>` : ''}
-        ${x.p ? `<h2 class="pq" id="pq">${attr(x.p)}</h2>` : ''}
+        ${x.p ? `<h2 class="pq" id="pq">${attr(x.p)}</h2>` : ''}${x.p2 ? `<p class="en2">${attr(x.p2)}</p>` : ''}
         ${x.say ? sayBtns(x.say) : ''}
         ${x.kind === 'choice' ? `<div class="po" role="group" aria-labelledby="pl${x.p ? ' pq' : ''}">${x.o.map((o, i) => `<button type="button" class="pob" data-o="${attr(o)}"><span>${i + 1}</span>${attr(o)}</button>`).join('')}</div>`
           : x.kind === 'build' ? tilesHTML(x.k, '', 'pi') + '<p class="pl hint">The first word has a capital letter.</p>'
@@ -234,7 +243,7 @@ export function initPractice(ctx){
   }
 
   function memory(ws, back, again){
-    const cardsM = shuffle(ws.flatMap(w => [{k: w.key, h: `<b>${attr(w.w)}</b>`, w: w.w}, {k: w.key, h: `${w.e ? `<span aria-hidden="true">${w.e}</span>` : ''}<small>${attr(w.m)}</small>`}])); let open = [], left = ws.length, tries = 0, busy = false;
+    const cardsM = shuffle(ws.flatMap(w => [{k: w.key, h: `<b>${attr(w.w)}</b>`, w: w.w}, {k: w.key, h: `${w.e ? `<span aria-hidden="true">${w.e}</span>` : ''}<small>${mean(w)}</small>`}])); let open = [], left = ws.length, tries = 0, busy = false;
     root.innerHTML = `<main class="pz play wide"><div class="pz-bar"><a class="xb" href="${back}" aria-label="Stop">${ic('x')}</a><b class="grow">Find the pairs</b><span id="mt">0 tries</span></div><div class="mem">${cardsM.map((c, i) => `<button type="button" class="mc" data-i="${i}" aria-label="Card ${i + 1}, closed"><span class="mf">${face('hi', 46)}</span><span class="mk2">${c.h}</span></button>`).join('')}</div><p class="sr" role="status" id="mr"></p></main>`;
     const st = root.querySelector('#mr');
     root.querySelectorAll('.mc').forEach(b => b.onclick = () => {
@@ -251,7 +260,7 @@ export function initPractice(ctx){
     root.querySelector('#go').onclick = () => { sfx('go'); end = Date.now() + 60000; ask();
       clearInterval(timer); timer = setInterval(() => { const b = root.querySelector('#rt'); if (!b) return clearInterval(timer); const left = end - Date.now(); b.style.width = Math.max(0, left / 600) + '%'; root.querySelector('#rs').textContent = Math.max(0, Math.ceil(left / 1000)); if (left <= 0) { clearInterval(timer); over(); } }, 100); };
     const ask = () => { if (!bag.length) bag = shuffle(all); const w = bag.pop(), o = shuffle([w, ...shuffle(all.filter(x => x.w !== w.w && x.m !== w.m)).slice(0, 2)]);
-      root.innerHTML = `<main class="pz play"><div class="pz-bar"><a class="xb" href="#practice" aria-label="Stop">${ic('x')}</a><span class="prog grow"><b id="rt" style="width:${(end - Date.now()) / 600}%"></b></span><b id="rs">${Math.ceil((end - Date.now()) / 1000)}</b></div><p class="rcn"><b>${n}</b> right</p>${w.e ? `<div class="pe" aria-hidden="true">${w.e}</div>` : ''}<h2 class="pq">${attr(w.m)}</h2><div class="po">${o.map((x, i) => `<button type="button" class="pob" data-o="${attr(x.w)}"><span>${i + 1}</span>${attr(x.w)}</button>`).join('')}</div></main>`;
+      root.innerHTML = `<main class="pz play"><div class="pz-bar"><a class="xb" href="#practice" aria-label="Stop">${ic('x')}</a><span class="prog grow"><b id="rt" style="width:${(end - Date.now()) / 600}%"></b></span><b id="rs">${Math.ceil((end - Date.now()) / 1000)}</b></div><p class="rcn"><b>${n}</b> right</p>${w.e ? `<div class="pe" aria-hidden="true">${w.e}</div>` : ''}<h2 class="pq">${mean(w)}</h2><div class="po">${o.map((x, i) => `<button type="button" class="pob" data-o="${attr(x.w)}"><span>${i + 1}</span>${attr(x.w)}</button>`).join('')}</div></main>`;
       root.querySelectorAll('.pob').forEach(b => b.onclick = () => { if (b.disabled) return; const ok = b.dataset.o === w.w; root.querySelectorAll('.pob').forEach(x => { x.disabled = true; if (x.dataset.o === w.w) x.classList.add('ok'); }); if (ok) { n++; sfx('ok'); } else { bad++; end -= 2000; b.classList.add('no'); sfx('no'); } setTimeout(() => { if (root.contains(b) && end > Date.now()) ask(); }, ok ? 260 : 900); }); };
     const over = () => { const best = P().best?.race || 0; award(n, p => { if (n > best) p.best = {...p.best, race: n}; }); finish({title: n > best && best ? 'A new record!' : "Time's up!", right: n, total: n + bad, xp: n, note: n > best ? '' : `Your best is ${best}`, back: '#practice', again: race}); };
   }
@@ -261,7 +270,7 @@ export function initPractice(ctx){
     const rev = shuffle(due(p)).slice(0, 6), fresh = SETS[L].flatMap(s => s.words).filter(w => !p.box[w.key]).slice(0, 10);
     const rest = shuffle(SETS[L].flatMap(s => s.words).filter(w => p.box[w.key] && !rev.includes(w)));
     const ws = [...rev, ...fresh, ...rest].slice(0, 10 - mk.length);
-    const items = shuffle([...mk, ...ws.map((w, i) => item[p.box[w.key] ? kinds[i % kinds.length] : 'choose'](w))]);
+    const items = shuffle([...mk, ...ws.map((w, i) => p.box[w.key] ? item[kinds[i % kinds.length]](w) : {...item.choose(w), meet: true})]);
     round(items, {title: "Today's mix is done", back: '#practice', again: daily});
   }
   function fix(){ round(shuffle(openMistakes(P())).slice(0, 12).map(item.fix), {title: 'Mistakes practised', back: '#practice', again: fix}); }
@@ -270,11 +279,14 @@ export function initPractice(ctx){
   function test(){
     root.innerHTML = `<main class="pz play lt"><h1>What's your English level?</h1><p class="tagline">Up to 25 short questions, from easy to hard. The test stops when it finds your level, so it takes about five minutes. If you don't know an answer, say so. Don't guess.</p>
       <div class="bar mid"><button class="red" id="go">Start the test</button></div><p class="hint">This gives you a good idea of your level. It isn't an official exam.</p></main>`;
-    root.querySelector('#go').onclick = run;
+    const old = (() => { try { const o = JSON.parse(sessionStorage.getItem('test') || 'null'); return o && o.asked && Date.now() - o.at < 36e5 ? o : null; } catch(e){ return null; } })();
+    if (old) { root.querySelector('#go').textContent = 'Start again'; root.querySelector('#go').insertAdjacentHTML('beforebegin', `<button class="red" id="goOn">Continue from question ${old.asked + 1}</button>`); root.querySelector('#go').className = 'ghost'; root.querySelector('#goOn').onclick = () => run(old); }
+    root.querySelector('#go').onclick = () => run();
   }
-  function run(){
-    let li = 0, qi = 0, score = 0, right = 0, asked = 0; const passed = [], wrong = [];
-    const draw = () => {
+  function run(old){
+    let {li, qi, score, right, asked, passed, wrong} = old?.passed ? old : {li: 0, qi: 0, score: 0, right: 0, asked: 0, passed: [], wrong: []};
+    const keep = v => { try { v ? sessionStorage.setItem('test', JSON.stringify({li, qi, score, right, asked, passed, wrong, at: Date.now()})) : sessionStorage.removeItem('test'); } catch(e){} };
+    const draw = () => { keep(1);
       const L = LEVELS[li], [p, ...o] = TEST[L][qi];
       root.innerHTML = `<main class="pz play lt">${topbar(asked, 25, '#home')}<p class="pl">Question ${asked + 1}</p><h2 class="pq" id="pq" tabindex="-1">${attr(p)}</h2>
         <div class="po" role="group" aria-labelledby="pq">${shuffle(o).map((x, i) => `<button type="button" class="pob" data-o="${attr(x)}"><span>${i + 1}</span>${attr(x)}</button>`).join('')}</div><div class="bar mid"><button class="ghost" id="dk">I don't know</button></div></main>`;
@@ -283,7 +295,7 @@ export function initPractice(ctx){
         draw(); };
       root.querySelectorAll('.pob').forEach(b => b.onclick = () => ans(b.dataset.o)); root.querySelector('#dk').onclick = () => ans(null); root.querySelector('#pq').focus({preventScroll: true});
     };
-    const result = () => {
+    const result = () => { keep(0);
       const lv = passed.at(-1) || 'A1', begin = !passed.length;
       const p = P(); p.test = {lv, right, asked, d: day(), w: wrong}; p.lv = lv; saveP(p); lvl = lv; showResult({lv, right, asked, begin, wrong});
     };
@@ -300,7 +312,7 @@ export function initPractice(ctx){
       <div class="ladder">${LEVELS.map((l, j) => `<span class="${j < i ? 'past' : j === i ? 'here' : ''}">${l}</span>`).join('')}</div>
       ${nx ? `<p><b>Next step, ${nx}:</b> ${attr(LEVEL_INFO[nx][1].replace(/^You can/, 'you will be able to'))}</p>` : ''}
       <div class="bar mid">${u ? `<a class="btn tgb" target="_blank" rel="noopener" href="https://t.me/${u}?text=${encodeURIComponent(full)}">Send my result to the teacher</a>` : ''}<a class="btn line" href="#practice">Practise ${lv} words</a><button class="ghost" id="ag">Take it again</button></div></main>`;
-    root.querySelector('#ag').onclick = run;
+    root.querySelector('#ag').onclick = () => run();
   }
 
   return {
@@ -318,7 +330,7 @@ export function initPractice(ctx){
       if (mode === 'cards') return cards(s);
       if (mode === 'match') return match(s);
       if (mode === 'memory') { const go = () => memory(shuffle(s.words).slice(0, 6), back, go); return go(); }
-      if (!item[mode] || mode === 'fix') return setPage(s);
+      if (!item[mode] || mode.startsWith('fix')) return setPage(s);
       const nxt = {choose: ['spell', 'Now play Spell it'], spell: ['build', 'Now build sentences'], build: ['listen', 'Now listen and write']}[mode];
       const names = {choose: 'Choose', spell: 'Spell it', build: 'Build the sentence', listen: 'Listen and write'};
       const go = () => round(shuffle(s.words).slice(0, mode === 'listen' || mode === 'build' ? 8 : 10).map(item[mode]), {title: `${names[mode]}: ${s.title}`, back, again: go, next: nxt && [`${back}-${nxt[0]}`, nxt[1]]});
