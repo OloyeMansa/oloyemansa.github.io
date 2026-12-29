@@ -3,14 +3,16 @@
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
-/* 1. drawn underline: a pen line under one word of the headline (drawn once, then it stays) */
-let drawn = false;
+/* 1. drawn underline: a pen line under one word of the headline (drawn each time the home page is opened).
+   The page can be built again while the line is being drawn, so the line goes on from where it was. */
+let pen0 = null; const WAIT = 600, DRAW = 600;
 export function penLine(h1, word = 'English'){
   const t = h1?.firstChild; if (!t || t.nodeType !== 3) return;
   const at = t.data.search(new RegExp('\\b' + word + '\\b')); if (at < 0) return;
   const w = t.splitText(at); w.splitText(word.length);
-  const s = document.createElement('span'); s.className = 'penw' + (drawn || still() ? '' : ' go'); w.replaceWith(s);
-  s.append(w); s.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 11C46 5 118 3 197 7"/></svg>'); drawn = true;
+  pen0 ??= performance.now(); const gone = performance.now() - pen0, go = !still() && gone < WAIT + DRAW;
+  const s = document.createElement('span'); s.className = 'penw' + (go ? ' go' : ''); s.style.setProperty('--pd', Math.round(WAIT - gone) + 'ms'); w.replaceWith(s);
+  s.append(w); s.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 11C46 5 118 3 197 7"/></svg>');
 }
 
 /* 2. shrinking headline: the big headline gets smaller and a small one arrives in the top bar */
@@ -18,7 +20,7 @@ export function shrinkTitle(){
   const hdr = document.querySelector('.hdr'), name = document.querySelector('#brandName'); let mini = null, tick = 0;
   const draw = () => { tick = 0;
     const h1 = document.querySelector('#app .hero h1'); document.body.classList.toggle('athome', !!h1);
-    if (!h1) { hdr.classList.remove('mini'); mini?.remove(); mini = null; return; }
+    if (!h1) { hdr.classList.remove('mini'); mini?.remove(); mini = null; pen0 = null; return; }
     if (!mini) { mini = document.createElement('span'); mini.className = 'minit'; mini.setAttribute('aria-hidden', 'true'); name.after(mini); }
     if (mini.textContent !== h1.textContent) mini.textContent = h1.textContent;
     mini.style.left = name.offsetLeft + 'px'; const box = h1.parentElement.getBoundingClientRect(), end = box.top + scrollY + h1.offsetTop - h1.parentElement.offsetTop + h1.offsetHeight - hdr.offsetHeight, p = Math.min(1, Math.max(0, scrollY / Math.max(1, end)));
