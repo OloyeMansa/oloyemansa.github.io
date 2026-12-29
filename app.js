@@ -289,12 +289,12 @@ function renderHome(){
   drawReviewList(); drawReviewForm();
 }
 function drawTry(){
-  const b = $('#try'); if (!b) return;
+  const b = $('#try'); if (!b) return; b.classList.remove('psx');
   if (tryI >= TRY.length) { const r = tryDone.filter(Boolean).length; b.innerHTML = `<p class="hand">${r === 3 ? 'Excellent! 3/3' : `Good work! ${r}/3`}</p><p>Now find out your real level.</p><a class="btn red" href="#level">Check your level</a>`; return; }
   const [q, k, o] = TRY[tryI];
   b.innerHTML = `<p class="q">${esc(q).replace(GAP, '<span class="gapw" id="tg">&nbsp;</span>')}<span class="m" id="tm"></span></p><div class="tro">${o.map(x => `<button type="button">${esc(x)}</button>`).join('')}</div>`;
   b.querySelectorAll('.tro button').forEach(x => x.onclick = () => { const ok = x.textContent === k; tryDone[tryI] = ok; $('#tg').textContent = x.textContent; $('#tm').textContent = ok ? '✓' : '✗ ' + k;
-    if (!ok) x.classList.add('psx'); b.querySelectorAll('.tro button').forEach(y => y.disabled = true); tryI++; setTimeout(drawTry, ok ? 1000 : 2000); });
+    if (!ok) { x.classList.add('bad'); b.classList.add('psx'); } b.querySelectorAll('.tro button').forEach(y => y.disabled = true); tryI++; setTimeout(drawTry, ok ? 1000 : 2000); });
 }
 
 /* ================ JOIN (students) ================ */
