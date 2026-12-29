@@ -1,8 +1,8 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=32';
-import { ic } from './icons.js?v=32';
-import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=32';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=33';
+import { ic } from './icons.js?v=33';
+import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=33';
 
 /* ---------- speech ----------
    Every practice word and sentence is a recording in audio/a, made by tools/record.py.
@@ -216,7 +216,7 @@ export function initPractice(ctx){
         row = ok ? row + 1 : 0; sfx(ok ? 'ok' : 'no'); const got = ok ? (x.retry ? 1 : 2) : 0; xp += got; if (ok && !x.retry) right++;
         award(got, p => { if (x.key && !x.retry && (ok || !x.long)) mark(p, x.key, ok); if (x.fix) p.fix = {...p.fix, [x.fix]: ok ? ((p.fix || {})[x.fix] || 0) + 1 : 0}; });
         root.querySelectorAll('.pob').forEach(b => { b.disabled = true; if (b.dataset.o === x.k) b.classList.add('ok'); else if (b.dataset.o === v) b.classList.add('no'); });
-        root.querySelectorAll('.tok').forEach(b => b.disabled = true); if (inp) inp.disabled = true;
+        root.querySelectorAll('.tok').forEach(b => b.disabled = true); if (inp) { inp.disabled = true; if (!ok) inp.classList.add('psx'); }
         const r = root.querySelector('#pr'); r.className = 'pfb ' + (ok ? 'y' : 'n');
         r.innerHTML = `${face(ok ? (row >= 3 ? 'proud' : 'happy') : 'oops', 92)}<b>${cheer(ok, row)}</b>${ok ? '' : `<span>Answer: <strong>${attr(show)}</strong></span>`}${x.after ? `<i>${attr(x.after)}</i>` : ''}`;
         if (x.kind !== 'type' || !x.say) setTimeout(() => { if (r.isConnected) speak(x.after || show); }, 450);

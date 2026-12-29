@@ -1,11 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=32';
-import { qrcode } from './qrcode.js?v=32';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=32';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=32';
-import { addKinds } from './kinds.js?v=32';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=32';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=32';
+import { ic } from './icons.js?v=33';
+import { qrcode } from './qrcode.js?v=33';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=33';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=33';
+import { addKinds } from './kinds.js?v=33';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=33';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=33';
+import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=33';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -182,10 +183,10 @@ function route(){
   if (v !== 'live') markTask = null; if (v !== routed) { routed = v; unpeek(); }
   callStudent();
   drawNav(v);
-  if (!booted && !v.startsWith('parent-') && !['home','practice','level','privacy'].includes(v) && !v.startsWith('p-')) { root.innerHTML = '<main><p class="hint">Loading…</p></main>'; return; }
-  if (v.startsWith('p-') && (!booted || (myStudent && !teacher && !myAnsLoaded))) { root.innerHTML = '<main><p class="hint" id="prLoad">Loading…</p></main>'; return; }
+  if (!booted && !v.startsWith('parent-') && !['home','practice','level','privacy'].includes(v) && !v.startsWith('p-')) { root.innerHTML = skel(view()); return; }
+  if (v.startsWith('p-') && (!booted || (myStudent && !teacher && !myAnsLoaded))) { root.innerHTML = skel(v, 'prLoad'); return; }
   if (v === 'privacy') return renderPrivacy();
-  if (v === 'badges') { if (!teacher && myStudent && myAnsLoaded) return renderBadges(); if (!teacher && myStudent) { root.innerHTML = '<main><p class="hint" id="prLoad">Loading…</p></main>'; return; } }
+  if (v === 'badges') { if (!teacher && myStudent && myAnsLoaded) return renderBadges(); if (!teacher && myStudent) { root.innerHTML = skel(v, 'prLoad'); return; } }
   if (v === 'practice' || v === 'level' || v.startsWith('p-')) return practice.render(v);
   if (teacher && v.startsWith('st-')) return renderReport(v.slice(3));
   if (v.startsWith('parent-')) return renderParent(v.slice(7));
@@ -213,7 +214,7 @@ function route(){
   }
   renderHome();
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', route); addEventListener('hashchange', () => shrinkAsk());
 const view = () => location.hash.slice(1) || 'home';
 function drawNav(v){
   let items; // [view, label, icon, goes under "More" on phones]
@@ -224,8 +225,8 @@ function drawNav(v){
   document.body.classList.toggle('par', v.startsWith('parent-') && !teacher);
   const cur = v.startsWith('hw-') ? 'homework' : v.startsWith('st-') ? 'students' : v.startsWith('p-') ? 'practice' : v === 'badges' || v.startsWith('les-') || (v === 'calendar' && !teacher) ? 'class' : v === 'lesson' ? 'live' : v === 'quiz' ? 'live' : v, more = items.some(i => i[3]);
   document.body.classList.toggle('teach', !!teacher && (TEACHER_VIEWS.includes(v) || v.startsWith('st-') || v.startsWith('hw-')));
-  navEl.classList.remove('open');
-  navEl.innerHTML = items.map(([h,l,i,m,n]) => `<a href="#${h}" data-v="${h}" class="${m?'m':''}" ${h===cur?'aria-current="page"':''}>${ic(i, 22)}<span>${l}</span>${n?`<em aria-label="${n} to do">${n}</em>`:''}</a>`).join('') + (more ? `<button class="mo ${items.some(i => i[3] && i[0] === cur) ? 'on' : ''}" aria-expanded="false">${ic('menu', 22)}<span>More</span></button>` : '');
+  navEl.classList.remove('open'); const was = navEl.querySelector('[aria-current]')?.dataset.v;
+  navEl.innerHTML = items.map(([h,l,i,m,n]) => `<a href="#${h}" data-v="${h}" class="${m?'m':''}" ${h===cur?'aria-current="page"':''}>${ic(i, 22)}<span>${l}</span>${n?`<em aria-label="${n} to do">${n}</em>`:''}</a>`).join('') + (more ? `<button class="mo ${items.some(i => i[3] && i[0] === cur) ? 'on' : ''}" aria-expanded="false">${ic('menu', 22)}<span>More</span></button>` : ''); glide(navEl, was);
   const mo = navEl.querySelector('.mo'); if (mo) mo.onclick = () => mo.setAttribute('aria-expanded', navEl.classList.toggle('open'));
   const out = navEl.querySelector('[data-v=out]'), leave = navEl.querySelector('[data-v=leave]');
   if (out) out.onclick = e => { e.preventDefault(); signOut(auth).then(() => { location.hash = 'home'; location.reload(); }); };
@@ -250,6 +251,7 @@ function offersHTML(){
   const rows = String(site.offers || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(r => r[0]);
   return rows.length ? `<section class="offers sec" id="lessons"><div class="in"><h2>Lessons</h2><div class="ofg">${rows.map(([n, p, d]) => `<div class="of"><h3>${esc(n)}</h3>${p ? `<p class="ofp">${esc(p)}</p>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div>`).join('')}</div>${tgLink('Ask about lessons', '', "Hello! I'd like to ask about English lessons.")}</div></section>` : '';
 }
+const shrinkAsk = shrinkTitle();
 function renderHome(){
   const s = site, wod = ALLWORDS.filter(w => /A2|B1|B2/.test(w.level)), w = wod[Math.floor(Date.now() / 864e5) * 7 % wod.length];
   root.innerHTML = `
@@ -261,7 +263,7 @@ function renderHome(){
     <div class="stage"><div class="scene"><span class="loops"></span><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><div class="note" id="try"></div></div>
   </div></section>
   <section class="levels sec"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a step to see what you can do at each level. Then take the free test and find yours in about five minutes.</p><a class="btn pri big" href="#level">Take the level test</a></div>
-    <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="${i === 2}"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}<p id="ladp" aria-live="polite"></p></div></div></section>
+    <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="false"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}</div></div></section>
   <section class="how sec"><div class="in"><h2>How lessons work</h2><ol class="steps" tabindex="0" aria-label="How lessons work">
     <li><div class="scr" aria-hidden="true"><span class="bub me">Hello! I'd like to ask about English lessons.</span><span class="bub">Hello! What is your level now?</span><span class="bub me">I think A2.</span></div><h3><i>1</i>Write to me</h3><p>${tgUser() ? `${tgLink('Message me on Telegram', 'txt', TGHI)} and tell me what you need. ` : ''}Take the <a href="#level">level test</a> first if you like.</p></li>
     <li><div class="scr" aria-hidden="true"><span class="hint">Your first name</span><span class="f">Type your name</span><span class="hint">Class code</span><span class="f code">ABCDE</span><span class="b">Join</span></div><h3><i>2</i>Meet online</h3><p>We talk on a video call. You open this website next to it with a short class code. You don't need an account.</p></li>
@@ -280,8 +282,9 @@ function renderHome(){
   </div></section>
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   $('#ruGo')?.addEventListener('click', () => $('#ru').scrollIntoView({behavior: 'smooth'})); drawTry();
-  const lad = $('#lad'), pick = l => { lad.querySelectorAll('[data-lv]').forEach(b => b.setAttribute('aria-expanded', b.dataset.lv === l)); $('#ladp').innerHTML = `<b>${esc(LEVEL_INFO[l][0])}.</b> ${esc(LEVEL_INFO[l][1])}`; };
-  lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => pick(b.dataset.lv)); pick('B1');
+  penLine(root.querySelector('.hero h1')); shrinkAsk();
+  const lad = $('#lad');
+  lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const l = b.dataset.lv; growCard(lad, b, `<b class="lcl">${l}</b><h3>${esc(LEVEL_INFO[l][0])}</h3><p>${esc(LEVEL_INFO[l][1])}</p><div class="bar"><a class="btn lcb" href="#level">Is this my level?</a><button type="button" class="lcx" data-x>Close</button></div>`); });
   if (!teacher) startPublicReviews();
   drawReviewList(); drawReviewForm();
 }
@@ -291,7 +294,7 @@ function drawTry(){
   const [q, k, o] = TRY[tryI];
   b.innerHTML = `<p class="q">${esc(q).replace(GAP, '<span class="gapw" id="tg">&nbsp;</span>')}<span class="m" id="tm"></span></p><div class="tro">${o.map(x => `<button type="button">${esc(x)}</button>`).join('')}</div>`;
   b.querySelectorAll('.tro button').forEach(x => x.onclick = () => { const ok = x.textContent === k; tryDone[tryI] = ok; $('#tg').textContent = x.textContent; $('#tm').textContent = ok ? '✓' : '✗ ' + k;
-    b.querySelectorAll('.tro button').forEach(y => y.disabled = true); tryI++; setTimeout(drawTry, ok ? 1000 : 2000); });
+    if (!ok) x.classList.add('psx'); b.querySelectorAll('.tro button').forEach(y => y.disabled = true); tryI++; setTimeout(drawTry, ok ? 1000 : 2000); });
 }
 
 /* ================ JOIN (students) ================ */
@@ -440,7 +443,7 @@ const tErr = e => ({'auth/invalid-credential': 'That username or password is not
 async function renderInvite(code){
   const bad = m => { root.innerHTML = `<main><div class="panel"><h1>Teacher invitation</h1><p>${m}</p><a class="btn ghost" href="#home">Home page</a></div></main>`; };
   if (teacher) return bad('You are already signed in as a teacher. This link is for the new teacher, so send it to them.');
-  root.innerHTML = '<main><p class="hint">Loading…</p></main>';
+  root.innerHTML = skel(view());
   let iv = null; try { const x = await db.doc('invites/' + code).get(); iv = x.exists ? x.data() : null; } catch(e){ return bad('The invitation could not open. Check your internet, then open the link again.'); }
   if (view() !== 'invite-' + code) return;
   if (!iv || iv.exp < Date.now()) return bad('This link was already used, or it is too old. Ask for a new one. If you already made your account, <a href="#teacher">sign in here</a>.');
@@ -1128,7 +1131,7 @@ function renderStudentLesson(){
 }
 /* slides of a finished lesson, to look at again */
 async function renderPastLesson(id){
-  root.innerHTML = '<main><p class="hint">Loading…</p></main>'; let L = null; try { const x = await db.doc('lessons/' + id).get(); L = x.exists ? x.data() : null; } catch(e){} if (view() !== 'les-' + id) return;
+  root.innerHTML = skel(view()); let L = null; try { const x = await db.doc('lessons/' + id).get(); L = x.exists ? x.data() : null; } catch(e){} if (view() !== 'les-' + id) return;
   if (!L) { root.innerHTML = '<main><p>This lesson is not here any more.</p><a href="#class">← My class</a></main>'; return; }
   const sl = (L.slides || []).filter(s => !['task','game','poll','cloud','bingo'].includes(s.k)); let i = 0;
   const draw = () => { root.innerHTML = `<main class="plv"><p><a href="#class">← My class</a></p><h1>${esc(cutTitle(L.title))}</h1><div class="still">${slideHTML(sl[i], {st: 99, host: true, res: sl[i].k === 'check' ? sl[i].o.map(() => 0) : null, pic: picHTML})}</div><div class="bar"><button class="ghost" id="pB" ${i ? '' : 'disabled'}>Back</button><span class="hint grow mid1">${i + 1} of ${sl.length}</span>${i + 1 < sl.length ? '<button class="pri" id="pN">Next</button>' : '<a class="btn red" href="#practice">Practise</a>'}</div></main>`; $('#pB').onclick = () => { i--; draw(); }; $('#pN')?.addEventListener('click', () => { i++; draw(); }); }; if (sl.length) draw();
@@ -1191,7 +1194,7 @@ async function parentDialog(id){
 }
 async function stopShare(id){ const c = shares[id]; if (!c) return; shares = Object.fromEntries(Object.entries(shares).filter(([k]) => k !== id)); delete shHash[id]; try { await db.doc('share/' + c).delete(); await db.doc('settings/shares').set(shares); } catch(e){ say('Could not stop sharing: ' + e.message, 5000); } }
 async function renderParent(c){
-  if (!$('#parp')) root.innerHTML = '<main><p class="hint">Loading…</p></main>'; let d = null; try { const x = await db.doc('share/' + c).get(); d = x.exists ? x.data() : null; } catch(e){ root.innerHTML = '<main><h1>The page did not open</h1><p>Check your internet and open the link again.</p></main>'; return; } if (view() !== 'parent-' + c) return;
+  if (!$('#parp')) root.innerHTML = skel(view()); let d = null; try { const x = await db.doc('share/' + c).get(); d = x.exists ? x.data() : null; } catch(e){ root.innerHTML = '<main><h1>The page did not open</h1><p>Check your internet and open the link again.</p></main>'; return; } if (view() !== 'parent-' + c) return;
   if (!d) { root.innerHTML = '<main><h1>This page is closed</h1><p class="lead">The teacher stopped sharing it, or the link is not complete. Ask the teacher for a new link.</p></main>'; return; }
   const n = nextLesson(d.sch), m = d.avg === null || d.avg === undefined ? 'hi' : moodFor(d.avg / 100);
   const two = (e, ru) => `${e}<small lang="ru">${ru}</small>`, day = (t, o) => new Date(t).toLocaleDateString(undefined, o);
@@ -1532,7 +1535,7 @@ function drawStudentTask(box, t, {preview}){
     const cur = myAns.tasks[t.id] || {};
     if (cur.status !== 'submitted' && !(await blanksOk(f, t.qs, collect()))) return;
     if (cur.status === 'submitted') return save('working');
-    cheer1.set(path(), () => handedIn(t.id)); save('submitted');
+    cheer1.set(path(), () => handedIn(t.id)); handTick($('#sSub')); save('submitted');
   };
   if (!preview) updateStudentStatus();
 }
@@ -1663,7 +1666,8 @@ function marksHTML(){
 }
 document.addEventListener('saved', e => { if (!teacher && e.detail === 'answers/' + mid()) { const sv = $('#sSave'); if (sv && sv.textContent === 'Saving…' && !flushFn) sv.textContent = 'Saved'; updateStudentStatus(); } });
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#sf textarea')) updateStudentStatus(); });
-document.addEventListener('notsent', e => { if (teacher) return; const p = String(e.detail);
+document.addEventListener('saved', e => { if (!teacher && /^(answers|hwsubs)\//.test(e.detail)) tickEnd(true); });
+document.addEventListener('notsent', e => { if (teacher) return; tickEnd(false); const p = String(e.detail);
   if (p === 'answers/' + mid()) { const t = curTask(), x = t && myAns.tasks[t.id]; if (x?.status === 'submitted' && !(myGrade.tasks || {})[t.id]) x.status = 'working'; $('#sf')?._again?.(); updateStudentStatus(); }
   if (p.startsWith('hwsubs/')) { const x = hwSubs.get(p.slice(7)); if (x?.status === 'submitted') x.status = 'working'; $('#hf')?._again?.(); updateStudentHw(); } });
 
@@ -2093,7 +2097,7 @@ function drawHwEditor(){
 /* ================ HOMEWORK: teacher marking ================ */
 function renderHwMark(hid){
   const h = homework.get(hid);
-  if (!h) { root.innerHTML = `<main><p class="hint">Loading homework…</p></main>`; return; }
+  if (!h) { root.innerHTML = skel('homework'); return; }
   const who = hwAssignees(h), drafts = new Map();
   if ($('#hwCards')?.dataset.h === hid) document.querySelectorAll('#hwCards .sc[data-dirty]').forEach(el => drafts.set(el.dataset.sid, [...el.querySelectorAll('input')].map(i => i.value)));
   root.innerHTML = `<main><div class="bar"><a href="#homework" class="hint">← All homework</a></div>
@@ -2189,7 +2193,7 @@ function renderStudentHw(hid){
   bindProg(root, f, collect); stepper(f, collect);
   f.addEventListener('input', () => { $('#hSave').textContent = 'Saving…'; clearTimeout(hwSaveT); flushFn = () => { clearTimeout(hwSaveT); save('working'); }; hwSaveT = setTimeout(flushSave, 800); });
   formKeys(f);
-  f.onsubmit = async e => { e.preventDefault(); flushSave(); const cur = hwSubs.get(subId(hid, sid)); if (cur?.status !== 'submitted' && !(await blanksOk(f, h.qs, collect()))) return; const undo = cur?.status === 'submitted'; if (!undo) cheer1.set(path, () => handedIn('h_' + hid)); save(undo ? 'working' : 'submitted'); };
+  f.onsubmit = async e => { e.preventDefault(); flushSave(); const cur = hwSubs.get(subId(hid, sid)); if (cur?.status !== 'submitted' && !(await blanksOk(f, h.qs, collect()))) return; const undo = cur?.status === 'submitted'; if (!undo) { cheer1.set(path, () => handedIn('h_' + hid)); handTick($('#hSub')); } save(undo ? 'working' : 'submitted'); };
   updateStudentHw();
 }
 function updateStudentHw(){
