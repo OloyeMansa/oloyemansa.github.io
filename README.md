@@ -94,3 +94,6 @@ When everyone has answered, or time is up, the answer shows for 3 seconds (`REVE
 - Course units: `unit` ("3" becomes "Unit 3") plus `lesson`. A unit is done when all its exercises are, or when the teacher ticks it (`groups/<id>.done.e_…`).
 - A whole lesson can be pasted in the slide editor: `# Title`, then `## kind: heading`, lines, `Note: …` (`parseLesson()` in `lessons.js`).
 - Beginner words have Russian (`RU` in `content.js`, in the order of the sets).
+
+## Small movements (added 2026-12-30)
+`motion.js` has seven: pen line under "English" in the headline, shrinking headline (small copy in the top bar), level step that opens into a card, hand-in button that becomes a tick (only on the `saved` event), soft shake (`@keyframes nope`), menu shape that glides, grey loading shapes (`skel()`). Each takes about half a second and all are off with `prefers-reduced-motion`. Don't add more: a few look elegant, many look cheap.
