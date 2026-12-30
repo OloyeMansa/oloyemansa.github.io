@@ -19,20 +19,21 @@
 <link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="fonts/literata-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="home.css?v=38">
 </head>
-<body>
+<body data-v="home">
 <header class="hdr">
   <a class="brand" href="#home"><i class="sig"></i><span id="brandName">English with Mansa</span></a>
   <nav id="nav" aria-label="Main"></nav>
 </header>
 <div class="banner" id="banner" role="status"></div>
-<div id="app"><section class="hero"><div class="in"><div><h1>Welcome! Let's learn English together.</h1><p class="tag">Live lessons, fun exercises on your phone or laptop, and feedback straight away.</p></div><div class="stage"><div class="scene"><span class="loops"></span><img src="teacher-cut.webp" width="677" height="1100" alt="Your teacher, smiling"></div></div></div></section></div>
+<div id="app"><section class="hero"><div class="in"><div><h1>Welcome! Let's learn English together.</h1><p class="tag">Live lessons, fun exercises on your phone or laptop, and feedback straight away.</p></div><div class="stage"><div class="scene"><img src="teacher-cut.webp" width="677" height="1100" alt="Your teacher, smiling"></div></div></div></section></div>
 <noscript><p style="padding:20px">This website needs JavaScript. Please turn it on in your browser settings.</p></noscript>
 <script>
 if (location.hash && location.hash !== '#home') document.getElementById('app').innerHTML = '<main class="sk" aria-busy="true"><p class="vhid">Loading…</p><i style="width:min(320px,70%);height:48px"></i>' + '<div class="skr"><div><i style="width:58%;height:20px"></i><i style="width:34%;height:14px"></i></div><i style="width:92px;height:38px;border-radius:99px"></i></div>'.repeat(5) + '</main>';
 setTimeout(function(){ if (!window.__booted) document.getElementById('banner').textContent = 'The class could not load. Check your internet connection, then refresh this page. If it still does not open, try another network or browser.'; }, 12000);
 </script>
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=38"></script>
 </body>
 </html>
