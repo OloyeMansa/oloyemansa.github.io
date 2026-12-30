@@ -5872,6 +5872,337 @@
      "pts": 1
     }
    ]
+  },
+  {
+   "id": "a1-l18-favourite",
+   "lesson": 18,
+   "level": "A1",
+   "course": "beginner",
+   "title": "Lesson 18 · My favourite things and New Year",
+   "ins": "Choose the right word. Then write the missing word or the sentence.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "What is ___ favourite colour? (твой)",
+     "o": [
+      "your",
+      "you",
+      "is"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My favourite colour ___ blue.",
+     "o": [
+      "is",
+      "are",
+      "has"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Tom likes fish. ___ favourite food is fish. (его)",
+     "o": [
+      "His",
+      "Her",
+      "My"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Mia likes pink. ___ favourite colour is pink. (её)",
+     "o": [
+      "His",
+      "Her",
+      "Your"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "My favourite ___ is Friday. (день)",
+     "o": [
+      "day",
+      "month",
+      "colour"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Happy New ___!",
+     "o": [
+      "Year",
+      "Day",
+      "Month"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Father Frost is wearing a red ___.",
+     "o": [
+      "hat",
+      "hats",
+      "jeans are"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "It is twelve ___.",
+     "o": [
+      "o’clock",
+      "favourite",
+      "wearing"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There ___ a present under the tree.",
+     "o": [
+      "is",
+      "are",
+      "am"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There ___ five mandarins on the table.",
+     "o": [
+      "is",
+      "are",
+      "has"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What is your ___ day? (любимый)",
+     "k": "favourite",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What is ___ favourite food? (твоя)",
+     "k": "your",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Her favourite month ___ December. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "The month after December is ___.",
+     "k": "January",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: favourite / is / My / blue / colour → ___",
+     "k": "My favourite colour is blue",
+     "pts": 1
+    }
+   ]
+  },
+  {
+   "id": "a1-l18-homework",
+   "lesson": 18,
+   "level": "A1",
+   "course": "beginner",
+   "title": "Lesson 18 · Homework: Katya’s New Year",
+   "ins": "Read the story. Then answer questions 1-5. Questions 6-10: choose. Questions 11-15: write the missing word. Questions 16-20: write the whole sentence.",
+   "text": "Katya’s New Year\nIt is the 31st of December. Katya has a New Year party at home. There is a big tree in the living room. There are six presents under the tree. Katya’s favourite colour is yellow, so she is wearing a yellow dress. Her brother Ben is wearing a green T-shirt. His favourite food is mandarins, so there are mandarins on the table. At 12 o’clock they watch fireworks. “Happy New Year!” says Katya.",
+   "qs": [
+    {
+     "t": "mc",
+     "p": "What is the date?",
+     "o": [
+      "It is the 31st of December.",
+      "It is the 1st of January.",
+      "It is Friday."
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "How many presents are under the tree?",
+     "o": [
+      "four",
+      "five",
+      "six"
+     ],
+     "k": 2,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What is Katya’s favourite colour?",
+     "o": [
+      "yellow",
+      "green",
+      "red"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What is Ben’s favourite food?",
+     "o": [
+      "fish",
+      "mandarins",
+      "rice"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What do they watch at 12 o’clock?",
+     "o": [
+      "TV",
+      "fireworks",
+      "fish"
+     ],
+     "k": 1,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "What is ___ favourite day? (твой)",
+     "o": [
+      "your",
+      "you",
+      "is"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "Her favourite colour ___ pink.",
+     "o": [
+      "is",
+      "are",
+      "am"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "___ favourite food is rice. (его)",
+     "o": [
+      "His",
+      "Her",
+      "Your"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "There ___ a tree in the living room.",
+     "o": [
+      "is",
+      "are",
+      "has"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "mc",
+     "p": "She is ___ a red dress.",
+     "o": [
+      "wearing",
+      "wear",
+      "wears"
+     ],
+     "k": 0,
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "My favourite month ___ June. (is / are)",
+     "k": "is",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "What is ___ favourite animal? (твой)",
+     "k": "your",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "There are three ___ under the tree. (подарки)",
+     "k": "presents",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Happy New ___!",
+     "k": "Year",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "It is twelve ___.",
+     "k": "o’clock",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: is / favourite / What / your / colour → ___",
+     "k": "What is your favourite colour",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: favourite / is / food / Her / rice → ___",
+     "k": "Her favourite food is rice",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: a tree / is / There / the living room / in → ___",
+     "k": "There is a tree in the living room",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: wearing / is / a blue jacket / He → ___",
+     "k": "He is wearing a blue jacket",
+     "pts": 1
+    },
+    {
+     "t": "gap",
+     "p": "Put the words in order: New Year / Happy → ___",
+     "k": "Happy New Year",
+     "pts": 1
+    }
+   ]
   }
  ],
  "fixes": [
