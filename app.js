@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=40';
-import { qrcode } from './qrcode.js?v=40';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=40';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=40';
-import { addKinds } from './kinds.js?v=40';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=40';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=40';
-import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=40';
+import { ic } from './icons.js?v=41';
+import { qrcode } from './qrcode.js?v=41';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=41';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=41';
+import { addKinds } from './kinds.js?v=41';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=41';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=41';
+import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=41';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -259,8 +259,8 @@ function renderHome(){
     <div><p class="whoi">Online English lessons${whoAmI() && whoAmI() !== site.name ? ` with ${esc(whoAmI())}` : ''}</p><h1>${esc(s.headline || "Welcome! Let's learn English together.")}</h1>
       <p class="tag">${esc(s.tagline || 'Live lessons, fun exercises on your phone or laptop, and feedback straight away.')}</p>
       <div class="cta"><a class="btn red big" href="#level">Check your level</a><a class="btn line big" href="${myStudent ? '#class' : teacher ? '#today' : '#join'}">${myStudent || teacher ? 'Go to my class' : 'I have a class code'}</a></div>
-      ${tgUser() ? `<p class="under"><button type="button" class="lnk" id="ruGo" lang="ru">По-русски</button> · Questions? ${tgLink('Message me on Telegram', 'txt', TGHI)}</p>` : ''}</div>
-    <div class="stage"><div class="devs" aria-hidden="true"><picture class="da"><source media="(max-width:700px)" srcset="top-am-back.webp"><img src="top-a-back.webp" alt=""></picture><img class="db" src="top-b.webp" alt="" loading="lazy"></div><div class="scene"><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><picture class="da df" aria-hidden="true"><source media="(max-width:700px)" srcset="top-am-front.webp"><img src="top-a-front.webp" alt=""></picture><div class="note" id="try"></div><div class="sgt" aria-hidden="true"><i class="sig"></i></div></div>
+      ${tgUser() ? `<p class="under">Questions? ${tgLink('Message me on Telegram', 'txt', TGHI)}</p>` : ''}</div>
+    <div class="stage"><div class="devs" aria-hidden="true"><picture class="da"><source media="(max-width:700px)" srcset="top-am-back.webp"><img src="top-a-back.webp" alt=""></picture></div><div class="scene"><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><picture class="da df" aria-hidden="true"><source media="(max-width:700px)" srcset="top-am-front.webp"><img src="top-a-front.webp" alt=""></picture><div class="note" id="try"></div></div>
   </div></section>
   <section class="levels sec"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a step to see what you can do at each level. Then take the free test and find yours in about five minutes.</p><a class="btn pri big" href="#level">Take the level test</a></div>
     <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="false"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}</div></div></section>
@@ -270,7 +270,6 @@ function renderHome(){
     <li><div class="scr" aria-hidden="true"><span class="stamp">9/10</span><span class="y">speak ✓</span><span>He go to work.</span><span class="pen">goes! Remember the -es</span></div><h3><i>3</i>Answer and get your mark</h3><p>Exercises and games open on your phone during the lesson. You see your score and the corrections.</p></li>
     <li><div class="scr" aria-hidden="true"><svg class="e" viewBox="0 0 64 56" aria-hidden="true"><path fill="#c9772f" d="M10 48V26C5 23 3 19 4 15 7 7 16 4 32 4s25 3 28 11c1 4-1 8-6 11v22a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6Z"/><path fill="#ffe3ae" d="M15 47V23c-5-2-7-5-6-8 2-5 10-7 23-7s21 2 23 7c1 3-1 6-6 8v24a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3Z"/></svg><span class="w">bread</span><span class="o">something you wear</span><span class="o on">food made from flour</span></div><h3><i>4</i>Practise at home</h3><p>Words and sentences at your level. Your mistakes come back until you know them.</p></li>
   </ol></div></section>
-  <section class="rus sec" lang="ru" id="ru"><div class="in"><div><h2>По-русски</h2><p>Уроки английского проходят онлайн, по видеосвязи.</p></div><ol><li><a href="#level">Пройдите бесплатный тест</a>, чтобы узнать уровень.</li><li>${tgUser() ? tgLink('Напишите учителю в Telegram', 'txt', TGHI) : 'Напишите учителю'} и расскажите, для кого нужны уроки.</li><li>На уроке ученик отвечает на задания с телефона или компьютера и сразу видит оценку и ошибки.</li><li>Дома можно <a href="#practice">повторять слова и играть</a>. Это бесплатно.</li></ol></div></section>
   <section class="wod sec"><div class="in"><h2>Word of the day</h2><p class="wodw" style="--n:${Math.max(6, ...w.w.split(' ').map(x => x.length))}">${esc(w.w)}</p><div><p class="mean">${esc(w.m)}</p><blockquote>${esc(w.s)}</blockquote><div class="cta"><button type="button" class="sayb" data-say="${esc(w.w + '|' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button><a class="btn line" href="#practice" style="min-height:52px">Practise more words</a></div></div></div></section>
   ${offersHTML()}
   ${reviewsHTML()}
@@ -281,7 +280,7 @@ function renderHome(){
     <div class="abs"><img src="teacher-cut.webp" alt="" loading="lazy" width="677" height="1100"></div>
   </div></section>
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
-  $('#ruGo')?.addEventListener('click', () => $('#ru').scrollIntoView({behavior: 'smooth'})); drawTry();
+  drawTry();
   penLine(root.querySelector('.hero h1')); shrinkAsk();
   const lad = $('#lad');
   lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const l = b.dataset.lv; growCard(lad, b, `<b class="lcl">${l}</b><h3>${esc(LEVEL_INFO[l][0])}</h3><p>${esc(LEVEL_INFO[l][1])}</p><div class="bar"><a class="btn lcb" href="#level">Is this my level?</a><button type="button" class="lcx" data-x>Close</button></div>`); });
