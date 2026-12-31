@@ -1,8 +1,8 @@
 /* Slides for live lessons. A slide is one small object; kinds are listed in SLIDES.
    steps(sl): how many times "Next" shows something new before the next slide.
    The teacher's page sends one slide at a time to the class (live/<group>.les.sl), so students never see what comes later. */
-import { ic } from './icons.js?v=38';
-import { face } from './fun.js?v=38';
+import { ic } from './icons.js?v=39';
+import { face } from './fun.js?v=39';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/_{3,}/g, '<span class="sgap"></span>');
 const L = s => String(s ?? '').split('\n').map(x => x.trim()).filter(Boolean);

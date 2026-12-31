@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=38';
-import { qrcode } from './qrcode.js?v=38';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=38';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=38';
-import { addKinds } from './kinds.js?v=38';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=38';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=38';
-import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=38';
+import { ic } from './icons.js?v=39';
+import { qrcode } from './qrcode.js?v=39';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=39';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=39';
+import { addKinds } from './kinds.js?v=39';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=39';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=39';
+import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=39';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -275,10 +275,10 @@ function renderHome(){
   ${offersHTML()}
   ${reviewsHTML()}
   <section class="about sec" id="about"><div class="in"><div class="abt"><h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
-    <p class="letter">${esc(s.about || '')}</p>
+    <p class="letter">${esc(s.about || '')}</p><span class="sig" role="img" aria-label="Mansa"></span>
     ${s.contact && !(tgUser() && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tgUser()) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
     ${tgLink('Message me on Telegram', '', TGHI)}</div>
-    <div class="abs"><span class="sig" role="img" aria-label="Mansa"></span></div>
+    <div class="abs"><img src="teacher-cut.webp" alt="" loading="lazy" width="677" height="1100"></div>
   </div></section>
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   $('#ruGo')?.addEventListener('click', () => $('#ru').scrollIntoView({behavior: 'smooth'})); drawTry();
