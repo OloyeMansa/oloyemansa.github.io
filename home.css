@@ -42,22 +42,27 @@ body[data-v=home]{
  .note{left:0;right:0;width:auto;bottom:24px;padding:18px}
 }}
 
-/* levels */
+/* levels: one idea at five levels */
 body[data-v=home]{
- .levels .in{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
- .levels p{font-size:18px;color:var(--mute)}
- .lad{gap:12px}
- .lad>button,.lad>button:nth-child(n){border-radius:16px;padding:18px 16px;height:calc(116px + var(--i)*62px);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
- .lad>button:nth-child(1){--c:#ffe3a3;--t:var(--navy)}.lad>button:nth-child(2){--c:var(--peach);--t:var(--navy)}.lad>button:nth-child(3){--c:var(--sky);--t:var(--navy)}.lad>button:nth-child(4){--c:var(--blue);--t:#fff}.lad>button:nth-child(5){--c:var(--navy);--t:#fff}
- .lad>button:hover{transform:translateY(-4px)}
- .lad button b{font:600 clamp(26px,2.6vw,36px)/1.1 var(--text);letter-spacing:-.03em}
- .lcard{border-radius:var(--r)}.lcard .lcl{font:600 clamp(52px,6vw,80px)/1 var(--text);letter-spacing:-.045em}.lcard h3{font-size:26px;font-weight:600}
- .lad .lcard .lcb{box-shadow:none;background:var(--navy);color:#fff}.lad .lcard[style*="255, 255, 255"] .lcb{background:var(--gold);color:var(--navy)}
- .lad .lcard .lcx:is(:hover,:active,:focus){box-shadow:inset 0 0 0 1.5px currentColor}
+ .levels.sec{padding-block:clamp(48px,5.4vw,76px)}
+ .levels .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:clamp(24px,4vw,64px)}
+ .levels .in>div>p{font-size:18px;color:var(--mute);margin:16px 0 24px}
+ .lv{--c:#ffe3a3;--t:var(--navy);--k:var(--navy);--kt:#fff;background:var(--c);color:var(--t);border-radius:24px;padding:clamp(22px,2.4vw,34px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 20px;align-items:center;transition:background-color .4s,color .4s}
+ .lv[data-l=A2]{--c:var(--peach)}.lv[data-l=B1]{--c:var(--sky)}.lv[data-l=B2]{--c:var(--blue);--t:#fff;--k:#fff;--kt:var(--navy)}.lv[data-l=C1]{--c:var(--navy);--t:#fff;--k:var(--gold);--kt:var(--navy)}
+ .lvs{grid-column:1/-1;display:grid}.lvi{grid-area:1/1;visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:14px}.lvi.on{visibility:visible}
+ .levels .lvq{font:600 clamp(26px,2.75vw,38px)/1.18 var(--text);letter-spacing:-.03em;margin:0;max-width:none;color:inherit;text-wrap:balance}
+ .lvq span{display:inline-block}.lvi.on .lvq span{animation:lvw .42s cubic-bezier(.2,.8,.2,1) calc(var(--d)*38ms) backwards}
+ .levels .lvd{font-size:16px;font-weight:400;line-height:1.5;margin:0;max-width:56ch;color:inherit}.lvi.on .lvd{animation:lvw .4s ease-out .25s backwards}
+ .lvt{--i:0;position:relative;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--t) 13%,transparent);border-radius:99px;padding:5px;touch-action:pan-y;cursor:grab;user-select:none}.lvt:active{cursor:grabbing}
+ .lvt i{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:99px;background:var(--k);transform:translateX(calc(var(--i)*100%));transition:transform .38s cubic-bezier(.3,1.25,.5,1),background-color .4s}
+ .lvt button{position:relative;min-height:46px;padding:0;border:0;background:none!important;color:inherit;font:600 17px/1 var(--text);border-radius:99px;cursor:inherit;transition:color .25s}.lvt button[aria-pressed=true]{color:var(--kt)}
+ .lvt button:active{transform:none}.lvt button:focus-visible{outline:3px solid var(--t);outline-offset:2px;border-radius:99px}
+ .btn.lvb{background:var(--k);color:var(--kt);min-height:56px}.btn.lvb:hover{background:var(--k);color:var(--kt);opacity:.88}
 }
+@keyframes lvw{from{opacity:0;transform:translateY(12px)}}
 @media(max-width:900px){body[data-v=home]{
- .levels .in{grid-template-columns:minmax(0,1fr)}.lad{gap:6px}
- .lad>button,.lad>button:nth-child(n){border-radius:14px;padding:14px 10px;height:calc(84px + var(--i)*42px)}.lad button b{font-size:23px}
+ .levels .in{grid-template-columns:minmax(0,1fr)}.levels .in>div>p{margin:12px 0 18px}
+ .lv{grid-template-columns:minmax(0,1fr);gap:18px;padding:22px 18px 18px}.levels .lvq{font-size:25px}.btn.lvb{width:100%;min-height:52px}
 }}
 
 /* how lessons work */
@@ -102,13 +107,9 @@ body[data-v=home]{
 @media(max-width:900px){body[data-v=home]{
  .abt{padding-block:56px 8px}
 }}
-@media(prefers-reduced-motion:reduce){body[data-v=home] .lad>button{transition:none}}
 /* fine tuning */
 body[data-v=home]{
- .lad>button,.lad>button:nth-child(n){padding-inline:13px}.lad>button span{font-size:13.5px;overflow-wrap:normal}
- .levels .lcard p{color:inherit}
 }
-@media(max-width:900px){body[data-v=home]{.lad>button,.lad>button:nth-child(n){padding-inline:10px}}}
 
 /* ===== the big headline and the devices ===== */
 @font-face{font-family:Big;font-display:swap;font-weight:100 900;src:url(fonts/archivo-latin.woff2) format("woff2")}
@@ -169,3 +170,4 @@ body[data-v=home] .abt>*{grid-column:2}body[data-v=home] .abt>h2{grid-column:1;g
 @media(max-width:900px){body[data-v=home] .abt{display:block;padding-block:56px}body[data-v=home] .about .letter{font-size:18px;margin-top:22px}}
 body[data-v=home] a svg.pl{display:block!important;position:absolute!important;width:102%!important;height:.5em!important;margin:0!important;fill:none}
 body[data-v=home] :is(.hero h1,.levels h2,.how h2,.about h2){word-spacing:.09em}
+@media(max-width:900px){body[data-v=home]{.levels .in>div>.btn{display:none}.levels .in{gap:4px}.levels.sec{padding-block:44px}}}

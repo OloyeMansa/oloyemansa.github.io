@@ -31,17 +31,20 @@ export function shrinkTitle(){
   addEventListener('scroll', ask, {passive: true}); addEventListener('resize', ask); return ask;
 }
 
-/* 3. growing card: a level step opens into its own card */
-export function growCard(lad, btn, html){
-  lad.querySelector('.lcard')?.remove(); lad.classList.remove('open');
-  const L = lad.getBoundingClientRect(), b = btn.getBoundingClientRect(), c = document.createElement('div');
-  c.className = 'lcard'; c.setAttribute('role', 'group'); c.setAttribute('aria-label', btn.textContent.trim()); c.innerHTML = html; const st = getComputedStyle(btn); c.style.background = st.backgroundColor; c.style.color = st.color; lad.append(c);
-  btn.setAttribute('aria-expanded', 'true');
-  const C = c.getBoundingClientRect(), small = `inset(${Math.max(0, b.top - C.top)}px ${Math.max(0, C.right - b.right)}px 0px ${Math.max(0, b.left - C.left)}px round 22px 22px 0px 0px)`, big = 'inset(0px 0px 0px 0px round 26px 26px 26px 26px)', m = !still();
-  if (m) { c.animate({clipPath: [small, big]}, {duration: 420, easing: EASE}).finished.then(() => lad.classList.toggle('open', c.isConnected && !c.dataset.x), () => {}); [...c.children].forEach((x, i) => x.animate({opacity: [0, 1], transform: ['translateY(10px)', 'none']}, {duration: 260, delay: 140 + i * 40, easing: 'ease-out', fill: 'backwards'})); }
-  else lad.classList.add('open');
-  const close = async () => { if (c.dataset.x) return; c.dataset.x = 1; lad.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); btn.focus({preventScroll: true}); if (m) await c.animate({clipPath: [big, small]}, {duration: 280, easing: 'ease-in-out', fill: 'forwards'}).finished.catch(() => {}); c.remove(); };
-  c.querySelector('[data-x]').onclick = close; c.onkeydown = e => { if (e.key === 'Escape') close(); }; c.querySelector('[data-x]').focus({preventScroll: true});
+/* 3. level line: one idea said at five levels. Tap a level or pull the round handle; it shows itself once until somebody touches it */
+let shown = false;
+export function levelLine(el){
+  if (!el) return; const line = el.querySelector('.lvt'), bs = [...line.querySelectorAll('button')], items = [...el.querySelectorAll('.lvi')]; let now = 0, drag = false, demo = 0;
+  const go = i => { if (i === now) return; now = i; el.dataset.l = bs[i].dataset.lv; line.style.setProperty('--i', i); bs.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); items.forEach((x, k) => x.classList.toggle('on', k === i)); };
+  const mine = () => { shown = true; clearInterval(demo); };
+  bs.forEach((b, i) => { b.onclick = () => { mine(); go(i); }; b.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d && bs[i + d]) { e.preventDefault(); mine(); go(i + d); bs[i + d].focus(); } }; });
+  const at = x => { const r = line.getBoundingClientRect(); return Math.min(4, Math.max(0, Math.floor((x - r.left) / r.width * 5))); };
+  line.onpointerdown = e => { mine(); drag = true; }; line.onpointermove = e => { if (drag) go(at(e.clientX)); };
+  addEventListener('pointerup', () => drag = false); addEventListener('pointercancel', () => drag = false);
+  if (shown || still()) return;
+  const see = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; see.disconnect(); if (shown) return; el.querySelector('.lvs').setAttribute('aria-live', 'off');
+    demo = setInterval(() => { if (!el.isConnected) return clearInterval(demo); if (now < 4) go(now + 1); if (now === 4) { shown = true; clearInterval(demo); } }, 1900); }, {threshold: .7}); see.observe(el);
+  el.addEventListener('pointerdown', () => el.querySelector('.lvs').setAttribute('aria-live', 'polite'), {once: true});
 }
 
 /* 4. button to tick: the button becomes a circle while the work is sent, and a green tick only when it has arrived */

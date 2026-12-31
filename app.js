@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=42';
-import { qrcode } from './qrcode.js?v=42';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=42';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=42';
-import { addKinds } from './kinds.js?v=42';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=42';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=42';
-import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=42';
+import { ic } from './icons.js?v=43';
+import { qrcode } from './qrcode.js?v=43';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=43';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=43';
+import { addKinds } from './kinds.js?v=43';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=43';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=43';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=43';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -252,6 +252,7 @@ function offersHTML(){
   return rows.length ? `<section class="offers sec" id="lessons"><div class="in"><h2>Lessons</h2><div class="ofg">${rows.map(([n, p, d]) => `<div class="of"><h3>${esc(n)}</h3>${p ? `<p class="ofp">${esc(p)}</p>` : ''}${d ? `<p>${esc(d)}</p>` : ''}</div>`).join('')}</div>${tgLink('Ask about lessons', '', "Hello! I'd like to ask about English lessons.")}</div></section>` : '';
 }
 const shrinkAsk = shrinkTitle();
+const IDEA = {A1: 'It is raining. I am at home.', A2: "It's raining, so I'm staying at home.", B1: 'I was going to go out, but it started raining.', B2: "I would have gone out if it hadn't started raining.", C1: "Had it not been for the rain, I'd have been out for hours."};
 function renderHome(){
   const s = site, wod = ALLWORDS.filter(w => /A2|B1|B2/.test(w.level)), w = wod[Math.floor(Date.now() / 864e5) * 7 % wod.length];
   root.innerHTML = `
@@ -263,7 +264,8 @@ function renderHome(){
     <div class="stage"><div class="devs" aria-hidden="true"><picture class="da"><source media="(max-width:700px)" srcset="top-am-back.webp"><img src="top-a-back.webp" alt=""></picture></div><div class="scene"><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><picture class="da df" aria-hidden="true"><source media="(max-width:700px)" srcset="top-am-front.webp"><img src="top-a-front.webp" alt=""></picture><div class="note" id="try"></div></div>
   </div></section>
   <section class="levels sec"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a step to see what you can do at each level. Then take the free test and find yours in about five minutes.</p><a class="btn pri big" href="#level">Take the level test</a></div>
-    <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="false"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}</div></div></section>
+    <div class="lv" id="lad" data-l="A1"><div class="lvs" aria-live="polite">${LEVELS.map((l, i) => `<div class="lvi${i ? '' : ' on'}" data-i="${l}"><p class="lvq" lang="en">${IDEA[l].split(' ').map((x, j) => `<span style="--d:${j}">${esc(x)}</span>`).join(' ')}</p><p class="lvd"><b>${LEVEL_INFO[l][0]}.</b> ${esc(LEVEL_INFO[l][1])}</p></div>`).join('')}</div>
+      <div class="lvt" role="group" aria-label="Levels"><i aria-hidden="true"></i>${LEVELS.map((l, i) => `<button type="button" data-lv="${l}" aria-pressed="${!i}" aria-label="${l} ${LEVEL_INFO[l][0]}">${l}</button>`).join('')}</div><a class="btn lvb" href="#level">Is this my level?</a></div></div></section>
   <section class="how sec"><div class="in"><h2>How lessons work</h2><ol class="steps" tabindex="0" aria-label="How lessons work">
     <li><div class="scr" aria-hidden="true"><span class="bub me">Hello! I'd like to ask about English lessons.</span><span class="bub">Hello! What is your level now?</span><span class="bub me">I think A2.</span></div><h3><i>1</i>Write to me</h3><p>${tgUser() ? `${tgLink('Message me on Telegram', 'txt', TGHI)} and tell me what you need. ` : ''}Take the <a href="#level">level test</a> first if you like.</p></li>
     <li><div class="scr" aria-hidden="true"><span class="hint">Your first name</span><span class="f">Type your name</span><span class="hint">Class code</span><span class="f code">ABCDE</span><span class="b">Join</span></div><h3><i>2</i>Meet online</h3><p>We talk on a video call. You open this website next to it with a short class code. You don't need an account.</p></li>
@@ -281,8 +283,7 @@ function renderHome(){
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   drawTry();
   penLine(root.querySelector('.hero h1')); homeMoves(root); shrinkAsk();
-  const lad = $('#lad');
-  lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const l = b.dataset.lv; growCard(lad, b, `<b class="lcl">${l}</b><h3>${esc(LEVEL_INFO[l][0])}</h3><p>${esc(LEVEL_INFO[l][1])}</p><div class="bar"><a class="btn lcb" href="#level">Is this my level?</a><button type="button" class="lcx" data-x>Close</button></div>`); });
+  levelLine($('#lad'));
   if (!teacher) startPublicReviews();
   drawReviewList(); drawReviewForm();
 }

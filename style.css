@@ -150,19 +150,6 @@ body.present button.xb.exitp{display:inline-flex;position:fixed;right:18px;botto
  .scene{height:min(100vw,460px)}.scene img{height:95%;left:56%}
  .stage{margin-inline:calc(var(--gut)*-.45);padding-bottom:88px}.note{left:14px;right:14px;width:auto}
 }
-/* levels: five steps, light to dark */
-.levels .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6vw,96px);align-items:end}
-.levels p{font-size:19px;color:var(--mute);max-width:40ch;margin:20px 0 28px}
-.lad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
-.lad button{--c:#dfe9fc;--t:#101737;height:calc(110px + var(--i)*52px);flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding:16px 14px;border-radius:0;background:var(--c);color:var(--t);text-align:left;position:relative;transition:padding .2s}
-.lad button:nth-child(2){--c:#b7cdf8}.lad button:nth-child(3){--c:#7ea3ef}.lad button:nth-child(4){--c:#2a55c9;--t:#fff}.lad button:nth-child(5){--c:#101737;--t:#fff}
-.lad button:first-child{border-radius:22px 0 0 0}.lad button{border-top-right-radius:22px}.lad button:nth-child(n+2){border-top-left-radius:22px}
-.lad button:hover{background:var(--c)}.lad button:active{transform:none}
-.lad button:focus-visible{border-radius:22px 22px 0 0;z-index:2}
-.lad button b{font:600 clamp(26px,3vw,40px)/1 var(--head)}
-.lad button span{font-size:14px;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
-.lad button[aria-expanded=true]::before{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:var(--orange)}
-@media(max-width:900px){.levels .in{grid-template-columns:minmax(0,1fr)}.lad button{height:calc(72px + var(--i)*34px);padding:12px 10px}.lad button span{display:none}}
 /* how a lesson works: four little screens */
 .how{background:var(--soft)}
 .steps{list-style:none;margin:clamp(32px,5vw,56px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,32px)}
@@ -678,11 +665,6 @@ body.par nav{display:none}body.par{padding-bottom:0}
 body.athome .hdr{position:sticky;top:0}.brand{position:relative}.minit{position:absolute;left:0;opacity:0;pointer-events:none}
 body.athome #brandName,.minit{transition:opacity .28s,transform .28s}.minit{transform:translateY(12px);white-space:nowrap;line-height:1.3;max-width:calc(100vw - 100px);overflow:hidden;text-overflow:ellipsis}@media(max-width:900px){.minit{font-size:min(17px,4.05vw)}}
 .hdr.mini #brandName{opacity:0;transform:translateY(-10px)}.hdr.mini .minit{opacity:1;transform:none}.hdr.mini{box-shadow:0 1px 0 var(--line)}
-.lad{position:relative}.lad.open>button{visibility:hidden}.lad button[aria-expanded=true]::before{display:none}
-.lcard{position:absolute;left:0;right:0;bottom:0;min-height:100%;z-index:3;border-radius:26px;padding:clamp(20px,2.6vw,34px);display:flex;flex-direction:column;align-items:flex-start}
-.lcard .lcl{font:600 clamp(44px,6vw,76px)/1 var(--head);letter-spacing:-.02em}.lcard h3{margin:8px 0 0;font-size:clamp(22px,2.2vw,28px)}.levels .lcard p{color:inherit;font-size:clamp(17px,1.5vw,20px);margin:8px 0 20px;max-width:36ch}.lcard .bar{margin:auto 0 0}
-.lad .lcard .btn,.lad .lcard button{width:auto;height:auto;min-height:48px;padding:0 22px;border-radius:99px;flex-direction:row;align-items:center;justify-content:center;font-weight:600}.lad .lcard .lcb{background:#fff;color:#101737;box-shadow:0 3px 0 rgba(16,23,55,.25)}.lad .lcard .lcx{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}.lad .lcard button:focus-visible{border-radius:99px;outline-color:currentColor}
-@media(max-width:900px){.lad button{height:calc(104px + var(--i)*40px)}}
 .ticking{position:relative}.ticking>[type=submit]{opacity:0;pointer-events:none}
 .tk{position:absolute;z-index:2;display:grid;place-items:center;border-radius:99px;background:var(--panel);transition:width .3s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1),background .25s,opacity .2s}.tk svg{width:60%;max-width:34px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.tk circle{stroke-dasharray:.3 .7;transform-origin:50% 50%;animation:tks .7s linear infinite}@keyframes tks{to{transform:rotate(1turn)}}
 .tk path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}.tk.ok{background:var(--ok)}.tk.ok circle{display:none}.tk.ok path{stroke-dashoffset:0;transition:stroke-dashoffset .32s .08s ease-out}.tk.bye{opacity:0}
