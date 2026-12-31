@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=41';
-import { qrcode } from './qrcode.js?v=41';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=41';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=41';
-import { addKinds } from './kinds.js?v=41';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=41';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=41';
-import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=41';
+import { ic } from './icons.js?v=42';
+import { qrcode } from './qrcode.js?v=42';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=42';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=42';
+import { addKinds } from './kinds.js?v=42';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=42';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=42';
+import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=42';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -277,11 +277,10 @@ function renderHome(){
     <p class="letter">${esc(s.about || '')}</p><span class="sig" role="img" aria-label="Mansa"></span>
     ${s.contact && !(tgUser() && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tgUser()) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
     ${tgLink('Message me on Telegram', '', TGHI)}</div>
-    <div class="abs"><img src="teacher-cut.webp" alt="" loading="lazy" width="677" height="1100"></div>
   </div></section>
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   drawTry();
-  penLine(root.querySelector('.hero h1')); shrinkAsk();
+  penLine(root.querySelector('.hero h1')); homeMoves(root); shrinkAsk();
   const lad = $('#lad');
   lad.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const l = b.dataset.lv; growCard(lad, b, `<b class="lcl">${l}</b><h3>${esc(LEVEL_INFO[l][0])}</h3><p>${esc(LEVEL_INFO[l][1])}</p><div class="bar"><a class="btn lcb" href="#level">Is this my level?</a><button type="button" class="lcx" data-x>Close</button></div>`); });
   if (!teacher) startPublicReviews();

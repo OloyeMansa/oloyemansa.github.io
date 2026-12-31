@@ -1,11 +1,11 @@
-/* Seven small movements. Each one answers something the person did, takes less than half a second,
+/* Small movements. Each one answers something the person did, takes less than half a second,
    and is off when the phone or computer asks for less motion. */
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 /* 1. drawn underline: a pen line under one word of the headline (drawn each time the home page is opened).
    The page can be built again while the line is being drawn, so the line goes on from where it was. */
-let pen0 = null; const WAIT = 600, DRAW = 600;
+let pen0 = null; const WAIT = 1150, DRAW = 600;
 export function penLine(h1, word = 'English'){
   const t = h1?.firstChild; if (!t || t.nodeType !== 3) return;
   const at = t.data.search(new RegExp('\\b' + word + '\\b')); if (at < 0) return;
@@ -79,4 +79,65 @@ export function skel(v = '', id = ''){
     : v === 'class' || v === 'badges' ? `<div class="skh">${k('88px', 88, 99)}<div>${k('60%', 36)}${k('100%', 12, 99)}</div></div>${k('100%', 120, 26)}${rows(3)}`
     : `${k('min(320px,70%)', 48)}${rows(5)}`;
   return `<main class="sk" aria-busy="true"><p class="vhid" role="status" ${id ? `id="${id}"` : ''}>Loading…</p>${kind}</main>`;
+}
+
+/* ---------- home page ---------- */
+/* 7. letters: headings become single letters. The headline rises letter by letter when the page opens,
+   and on a computer the letters near the mouse get thinner. Each letter keeps its place, so nothing jumps. */
+const REST = 900, NEAR = 260, RAD = 260;
+function letters(h){
+  const out = []; if (!h) return out; h.setAttribute('aria-label', h.textContent.trim());
+  const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), ts = []; while (walk.nextNode()) ts.push(walk.currentNode);
+  for (const t of ts) { const f = document.createDocumentFragment();
+    for (const p of t.data.split(/(\s+)/)) { if (!p) continue; if (/^\s+$/.test(p)) { f.append(' '); continue; }
+      const w = document.createElement('span'); w.className = 'lw'; w.setAttribute('aria-hidden', 'true');
+      for (const c of p) { const s = document.createElement('span'); s.className = 'lc'; s.textContent = c; w.append(s); out.push(s); } f.append(w); }
+    t.replaceWith(f); }
+  return out;
+}
+/* 8. pen links: a hand-drawn line under a link while the mouse is on it */
+const PEN = ['M4 12C40 6 90 4 130 7S230 13 296 6', 'M5 9C60 14 100 4 150 8S250 12 295 9', 'M4 7C50 3 95 15 140 10S240 3 296 11', 'M5 13C90 3 200 3 294 8']; let penN = 0;
+function penOn(a){
+  if (a.querySelector('.pl') || a.getClientRects().length !== 1) return;
+  a.classList.add('pen-a'); a.insertAdjacentHTML('beforeend', `<svg class="pl" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${PEN[penN++ % PEN.length]}"/></svg>`);
+}
+function penOff(a){ const s = a.querySelector('.pl:not(.off)'); if (!s) return; s.classList.add('off'); setTimeout(() => { s.remove(); if (!a.querySelector('.pl')) a.classList.remove('pen-a'); }, 320); }
+
+let off = null;
+export function homeMoves(root){
+  off?.abort(); off = new AbortController(); const sig = {signal: off.signal, passive: true}, me = off, calm = still(), mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const h1 = root.querySelector('.hero h1'), heads = [h1, ...root.querySelectorAll('.levels h2, .how h2, .about h2')], sets = calm ? [] : heads.map(h => ({h, ls: letters(h)}));
+  /* rise */
+  if (!calm && sets[0]) { const gone = performance.now() - (pen0 ?? performance.now()); if (gone < 1900) { h1.classList.add('rise'); sets[0].ls.forEach((c, i) => c.style.animationDelay = Math.round(120 + i * 22 - gone) + 'ms'); setTimeout(() => h1.classList.remove('rise'), 2000 - gone); } }
+  /* thinner near the mouse */
+  if (!calm && mouse) {
+    const all = sets.flatMap(s => s.ls.map(c => ({c, h: s.h, now: REST}))); let mx = -1e4, my = -1e4, run = 0;
+    const size = () => { all.forEach(l => { l.c.style.width = ''; }); const m = all.map(l => l.c.getBoundingClientRect().width / parseFloat(getComputedStyle(l.h).fontSize)); all.forEach((l, i) => l.c.style.width = m[i].toFixed(4) + 'em'); };
+    document.fonts.load('900 40px Big').then(() => { if (!me.signal.aborted) { const t = h1.style.transform; h1.style.transform = ''; size(); h1.style.transform = t; } });
+    const step = () => { run = 0; let busy = false; const see = new Map(sets.map(s => { const r = s.h.getBoundingClientRect(); return [s.h, r.bottom > -RAD && r.top < innerHeight + RAD]; }));
+      const go = all.map(l => { if (!see.get(l.h)) return REST; const r = l.c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my); return d >= RAD ? REST : REST + (NEAR - REST) * (1 - d / RAD); });
+      all.forEach((l, i) => { const d = go[i] - l.now; if (Math.abs(d) < 2) { if (l.now !== go[i]) { l.now = go[i]; l.c.style.fontWeight = go[i] === REST ? '' : Math.round(go[i]); } return; } l.now += d * .16; l.c.style.fontWeight = Math.round(l.now); busy = true; });
+      if (busy) ask(); };
+    const ask = () => { if (!run && !me.signal.aborted) run = requestAnimationFrame(step); };
+    addEventListener('pointermove', e => { if (!h1.isConnected) return me.abort(); mx = e.clientX; my = e.clientY; ask(); }, sig); addEventListener('scroll', ask, sig);
+    document.documentElement.addEventListener('pointerleave', () => { mx = my = -1e4; ask(); }, sig);
+  }
+  /* pen lines under links */
+  if (mouse) root.querySelectorAll('.under a, .steps a, footer .fl a').forEach(a => { a.addEventListener('pointerenter', () => penOn(a), sig); a.addEventListener('pointerleave', () => penOff(a), sig); });
+  /* 9. pile: on a computer the four cards lie on top of each other; scrolling drops the front one */
+  const how = root.querySelector('.how'), ol = how?.querySelector('.steps'), li = ol ? [...ol.children] : []; if (!li.length) return;
+  const wide = matchMedia('(min-width:901px) and (min-height:600px)'), N = li.length - 1; let cur = 0, tick = 0, on = false, tx = 0, ty = 0, rx = 0, ry = 0;
+  const want = () => Math.min(N, Math.max(0, -how.getBoundingClientRect().top / (innerHeight * .8)));
+  const draw = () => { tick = 0; if (!on || me.signal.aborted) return; const w = want(); cur += (w - cur) * .22; if (Math.abs(w - cur) < .002) cur = w; rx += (tx - rx) * .12; ry += (ty - ry) * .12;
+    ol.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    li.forEach((c, i) => { const r = i - cur, t = Math.max(0, -r), o = 1 - Math.min(1, Math.max(0, (t - .62) / .3));
+      c.style.transform = r >= 0 ? `translate3d(0,${(-r * 40).toFixed(1)}px,${(-r * 120).toFixed(1)}px)` : `translate3d(0,${(t * t * innerHeight * .9).toFixed(1)}px,0) rotate(${(t * -5).toFixed(2)}deg)`;
+      c.style.opacity = o; c.style.visibility = o ? 'visible' : 'hidden'; });
+    if (cur !== w || Math.abs(tx - rx) > .02 || Math.abs(ty - ry) > .02) ask2(); };
+  const ask2 = () => { if (!tick) tick = requestAnimationFrame(draw); };
+  const set = () => { on = wide.matches && !calm; how.classList.toggle('pile', on); on ? ol.removeAttribute('tabindex') : ol.setAttribute('tabindex', '0');
+    if (on) { cur = want(); li.forEach((c, i) => c.style.zIndex = N - i + 1); ask2(); } else { ol.style.transform = ''; li.forEach(c => c.removeAttribute('style')); } };
+  set(); wide.addEventListener('change', set, sig); addEventListener('scroll', ask2, sig); addEventListener('resize', ask2, sig);
+  li.forEach((c, i) => c.addEventListener('focusin', () => { if (on && Math.abs(want() - i) > .4) scrollTo({top: how.getBoundingClientRect().top + scrollY + i * innerHeight * .8}); }, sig));
+  if (mouse) { const pin = how.firstElementChild; pin.addEventListener('pointermove', e => { tx = -((e.clientY / innerHeight) - .5) * 6; ty = ((e.clientX / innerWidth) - .5) * 10; ask2(); }, sig); pin.addEventListener('pointerleave', () => { tx = ty = 0; ask2(); }, sig); }
 }
