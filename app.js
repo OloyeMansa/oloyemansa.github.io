@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=39';
-import { qrcode } from './qrcode.js?v=39';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=39';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=39';
-import { addKinds } from './kinds.js?v=39';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=39';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=39';
-import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=39';
+import { ic } from './icons.js?v=40';
+import { qrcode } from './qrcode.js?v=40';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=40';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=40';
+import { addKinds } from './kinds.js?v=40';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=40';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=40';
+import { penLine, shrinkTitle, growCard, handTick, tickEnd, glide, skel } from './motion.js?v=40';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -260,7 +260,7 @@ function renderHome(){
       <p class="tag">${esc(s.tagline || 'Live lessons, fun exercises on your phone or laptop, and feedback straight away.')}</p>
       <div class="cta"><a class="btn red big" href="#level">Check your level</a><a class="btn line big" href="${myStudent ? '#class' : teacher ? '#today' : '#join'}">${myStudent || teacher ? 'Go to my class' : 'I have a class code'}</a></div>
       ${tgUser() ? `<p class="under"><button type="button" class="lnk" id="ruGo" lang="ru">По-русски</button> · Questions? ${tgLink('Message me on Telegram', 'txt', TGHI)}</p>` : ''}</div>
-    <div class="stage"><div class="scene"><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><div class="note" id="try"></div><div class="sgt" aria-hidden="true"><i class="sig"></i></div></div>
+    <div class="stage"><div class="devs" aria-hidden="true"><picture class="da"><source media="(max-width:700px)" srcset="top-am-back.webp"><img src="top-a-back.webp" alt=""></picture><img class="db" src="top-b.webp" alt="" loading="lazy"></div><div class="scene"><img src="teacher-cut.webp" width="677" height="1100" alt="${esc(shortName())}: your teacher, smiling"></div><picture class="da df" aria-hidden="true"><source media="(max-width:700px)" srcset="top-am-front.webp"><img src="top-a-front.webp" alt=""></picture><div class="note" id="try"></div><div class="sgt" aria-hidden="true"><i class="sig"></i></div></div>
   </div></section>
   <section class="levels sec"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a step to see what you can do at each level. Then take the free test and find yours in about five minutes.</p><a class="btn pri big" href="#level">Take the level test</a></div>
     <div class="lad" id="lad">${LEVELS.map((l, i) => `<button style="--i:${i}" data-lv="${l}" aria-expanded="false"><b>${l}</b><span>${LEVEL_INFO[l][0]}</span></button>`).join('')}</div></div></section>
