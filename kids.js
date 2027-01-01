@@ -1,7 +1,7 @@
 /* ABC and first words for young children (about 5 to 7) who can't read yet.
    Everything is pictures, sound and tapping. A wrong tap never ends a game. */
-import { ic } from './icons.js?v=50';
-import { face, sfx, confetti } from './fun.js?v=50';
+import { ic } from './icons.js?v=51';
+import { face, sfx, confetti } from './fun.js?v=51';
 
 /* two animals have no picture on many phones, so they are drawn here */
 const JELLY = '<svg class="kpic" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#c79bf2" stroke-width="6" stroke-linecap="round"><path d="M30 54q-8 12 0 20t0 18M44 56q-7 12 0 22t0 18M58 56q7 12 0 22t0 18M71 54q8 12 0 20t0 18"/></g><path d="M14 56C14 26 30 8 50 8s36 18 36 48c-6 7-12 7-18 0-6 7-12 7-18 0-6 7-12 7-18 0-6 7-12 7-18 0z" fill="#a66be8"/><path d="M27 38q4-15 16-19" stroke="#dcc2fa" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="40" cy="42" r="4.500" fill="#0b1838"/><circle cx="60" cy="42" r="4.500" fill="#0b1838"/><path d="M44 50q6 6 12 0" stroke="#0b1838" stroke-width="3.500" fill="none" stroke-linecap="round"/></svg>';

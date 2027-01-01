@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=50';
-import { qrcode } from './qrcode.js?v=50';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=50';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=50';
-import { addKinds } from './kinds.js?v=50';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=50';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=50';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=50';
+import { ic } from './icons.js?v=51';
+import { qrcode } from './qrcode.js?v=51';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=51';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=51';
+import { addKinds } from './kinds.js?v=51';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=51';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=51';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=51';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -186,7 +186,7 @@ function route(){
   callStudent();
   drawNav(v);
   if (!booted && !v.startsWith('parent-') && !['home','practice','level','privacy'].includes(v) && !v.startsWith('p-')) { root.innerHTML = skel(view()); return; }
-  if (v.startsWith('p-') && (!booted || (myStudent && !teacher && !myAnsLoaded))) { root.innerHTML = skel(v, 'prLoad'); return; }
+  if (v.startsWith('p-') && (!booted || (myStudent && !teacher && !myAnsLoaded && !v.startsWith('p-abc')))) { root.innerHTML = skel(v, 'prLoad'); return; }
   if (v === 'privacy') return renderPrivacy();
   if (v === 'badges') { if (!teacher && myStudent && myAnsLoaded) return renderBadges(); if (!teacher && myStudent) { root.innerHTML = skel(v, 'prLoad'); return; } }
   if (v === 'practice' || v === 'level' || v.startsWith('p-')) return practice.render(v);
@@ -1704,7 +1704,7 @@ function myMistakes(){
 const practice = initPractice({ root, view: () => location.hash.slice(1) || 'home', tg: () => tid ? '' : tgUser(), studentName: () => myStudent?.name || '', mistakes: () => myStudent && !teacher ? myMistakes() : [],
   loadP: () => { if (myStudent && !teacher) return myAns.pr; try { return JSON.parse(localStorage.getItem('pr') || 'null'); } catch(e){ return null; } },
   saveP: p => { const was = levelOf((myStudent && !teacher ? myAns.pr : null)?.xp || 0).l, now = levelOf(p.xp || 0); if (myStudent && !teacher && myAnsLoaded && now.l > was) toast(`${face('wow', 62)}<div><b>Level ${now.l}!</b><br>You are now a ${now.name}.</div>`, 'badge'); setTimeout(checkBadges);
-    if (myStudent && !teacher) { myAns = {...myAns, pr: p}; whenLoaded(() => patch('answers/' + mid(), {pr: p})); } else { try { localStorage.setItem('pr', JSON.stringify(p)); } catch(e){} } } });
+    if (myStudent && !teacher) { myAns = {...myAns, pr: p}; whenLoaded(() => patch('answers/' + mid(), {pr: myAns.pr})); } else { try { localStorage.setItem('pr', JSON.stringify(p)); } catch(e){} } } });
 
 /* ================ TEACHER: TODAY ================ */
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
@@ -2604,7 +2604,7 @@ function onErr(e){
 }
 let tdT = null; const soonToday = () => { clearTimeout(tdT); tdT = setTimeout(() => { if (view() === 'today' && !$('#dlg')) renderToday(); }, 120); };
 // new marks or homework arrived: update the practice page, but never interrupt a round
-function practiceData(){ const v = view(); checkBadges(); if (v === 'practice' || v === 'badges' || (v.startsWith('p-') && root.querySelector('#prLoad, .pz > .empty'))) route(); }
+function practiceData(){ const v = view(); checkBadges(); if (v === 'practice' || v === 'badges' || v === 'p-abc' || (v.startsWith('p-') && root.querySelector('#prLoad, .pz > .empty'))) route(); }
 /* tell a student who is on another page that the lesson has started */
 let called = null;
 function callStudent(){
