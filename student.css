@@ -87,3 +87,4 @@ body.pub[data-v=calendar]{.cday{border-radius:14px}.cday.now{box-shadow:inset 0 
 @media(prefers-reduced-motion:reduce){body.pub .dot,body.pub .hop .face{animation:none!important}}
 @media(max-width:900px){body.pub[data-v=class] .t-pr .ring small{font-size:11px}}
 body.pub:not([data-v=home]) :is(.mc.up,button.mc.up,.mc.up:hover):not(.ok){background:var(--sky);color:var(--ink);box-shadow:none}
+body.pub[data-v=class] .t-pr .ring{width:116px;height:116px}@media(max-width:900px){body.pub[data-v=class] .t-pr .ring{width:100px;height:100px}}
