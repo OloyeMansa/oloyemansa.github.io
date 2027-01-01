@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=47';
-import { qrcode } from './qrcode.js?v=47';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=47';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=47';
-import { addKinds } from './kinds.js?v=47';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=47';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=47';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=47';
+import { ic } from './icons.js?v=48';
+import { qrcode } from './qrcode.js?v=48';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=48';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=48';
+import { addKinds } from './kinds.js?v=48';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=48';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=48';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=48';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -225,7 +225,7 @@ function drawNav(v){
   if (v.startsWith('parent-') && !teacher) items = []; // parents only need this page
   document.body.classList.toggle('par', v.startsWith('parent-') && !teacher);
   const cur = v.startsWith('hw-') ? 'homework' : v.startsWith('st-') ? 'students' : v.startsWith('p-') ? 'practice' : v === 'badges' || v.startsWith('les-') || (v === 'calendar' && !teacher) ? 'class' : v === 'lesson' ? 'live' : v === 'quiz' ? 'live' : v, more = items.some(i => i[3]);
-  document.body.classList.toggle('teach', !!teacher && (TEACHER_VIEWS.includes(v) || v.startsWith('st-') || v.startsWith('hw-')));
+  document.body.classList.toggle('teach', !!teacher && (TEACHER_VIEWS.includes(v) || v === 'practice' || v.startsWith('p-') || v.startsWith('st-') || v.startsWith('hw-')));
   navEl.classList.remove('open'); const was = navEl.querySelector('[aria-current]')?.dataset.v;
   navEl.innerHTML = items.map(([h,l,i,m,n]) => `<a href="#${h}" data-v="${h}" class="${m?'m':''}" ${h===cur?'aria-current="page"':''}>${ic(i, 22)}<span>${l}</span>${n?`<em aria-label="${n} to do">${n}</em>`:''}</a>`).join('') + (more ? `<button class="mo ${items.some(i => i[3] && i[0] === cur) ? 'on' : ''}" aria-expanded="false">${ic('menu', 22)}<span>More</span></button>` : ''); glide(navEl, was);
   const mo = navEl.querySelector('.mo'); if (mo) mo.onclick = () => mo.setAttribute('aria-expanded', navEl.classList.toggle('open'));
@@ -534,7 +534,7 @@ async function deleteTeacher(x){
 
 /* ================ TEACHER: LIVE ================ */
 function boardHTML(t, showKey){
-  if (!t) return `<div class="board"><h2>No task on the board</h2><p class="ins">Choose a task and send it. It opens here and on every student's screen at once.</p></div>`;
+  if (!t) return `<div class="board">${face('hi', 96)}<h2>No task on the board</h2><p class="ins">Choose a task and send it. It opens here and on every student's screen at once.</p></div>`;
   return `<div class="board"><h2>${esc(t.title)}</h2>${t.ins?`<p class="ins">${esc(t.ins)}</p>`:''}${passageHTML(t)}<ol>${(t.qs||[]).map(q => {
     let p = esc(q.p);
     if (GAP.test(q.p)) p = esc(q.p).replace(GAP, '<span class="gap"></span>');
@@ -1525,7 +1525,7 @@ function drawStudentTask(box, t, {preview}){
   const mine = preview ? {} : (myAns.tasks[t.id] || {});
   const a = mine.a ? [...mine.a] : [];
   box.innerHTML = `<div class="st">
-    <div class="sth"><h2>${esc(t.title)}</h2>${t.ins ? `<p style="font-size:18px;margin:10px 0 0">${esc(t.ins)}</p>` : ''}</div>
+    <div class="sth"><h2>${esc(t.title)}</h2>${t.ins ? `<p style="font-size:18px;margin:10px 0 0">${esc(t.ins)}</p>` : ''}<span class="sthf" aria-hidden="true">${face('hi', 92)}</span></div>
     ${passageHTML(t)}
     <div id="res"></div>
     ${progHTML(t)}
@@ -1561,7 +1561,8 @@ function drawStudentTask(box, t, {preview}){
 const progHTML = t => (t.qs||[]).length > 2 ? '<div class="tprog"><span class="prog"><b style="width:0"></b></span><span class="tpn"></span></div>' : '';
 function bindProg(box, f, collect){
   const el = box.querySelector('.tprog'); if (!el) return;
-  const up = () => { const a = collect(), n = a.filter(x => x !== null && x !== undefined && String(x).trim() !== '').length; el.querySelector('b').style.width = n / a.length * 100 + '%'; el.querySelector('.tpn').textContent = `${n} of ${a.length} answered`; };
+  const up = () => { const a = collect(), n = a.filter(x => x !== null && x !== undefined && String(x).trim() !== '').length; el.querySelector('b').style.width = n / a.length * 100 + '%'; el.querySelector('.tpn').textContent = `${n} of ${a.length} answered`;
+    const fb = box.querySelector('.sthf'), m = n === a.length ? 'proud' : n >= a.length / 2 ? 'happy' : 'hi'; if (fb && fb.dataset.m !== m) { const first = !fb.dataset.m; fb.dataset.m = m; fb.innerHTML = face(m, 92); fb.classList.toggle('hop', !first); } };
   up(); f.addEventListener('input', up); f.addEventListener('change', up);
 }
 /* Phones show one question at a time. "See all" is remembered. */
@@ -1734,12 +1735,12 @@ function renderToday(){
   const rv = [...reviews.values()].filter(r => r.hidden && site.approveReviews !== false).length;
   const cls = [...groups.keys()].flatMap(unmarked), hr = new Date().getHours(), sum = mark.reduce((a, x) => a + x.n, 0);
   const names = l => l.map(x => `<a href="#st-${esc(x.id)}">${esc(x.name)}</a>`).join(', ');
-  root.innerHTML = `<main class="today"><div class="bar"><div class="grow"><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}</h1><p class="lead">${sum ? `You have <b>${sum}</b> piece${sum === 1 ? '' : 's'} of homework to mark.` : 'No homework is waiting to be marked.'}</p></div>
+  root.innerHTML = `<main class="today"><div class="bar">${face(sum ? 'hi' : 'proud', 88)}<div class="grow"><h1>Good ${hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening'}</h1><p class="lead">${sum ? `You have <b>${sum}</b> piece${sum === 1 ? '' : 's'} of homework to mark.` : 'No homework is waiting to be marked.'}</p></div>
     <a class="btn red" href="#live">${ic('radio', 18)} Live class</a><a class="btn line" href="#homework">Homework</a><a class="btn line" href="#tasks">Course</a></div>
     <div class="tdg">
       ${openHTML()}${todayLessons()}${mark.length || cls.length ? `<section class="tdc hot"><h2>To mark</h2><ul>${cls.map(x => `<li><div><button class="lnk" data-mk="${esc(x.tid)}" data-g="${esc(x.group)}">${esc(x.t.title)}</button><br><span class="hint">Class task · ${esc(gName(x.group))}</span></div><span>${x.c} handed in</span></li>`).join('')}${mark.map(x => `<li><a href="#hw-${esc(x.h.id)}"><b>${esc(x.h.title)}</b></a><span>${x.n} handed in</span></li>`).join('')}</ul></section>` : ''}
-      ${soon.length ? `<section class="tdc"><h2>Not handed in yet</h2><ul>${soon.map(x => `<li><div><a href="#hw-${esc(x.h.id)}"><b>${esc(x.h.title)}</b></a><br><span class="hint">Due ${esc(fmtDue(x.h.due))} · ${x.w.map(w => esc(w.name)).join(', ')}</span></div></li>`).join('')}</ul></section>` : ''}
-      <section class="tdc"><h2>Your groups</h2><ul>${groupList().map(([id, g]) => { const m = all.filter(x => x.s.group === id), a = m.filter(x => x.avg !== null); return `<li><div><a href="#students" data-go="${esc(id)}"><b>${esc(g.name)}</b></a> ${g.level ? `<span class="lv">${esc(g.level)}</span>` : ''}<br><span class="hint">${m.length} student${m.length === 1 ? '' : 's'}${a.length ? ` · average ${Math.round(a.reduce((q, x) => q + x.avg, 0) / a.length)}%` : ''} · code ${esc(g.code)}</span></div><button class="ghost sm" data-inv="${esc(id)}">${ic('qr-code', 18)} Invite</button></li>`; }).join('')}</ul></section>
+      ${soon.length ? `<section class="tdc la"><h2>Not handed in yet</h2><ul>${soon.map(x => `<li><div><a href="#hw-${esc(x.h.id)}"><b>${esc(x.h.title)}</b></a><br><span class="hint">Due ${esc(fmtDue(x.h.due))} · ${x.w.map(w => esc(w.name)).join(', ')}</span></div></li>`).join('')}</ul></section>` : ''}
+      <section class="tdc gr"><h2>Your groups</h2><ul>${groupList().map(([id, g]) => { const m = all.filter(x => x.s.group === id), a = m.filter(x => x.avg !== null); return `<li><div><a href="#students" data-go="${esc(id)}"><b>${esc(g.name)}</b></a> ${g.level ? `<span class="lv">${esc(g.level)}</span>` : ''}<br><span class="hint">${m.length} student${m.length === 1 ? '' : 's'}${a.length ? ` · average ${Math.round(a.reduce((q, x) => q + x.avg, 0) / a.length)}%` : ''} · code ${esc(g.code)}</span></div><button class="ghost sm" data-inv="${esc(id)}">${ic('qr-code', 18)} Invite</button></li>`; }).join('')}</ul></section>
       ${stars.length ? `<section class="tdc"><h2>Practised most this week</h2><ol>${stars.map(x => `<li><a href="#st-${esc(x.id)}">${esc(x.name)}</a><span>${x.week} points${x.streak > 1 ? ` · ${x.streak} days in a row` : ''}</span></li>`).join('')}</ol></section>` : ''}
       ${low.length || away.length ? `<section class="tdc"><h2>May need your help</h2>${low.length ? `<p><b>Average under 60%:</b> ${names(low)}</p>` : ''}${away.length ? `<p><b>Not seen for a week:</b> ${names(away)}</p>` : ''}</section>` : ''}
       ${rv ? `<section class="tdc"><h2>Reviews</h2><p>${rv} review${rv === 1 ? ' is' : 's are'} waiting for you in <a href="#settings" data-tabgo="reviews">Settings</a>.</p></section>` : ''}
@@ -2198,7 +2199,7 @@ function renderStudentHw(hid){
   flushSave(); hwShown = hid; hwDrawn = h.updated || 0;
   const sid = mySid(), sub = hwSubs.get(subId(hid, sid)) || {}, a = sub.a ? [...sub.a] : [];
   root.innerHTML = `<main><div class="st"><a href="#homework" class="hint">← All homework</a>
-    <div class="sth" style="margin-top:14px"><h2>${esc(h.title)}</h2><p style="margin:12px 0 0">${esc(dueTxt(h.due))}${h.ins ? '. ' + esc(h.ins) : ''}</p></div>
+    <div class="sth" style="margin-top:14px"><h2>${esc(h.title)}</h2><p style="margin:12px 0 0">${esc(dueTxt(h.due))}${h.ins ? '. ' + esc(h.ins) : ''}</p><span class="sthf" aria-hidden="true">${face('hi', 92)}</span></div>
     ${passageHTML(h)}
     <div id="hres"></div>
     ${progHTML(h)}
