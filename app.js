@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=49';
-import { qrcode } from './qrcode.js?v=49';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=49';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=49';
-import { addKinds } from './kinds.js?v=49';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=49';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=49';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=49';
+import { ic } from './icons.js?v=50';
+import { qrcode } from './qrcode.js?v=50';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=50';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=50';
+import { addKinds } from './kinds.js?v=50';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=50';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=50';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=50';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -1783,7 +1783,7 @@ function renderReport(id){
   root.innerHTML = `<main class="rep"><p><a href="#students">← Students</a></p><div class="bar"><div class="grow"><h1>${esc(x.name)}</h1><p class="lead">${esc(g)} · last here ${ago(x.last)}${x.s.bk ? ` · own code ${neat(x.s.bk)}` : ''}</p></div><button class="ghost" id="rpP">${ic('users', 18)} ${shares[id] ? 'Parents have a page' : 'Page for parents'}</button><button class="pri" id="rpC">${ic('copy', 18)} Copy report</button></div>
     <div class="nums"><div><b>${x.avg === null ? '–' : x.avg + '%'}</b><span>average mark</span></div><div><b>${x.hwAll ? `${x.hwIn}/${x.hwAll}` : '–'}</b><span>homework handed in</span></div><div><b>${x.week}</b><span>practice points this week</span></div><div><b>${x.streak}</b><span>days in a row</span></div></div>
     <h2>Marks over time</h2>${x.rows.length ? `<div class="mrows">${x.rows.map(r => { const p = pct(r.g.score, r.g.max) || 0; return `<div class="mr"><span class="mt1">${esc(r.title)}<small>${r.kind}${r.at ? ' · ' + new Date(r.at).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : ''}</small></span><span class="prog"><b style="width:${p}%"></b></span><b>${esc(r.g.score)}/${esc(r.g.max)}</b></div>`; }).join('')}</div>` : '<p class="hint">Marks appear here after you return the first one.</p>'}
-    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul><button class="ghost" id="rpR">Make a review task from these</button>` : ''}${levelHTML(x.p.test)}${Object.keys(x.p.bd || {}).length ? `<h2>Badges</h2><p class="bds">${BADGES.filter(b => x.p.bd[b.id]).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('')}</p>` : ''}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
+    ${w.length ? `<h2>Questions to go over</h2><ul class="wrongs">${w.map(m => `<li><span>${esc(m.q.t === 'listen' ? 'Listening: ' + m.k : m.q.t === 'order' ? 'Word order: ' + m.k : m.q.p)}</span><span><s>${esc(m.a || 'no answer')}</s> <b>${esc(m.k)}</b></span></li>`).join('')}</ul><button class="ghost" id="rpR">Make a review task from these</button>` : ''}${levelHTML(x.p.test)}${x.p.abc ? `<h2>ABC and animals</h2><p>${Object.keys(x.p.abc.l || {}).length} of 26 letters, ${Object.keys(x.p.abc.w || {}).length} first words${x.p.abc.t ? `, little test ${x.p.abc.t.r} of ${x.p.abc.t.n}` : ''}</p>` : ''}${Object.keys(x.p.bd || {}).length ? `<h2>Badges</h2><p class="bds">${BADGES.filter(b => x.p.bd[b.id]).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('')}</p>` : ''}<p class="repdel"><button class="ghost" id="rpD">Remove or delete this student</button></p></main>`;
   $('#rpD').onclick = () => deleteStudent(id); $('#rpP').onclick = () => parentDialog(id); $('#rpR')?.addEventListener('click', () => { if (x.s.group) curGroup = x.s.group; reviewTask(w.map(m => m.q), ''); }); // no name: other students can read the title
   $('#rpC').onclick = () => copyText(txt, 'Report copied. Paste it into your chat.');
 }

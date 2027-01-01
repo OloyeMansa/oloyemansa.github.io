@@ -1,8 +1,9 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=49';
-import { ic } from './icons.js?v=49';
-import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=49';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=50';
+import { ic } from './icons.js?v=50';
+import { initKids } from './kids.js?v=50';
+import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=50';
 
 /* ---------- speech ----------
    Every practice word and sentence is a recording in audio/a, made by tools/record.py.
@@ -57,6 +58,7 @@ export function mergeP(a, b){
   for (const k in b.box || {}) if (!o.box[k] || b.box[k][0] > o.box[k][0]) o.box[k] = b.box[k];
   for (const k in b.fix || {}) o.fix[k] = Math.max(o.fix[k] || 0, b.fix[k]);
   o.bd = {...a.bd, ...b.bd}; o.hi = {...a.hi, ...b.hi}; o.win = Math.max(a.win || 0, b.win || 0); o.bs = Math.max(a.bs || 0, b.bs || 0); const race = Math.max(a.best?.race || 0, b.best?.race || 0); if (race) o.best = {race};
+  if (a.abc || b.abc) { const x = a.abc || {}, y = b.abc || {}, top = (m, n) => { const r = {...m}; for (const k in n || {}) r[k] = Math.max(r[k] || 0, n[k]); return r; }; o.abc = {l: top(x.l, y.l), w: top(x.w, y.w), s: (x.s || 0) + (y.s || 0), t: y.t || x.t || null}; }
   for (const k of ['bd', 'hi', 'win', 'bs']) if (!o[k] || (typeof o[k] === 'object' && !Object.keys(o[k]).length)) delete o[k];
   o.xp = (a.xp || 0) + (b.xp || 0); return o;
 }
@@ -123,6 +125,7 @@ export function initPractice(ctx){
           <p class="hint">${d ? `${d} word${d === 1 ? '' : 's'} to review` : 'Ten quick questions'}${mk ? ` and ${mk} mistake${mk === 1 ? '' : 's'} to fix` : ''}</p></div></section>
       ${levelHTML(p.xp)}
       ${mk ? `<a class="pz-fix" href="#p-fix">${ic('wrench', 24)}<span class="grow"><b>Fix your mistakes</b><br>${mk} question${mk === 1 ? '' : 's'} you got wrong in class or homework. Get each one right twice.</span><span class="btn">Fix them</span></a>` : ''}
+      <a class="kdoor" href="#p-abc"><span class="kabc" aria-hidden="true"><i>A</i><i>B</i><i>C</i></span><span class="grow"><b>ABC and animals</b><span>For young children who are new to English. No reading needed.</span>${ruOn() ? '<span lang="ru">Для детей, которые только начинают</span>' : ''}</span><span class="kzo" aria-hidden="true">🐻🐱🐶</span></a>
       <div class="bar"><h2 class="grow">Games</h2><button class="ghost sm" id="snd">${ic(muted() ? 'volume-x' : 'volume-2', 18)} Sound ${muted() ? 'off' : 'on'}</button></div>
       <div class="gms"><a class="gm g1" href="#p-race"><span aria-hidden="true">⚡</span><b>Word race</b><span class="hint">As many as you can in 60 seconds${p.best?.race ? `. Your best: ${p.best.race}` : ''}</span></a><a class="gm g2" href="#p-memory"><span aria-hidden="true">🃏</span><b>Memory</b><span class="hint">Turn the cards and find the pairs</span></a></div>
       <div class="bar"><h2 class="grow">Words and sentences</h2><div class="lvls" role="group" aria-label="Level">${LEVELS.map(l => `<button data-l="${l}" ${l === L ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${l}</button>`).join('')}</div></div>${L === 'A1' ? `<p><button class="ghost sm" id="ruB" aria-pressed="${ruOn()}">Русский перевод: ${ruOn() ? 'да' : 'нет'}</button></p>` : ''}
@@ -136,6 +139,7 @@ export function initPractice(ctx){
     root.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lvl = b.dataset.l; const q = P(); q.lv = lvl; saveP(q); hub(); });
   }
 
+  const kids = initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, today: () => day()});
   const findSet = v => { const [, l, id, mode] = v.split('-'); const s = (SETS[l] || []).find(x => x.id === id); return s ? {s, mode} : null; };
   function setPage(s){
     const p = P(), base = `#p-${s.level}-${s.id}`, sp = true;
@@ -278,7 +282,7 @@ export function initPractice(ctx){
   /* ---------- level test ---------- */
   function test(){
     root.innerHTML = `<main class="pz play lt"><h1>What's your English level?</h1><p class="tagline">Up to 25 short questions, from easy to hard. The test stops when it finds your level, so it takes about five minutes. If you don't know an answer, say so. Don't guess.</p>
-      <div class="bar mid"><button class="red" id="go">Start the test</button></div><p class="hint">This gives you a good idea of your level. It isn't an official exam.</p></main>`;
+      <div class="bar mid"><button class="red" id="go">Start the test</button></div><a class="kdoor" href="#p-abc"><span class="kabc" aria-hidden="true"><i>A</i><i>B</i><i>C</i></span><span class="grow"><b>ABC and animals</b><span>For young children who are new to English. No reading needed.</span>${ruOn() ? '<span lang="ru">Для детей, которые только начинают</span>' : ''}</span><span class="kzo" aria-hidden="true">🐻🐱🐶</span></a><p class="hint">This gives you a good idea of your level. It isn't an official exam.</p></main>`;
     const old = (() => { try { const o = JSON.parse(sessionStorage.getItem('test') || 'null'); return o && o.asked && Date.now() - o.at < 36e5 ? o : null; } catch(e){ return null; } })();
     if (old) { root.querySelector('#go').textContent = 'Start again'; root.querySelector('#go').insertAdjacentHTML('beforebegin', `<button class="red" id="goOn">Continue from question ${old.asked + 1}</button>`); root.querySelector('#go').className = 'ghost'; root.querySelector('#goOn').onclick = () => run(old); }
     root.querySelector('#go').onclick = () => run();
@@ -319,6 +323,7 @@ export function initPractice(ctx){
     render(v){
       clearInterval(timer); try { synth?.cancel(); } catch(e){}
       if (v === 'practice') return hub();
+      if (v === 'p-abc' || v.startsWith('p-abc-')) return kids(v);
       if (v === 'level') return test();
       if (v === 'p-daily') return daily();
       if (v === 'p-fix') return fix();
