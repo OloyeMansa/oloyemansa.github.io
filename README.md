@@ -38,6 +38,7 @@ Format:
 - Privacy: `#privacy` in `app.js` (`renderPrivacy`) says what is stored. Change it whenever the site starts saving anything new.
   `erase()` deletes every document about one student; add any new collection there too.
 - `audio/a/`: recordings of every practice word and sentence, made with `tools/record.py`. New words, and new `listen` questions, need a recording too; without one the phone's own voice is used.
+- `audio/k/`: slower recordings (Kokoro speed about 0.7) for the ABC pages in `kids.js`. Same file names as `audio/a/`. Record short sentences after "Now listen." and cut that part off, or the voice adds an extra sound at the start.
 
 ## Other teachers (added 2026-12-25)
 - The owner invites a teacher in Settings > Other teachers. The link (`#invite-<secret>`) works once, for 7 days. The teacher chooses a username and password. Firebase needs an email, so the username becomes `<username>@teachers.oloyemansa.github.io` (no email is ever sent).

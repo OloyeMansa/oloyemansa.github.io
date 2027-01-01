@@ -8,9 +8,10 @@ import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from 
 /* ---------- speech ----------
    Every practice word and sentence is a recording in audio/a, made by tools/record.py.
    The file name is a hash of the text. Any other text (a teacher's own listening question) is read by the phone's voice. */
-let voice = null, queue = [];
+let voice = null, queue = [], ended = null; // ended: what to do when everything has been said
+/* slow is true for the turtle button, or 'kid': slower recordings in audio/k with long pauses, for the ABC pages */
 const synth = window.speechSynthesis;
-const clip = t => { let x = 0x811c9dc5; for (const b of new TextEncoder().encode(String(t).replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase())) x = Math.imul(x ^ b, 0x01000193) >>> 0; return `audio/a/${x.toString(16).padStart(8, '0')}.mp3`; };
+const clip = (t, kid) => { let x = 0x811c9dc5; for (const b of new TextEncoder().encode(String(t).replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase())) x = Math.imul(x ^ b, 0x01000193) >>> 0; return `audio/${kid ? 'k' : 'a'}/${x.toString(16).padStart(8, '0')}.mp3`; };
 const player = typeof Audio === 'undefined' ? null : new Audio(); // one player for everything: phones allow it to play after the first tap
 const missing = new Set();
 const good = v => (/natural|premium|enhanced|neural|siri/i.test(v.name) ? 4 : /google/i.test(v.name) ? 3 : 0) + (/en[-_]US/i.test(v.lang) ? 1.5 : /en[-_]GB/i.test(v.lang) ? 1 : 0) - (/espeak|compact|eloquence/i.test(v.name + v.voiceURI) ? 3 : 0);
@@ -23,26 +24,26 @@ function phoneSays(text, slow){
     if (!voice) pickVoice();
     const u = new SpeechSynthesisUtterance(String(text).replace(/_{3,}/g, ' ... '));
     u.lang = voice?.lang || 'en-GB'; if (voice) u.voice = voice;
-    u.rate = slow ? 0.7 : 0.95; u.onend = () => next(slow); synth.speak(u);
+    u.rate = slow === 'kid' ? 0.6 : slow ? 0.7 : 0.95; u.onend = () => next(slow); synth.speak(u);
   } catch(e){}
 }
 function next(slow){
-  const t = queue.shift(); if (!t) return; const src = clip(t);
+  const t = queue.shift(), kid = slow === 'kid'; if (!t) { const f = ended; ended = null; f?.(); return; } const src = clip(t, kid);
   if (!player || missing.has(src)) return phoneSays(t, slow);
-  player.onended = () => { if (queue.length) setTimeout(() => next(slow), 280); };
+  const q = queue; player.onended = () => { if (q.length || ended) setTimeout(() => { if (q === queue) next(slow); }, q.length ? (kid ? 750 : 280) : 0); };
   player.onerror = () => { player.onerror = null; if (navigator.onLine !== false) missing.add(src); phoneSays(t, slow); };
-  player.src = src; player.defaultPlaybackRate = player.playbackRate = slow ? 0.72 : 1; player.preservesPitch = true;
+  player.src = src; player.defaultPlaybackRate = player.playbackRate = slow && !kid ? 0.72 : 1; player.preservesPitch = true;
   player.play().catch(() => {}); // the phone may block sound before the first tap; the button still works
 }
 /* "word|sentence" plays the word, then the sentence */
-export function speak(text, slow){
+export function speak(text, slow, done = null){
   if (!text) return false;
   try { synth?.cancel(); } catch(e){}
-  if (player) { player.onerror = null; player.pause(); }
+  if (player) { player.onerror = null; player.pause(); } ended = done;
   queue = String(text).split('|').map(x => x.trim()).filter(Boolean); next(slow); return true;
 }
 export const sayBtns = text => `<span class="says"><button type="button" class="sayb" data-say="${attr(text)}" aria-label="Listen">${ic('volume-2', 22)}</button><button type="button" class="sayb slow" data-say="${attr(text)}" data-slow="1" aria-label="Listen slowly">${ic('turtle', 22)}</button></span>`;
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-say]'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b.dataset.slow); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-say]'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b.closest('.kz') ? 'kid' : b.dataset.slow); });
 
 /* ---------- helpers ---------- */
 export const attr = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -38,10 +38,12 @@ export const PEN = {
   v: ['M26 45 50 100 74 45'], w: ['M14 45 32 100 50 55 68 100 86 45'], x: ['M28 45 72 100','M72 45 28 100'], y: ['M28 45 51 98','M74 45 40 130'], z: ['M28 45H72L28 100H72']
 };
 
-export function initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, today}){
+export function initKids({root, P, saveP, award, speak: voice, shuffle, attr, ruOn, today}){
   let run = 0; // a new screen makes every older timer stop
   const A = () => { const a = P().abc || {}; return {l: a.l || {}, w: a.w || {}, s: a.s || 0, t: a.t || null}; };
   const later = (f, ms) => { const r = run; setTimeout(() => { if (r === run && root.querySelector('.kz')) f(); }, ms); };
+  /* slow recordings. then: runs after the voice has finished, and always within 9 seconds, even with no sound */
+  const speak = (t, then, wait = 700) => { if (!then) return voice(t, 'kid'); const r = run; let d = false; const go = () => { if (d || r !== run) return; d = true; later(then, wait); }; voice(t, 'kid', go); setTimeout(go, 2600 + String(t).length * 110); };
   const say = (t, ms = 250) => later(() => speak(t), ms);
   const ru = t => ruOn() && t ? `<span class="kru" lang="ru">${t}</span>` : '';
   const save = f => award(0, p => { const a = {l: {}, w: {}, s: 0, ...(p.abc || {})}; f(a); p.abc = a; });
@@ -90,8 +92,8 @@ export function initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, tod
       say(ask);
       all.forEach(b => b.onclick = () => {
         if (over) return; const y = list[b.dataset.i];
-        if (y === x) { over = true; b.classList.add('ok'); all.forEach(z => z !== b && z.classList.add('dim')); sfx('ok'); st.textContent = 'Yes'; if (!tried) award(1); later(() => speak(test ? good[gi++ % 3] : after || good[gi++ % 3]), 260); later(() => next(!tried), test ? 1500 : after ? 2500 : 1700); }
-        else if (test) { over = true; b.classList.add('no'); okB.classList.add('ok'); sfx('pop'); st.textContent = 'Not this one'; later(() => speak(how ? x.L : x.w), 260); later(() => next(false), 2100); }
+        if (y === x) { over = true; b.classList.add('ok'); all.forEach(z => z !== b && z.classList.add('dim')); sfx('ok'); st.textContent = 'Yes'; if (!tried) award(1); later(() => speak(test ? good[gi++ % 3] : after || good[gi++ % 3], () => next(!tried)), 300); }
+        else if (test) { over = true; b.classList.add('no'); okB.classList.add('ok'); sfx('pop'); st.textContent = 'Not this one'; later(() => speak(how ? x.L : x.w, () => next(false), 900), 300); }
         else { tried++; b.classList.add('no'); b.disabled = true; sfx('pop'); st.textContent = 'Try again'; later(() => speak('Try again.|' + ask), 250); later(() => okB.classList.add('hint'), 900); }
       });
     },
@@ -140,7 +142,7 @@ export function initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, tod
     const bs = [...root.querySelectorAll('.kboard button')], go = root.querySelector('#abcAll'), lit = i => bs.forEach((b, j) => b.classList.toggle('lit', i === j));
     const stop = () => { on = false; run++; go.innerHTML = `${ic('play', 22)} <span>Say the ABC</span>`; };
     bs.forEach((b, i) => b.onclick = () => { if (on) stop(); lit(i); speak(letterSay(AZ[i])); });
-    go.onclick = () => { if (on) { stop(); lit(-1); return; } run++; on = true; go.innerHTML = `${ic('x', 22)} <span>Stop</span>`; let i = 0; const step = () => { if (i > 25) { stop(); lit(-1); return; } lit(i); bs[i].scrollIntoView({block: 'nearest', behavior: 'smooth'}); speak(AZ[i].L); i++; later(step, 1150); }; step(); };
+    go.onclick = () => { if (on) { stop(); lit(-1); return; } run++; on = true; go.innerHTML = `${ic('x', 22)} <span>Stop</span>`; let i = 0; const step = () => { if (i > 25) { stop(); lit(-1); return; } lit(i); bs[i].scrollIntoView({block: 'nearest', behavior: 'smooth'}); speak(AZ[i].L, step, 550); i++; }; step(); };
   }
 
   /* ---- balloons: pop every balloon with the letter you hear ---- */
@@ -149,11 +151,11 @@ export function initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, tod
     const miss = [0];
     const draw = () => { run++; if (n >= ROUNDS) return fin({miss: miss[0], right: ROUNDS}, {pics: order.slice(0, 4), again: pop});
       const x = order[n], bad = far(x, pool, 2), L = shuffle([x, x, x, ...bad, ...bad].slice(0, 7)), ask = `Find the letter ${x.L}.`; let left = 3;
-      root.innerHTML = `<main class="kz kplay">${bar(n, ROUNDS)}<div class="kpoph">${ear(ask)}<span class="kleft" aria-label="3 to find">${'<i></i>'.repeat(3)}</span></div><div class="ksky">${L.map((y, i) => `<button type="button" class="kbal c${i % 4}" data-l="${y.L}" aria-label="${y.L}" style="--x:${i};--d:${-(i * 3.7 % 9).toFixed(1)}s;--t:${(8.5 + i % 3 * 1.4).toFixed(1)}s"><svg viewBox="0 0 80 104" aria-hidden="true"><path d="M40 84q-5 9 0 18" fill="none" stroke="#5d6b8a" stroke-width="2"/><path d="m34 86 6-8 6 8z"/><ellipse cx="40" cy="42" rx="36" ry="41"/><path d="M18 30q4-13 14-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg><b class="kl">${y.L}</b></button>`).join('')}</div></main>`;
+      root.innerHTML = `<main class="kz kplay">${bar(n, ROUNDS)}<div class="kpoph">${ear(ask)}<span class="kleft" aria-label="3 to find">${'<i></i>'.repeat(3)}</span></div><div class="ksky">${L.map((y, i) => `<button type="button" class="kbal c${i % 4}" data-l="${y.L}" aria-label="${y.L}" style="--x:${i};--d:${-(i * 5.3 % 13).toFixed(1)}s;--t:${(13 + i % 3 * 2).toFixed(1)}s"><svg viewBox="0 0 80 104" aria-hidden="true"><path d="M40 84q-5 9 0 18" fill="none" stroke="#5d6b8a" stroke-width="2"/><path d="m34 86 6-8 6 8z"/><ellipse cx="40" cy="42" rx="36" ry="41"/><path d="M18 30q4-13 14-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/></svg><b class="kl">${y.L}</b></button>`).join('')}</div></main>`;
       say(ask); const dots = root.querySelectorAll('.kleft i');
       root.querySelectorAll('.kbal').forEach(b => b.onclick = () => {
         if (b.classList.contains('bang') || !left) return;
-        if (b.dataset.l === x.L) { b.classList.add('bang'); sfx('ok'); dots[3 - left].classList.add('on'); left--; award(1); if (left) speak(x.L); else { later(() => speak(good[gi++ % 3]), 200); later(() => { n++; draw(); }, 1500); } }
+        if (b.dataset.l === x.L) { b.classList.add('bang'); sfx('ok'); dots[3 - left].classList.add('on'); left--; award(1); if (left) speak(x.L); else { later(() => speak(good[gi++ % 3], () => { n++; draw(); }), 300); } }
         else { miss[0]++; b.classList.add('shk'); setTimeout(() => b.classList.remove('shk'), 500); sfx('pop'); speak(b.dataset.l + '|' + ask); }
       }); };
     draw();
@@ -167,7 +169,7 @@ export function initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, tod
       if (busy || b.classList.contains('up')) return; const c = cs[b.dataset.i]; b.classList.add('up'); b.setAttribute('aria-label', c.w); sfx('flip'); speak(c.w); open.push(b); if (open.length < 2) return;
       const [x, y] = open; open = []; tries++;
       if (cs[x.dataset.i] === cs[y.dataset.i]) { left--; award(1); later(() => { x.classList.add('ok'); y.classList.add('ok'); sfx('ok'); root.querySelector('.pz-bar .prog b').style.width = (3 - left) / 3 * 100 + '%'; }, 350); if (!left) later(() => fin({miss: Math.max(0, tries - 5), right: 3}, {pics: ws, again: memo}), 1700); }
-      else { busy = true; later(() => { [x, y].forEach(z => { z.classList.remove('up'); z.setAttribute('aria-label', 'Card'); }); busy = false; }, 1300); }
+      else { busy = true; later(() => { [x, y].forEach(z => { z.classList.remove('up'); z.setAttribute('aria-label', 'Card'); }); busy = false; }, 1900); }
     });
   }
 
@@ -182,7 +184,7 @@ export function initKids({root, P, saveP, award, speak, shuffle, attr, ruOn, tod
     const at = e => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return p; };
     const move = e => { if (!down || over) return; const p = at(e), L = pts[si]; let moved = false;
       for (let g = 0; g < 4 && k < L.length - 1; g++) { let j = -1; for (let n = Math.min(L.length - 1, k + 4); n > k; n--) if (Math.hypot(L[n].x - p.x, L[n].y - p.y) < 13) { j = n; break; } if (j < 0) break; k = j; moved = true; }
-      if (k >= L.length - 1 && Math.hypot(L.at(-1).x - p.x, L.at(-1).y - p.y) < 14) { si++; k = 0; down = false; sfx('tick'); if (si === ps.length) { over = true; svg.classList.add('ok'); sfx('ok'); award(1); later(() => speak(letterSay(x)), 250); later(done, 2300); } moved = true; }
+      if (k >= L.length - 1 && Math.hypot(L.at(-1).x - p.x, L.at(-1).y - p.y) < 14) { si++; k = 0; down = false; sfx('tick'); if (si === ps.length) { over = true; svg.classList.add('ok'); sfx('ok'); award(1); later(() => speak(letterSay(x), done), 300); } moved = true; }
       if (moved) show(); };
     svg.onpointerdown = e => { if (over) return; e.preventDefault(); svg.classList.remove('demo'); const p = at(e), q = pts[si][k]; if (Math.hypot(q.x - p.x, q.y - p.y) < 20) { down = true; try { svg.setPointerCapture(e.pointerId); } catch(e){} move(e); } else { dot.classList.remove('bump'); void dot.getBoundingClientRect(); dot.classList.add('bump'); } };
     svg.onpointermove = move; svg.onpointerup = svg.onpointercancel = () => { down = false; };
