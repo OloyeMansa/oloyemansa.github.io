@@ -1,8 +1,8 @@
 /* Practice zone + level test. Works for students (saved with their class account)
    and for visitors (saved in their browser). */
-import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=44';
-import { ic } from './icons.js?v=44';
-import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=44';
+import { SETS, LEVELS, LEVEL_INFO, ALLWORDS, TEST } from './content.js?v=45';
+import { ic } from './icons.js?v=45';
+import { face, moodFor, cheer, sfx, muted, setMuted, confetti, levelHTML } from './fun.js?v=45';
 
 /* ---------- speech ----------
    Every practice word and sentence is a recording in audio/a, made by tools/record.py.

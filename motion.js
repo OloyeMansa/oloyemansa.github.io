@@ -131,12 +131,12 @@ export function homeMoves(root){
      The card in front plays its little scene, and the numbered buttons jump to a step. */
   const how = root.querySelector('.how'), ol = how?.querySelector('.steps'), li = ol ? [...ol.children] : []; if (!li.length) return;
   const nav = [...how.querySelectorAll('[data-st]')], pin = how.firstElementChild, N = li.length - 1, wide = matchMedia('(min-width:901px) and (min-height:600px)'), slim = matchMedia('(max-width:900px)'); let cur = 0, tick = 0, on = false, top0 = 0, now = -1, tx = 0, ty = 0, rx = 0, ry = 0;
-  const seg = () => innerHeight * .5, want = () => Math.min(N, Math.max(0, (top0 - how.getBoundingClientRect().top) / seg()));
+  const seg = () => innerHeight * .3, want = () => Math.min(N, Math.max(0, (top0 - how.getBoundingClientRect().top) / seg()));
   const show = i => { if (i === now) return; now = i; li.forEach((c, k) => c.classList.toggle('on', k === i)); nav.forEach((b, k) => { k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('past', k < i); }); };
   const draw = () => { tick = 0; if (!on || me.signal.aborted) return; const w = want(); cur += (w - cur) * .22; if (Math.abs(w - cur) < .002) cur = w; rx += (tx - rx) * .12; ry += (ty - ry) * .12; if (seen) show(Math.min(N, Math.floor(cur + .45)));
     ol.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
     li.forEach((c, i) => { const r = i - cur, t = Math.max(0, -r), o = 1 - Math.min(1, Math.max(0, (t - .55) / .35));
-      c.style.transform = r >= 0 ? `translate3d(0,${(-r * 30).toFixed(1)}px,${(-r * 110).toFixed(1)}px)` : `translate3d(0,${(t * t * innerHeight * .6).toFixed(1)}px,0) rotate(${(t * -5).toFixed(2)}deg)`;
+      c.style.transform = r >= 0 ? `translate3d(0,${(-r * 24).toFixed(1)}px,${(-r * 110).toFixed(1)}px)` : `translate3d(0,${(t * t * innerHeight * .6).toFixed(1)}px,0) rotate(${(t * -5).toFixed(2)}deg)`;
       c.style.opacity = o; c.style.visibility = o ? 'visible' : 'hidden'; });
     if (cur !== w || Math.abs(tx - rx) > .02 || Math.abs(ty - ry) > .02) ask2(); };
   const ask2 = () => { if (!tick) tick = requestAnimationFrame(draw); };

@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=44';
-import { qrcode } from './qrcode.js?v=44';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=44';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=44';
-import { addKinds } from './kinds.js?v=44';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=44';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=44';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=44';
+import { ic } from './icons.js?v=45';
+import { qrcode } from './qrcode.js?v=45';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=45';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=45';
+import { addKinds } from './kinds.js?v=45';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=45';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=45';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=45';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -266,6 +266,7 @@ function wordGame(b, w){
 }
 function renderHome(){
   const s = site, wod = ALLWORDS.filter(w => /A2|B1|B2/.test(w.level)), w = wod[Math.floor(Date.now() / 864e5) * 7 % wod.length];
+  const ps = String(s.about || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), bye = ps.length > 1 && ps.at(-1).length < 80 ? ps.pop() : '';
   root.innerHTML = `
   <section class="hero"><div class="in">
     <div><p class="whoi">Online English lessons${whoAmI() && whoAmI() !== site.name ? ` with ${esc(whoAmI())}` : ''}</p><h1>${esc(s.headline || "Welcome! Let's learn English together.")}</h1>
@@ -287,9 +288,9 @@ function renderHome(){
   ${offersHTML()}
   ${reviewsHTML()}
   <section class="about sec" id="about"><div class="in"><div class="abt"><h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
-    <p class="letter">${esc(s.about || '')}</p><span class="sig" role="img" aria-label="Mansa"></span>
-    ${s.contact && !(tgUser() && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tgUser()) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}
-    ${tgLink('Message me on Telegram', '', TGHI)}</div>
+    <div class="letter">${ps.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+    <div class="bye">${bye ? `<p>${esc(bye)}</p>` : ''}<span class="sig" role="img" aria-label="Mansa"></span></div>
+    <div class="abc">${s.contact && !(tgUser() && String(s.contact).replace(/telegram\s*:?\s*/i,'').trim() === '@' + tgUser()) ? `<p><b>Contact:</b> ${esc(s.contact)}</p>` : ''}${tgLink('Message me on Telegram', '', TGHI)}</div></div>
   </div></section>
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   drawTry();
