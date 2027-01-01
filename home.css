@@ -1,6 +1,6 @@
 /* Home page: calm and light. Soft blue sky with the teacher standing on it, simple letters,
    one gold button, small white floating cards, plenty of white space. */
-body[data-v=home]{--navy:#0b1838;--blue:#3d5df0;--org:#f0642a;--gold:#ffc84a;--sky:#cfdff7;--peach:#ffd9c4;--lilac:#d9d6ff;--ink:#0b1838;--mute:#46546f;--line:#dfe6f1;--soft:#f3f6fb;--wide:1280px;--head:Onest,system-ui,sans-serif;--r:20px;--float:0 18px 40px -18px rgba(11,24,56,.35);color:var(--ink);
+body[data-v=home]{--navy:#0b1838;--blue:#3d5df0;--org:#f0642a;--gold:#ffc84a;--sky:#cfdff7;--peach:#ffd9c4;--lilac:#d9d6ff;--ink:#0b1838;--mute:#46546f;--line:#dfe6f1;--soft:#f3f6fb;--wide:1280px;--head:Golos,system-ui,sans-serif;--r:20px;--float:0 18px 40px -18px rgba(11,24,56,.35);color:var(--ink);
  h1,h2{font-weight:600;letter-spacing:-.035em}
  h2{font-size:clamp(32px,3.7vw,50px);line-height:1.12}
  .sec{padding-block:clamp(64px,8vw,112px)}
@@ -98,15 +98,15 @@ body[data-v=home]{
 body[data-v=home]{
  .devs,.da{display:block}.da img{display:block;width:100%;height:auto;max-width:none}
 }
-body[data-v=home]{--head:Big,Onest,sans-serif;
+body[data-v=home]{--head:Big,Golos,sans-serif;
  
  .hdr,.hero{background:#fff}
  .hero .in{max-width:none;padding:0;grid-template-columns:minmax(0,1fr);gap:0;text-align:center}
  .hero .in>div:first-child{padding:clamp(20px,3.4vh,44px) var(--gut) 28px;max-width:1240px;margin-inline:auto}
  .whoi{background:var(--soft);text-align:left}
- .hero h1{font:900 clamp(42px,7.3vw,112px)/.95 Big,Onest,sans-serif;letter-spacing:-.045em;text-transform:uppercase;text-wrap:balance}
+ .hero h1{font:900 clamp(42px,7.3vw,112px)/.95 Big,Golos,sans-serif;letter-spacing:-.045em;text-transform:uppercase;text-wrap:balance}
  .hero .tag{margin:26px auto 26px;font-size:19px;max-width:46ch}.hero .cta{justify-content:center}.hero .btn.line{background:var(--soft)}.hero .btn.line:hover{background:var(--navy)}
- .levels h2,.how h2,.about h2{font-family:Big,Onest,sans-serif;font-weight:900;letter-spacing:-.04em}
+ .levels h2,.how h2,.about h2{font-family:Big,Golos,sans-serif;font-weight:900;letter-spacing:-.04em}
  .stage{height:auto;aspect-ratio:1440/640;width:min(100%,1500px);margin-inline:auto;isolation:isolate}
  .stage::before{content:"";position:absolute;z-index:-1;left:50%;transform:translateX(-50%);width:min(100vw,1900px);top:34%;bottom:0;background:var(--sky)}
  .devs,.df{position:absolute;inset:0}.scene{overflow:hidden}.scene img{width:32%;top:3%;left:50%}

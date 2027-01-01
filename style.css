@@ -1,14 +1,14 @@
-/* English with Mansa. Navy ink, signature orange, pale sky. Literata for headings, Onest for text, Caveat for the teacher's pen. */
-@font-face{font-family:Literata;font-weight:600;font-display:swap;src:url(fonts/literata-latin.woff2) format("woff2")}
-@font-face{font-family:Literata;font-weight:600;font-display:swap;src:url(fonts/literata-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(fonts/onest-latin.woff2) format("woff2")}
-@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+/* English with Mansa. Navy ink, signature orange, pale sky. Wix Madefor Display for titles, Golos Text for reading, Caveat for the teacher's pen. All fonts are in fonts/. */
+@font-face{font-family:"Wix Display";font-weight:400 800;font-display:swap;src:url(fonts/wix-latin.woff2) format("woff2")}
+@font-face{font-family:"Wix Display";font-weight:400 800;font-display:swap;src:url(fonts/wix-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos";font-weight:400 900;font-display:swap;src:url(fonts/golos-latin.woff2) format("woff2")}
+@font-face{font-family:"Golos";font-weight:400 900;font-display:swap;src:url(fonts/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Caveat;font-weight:700;font-display:swap;src:url(fonts/caveat-latin-700-normal.woff2) format("woff2")}
 @font-face{font-family:Caveat;font-weight:700;font-display:swap;src:url(fonts/caveat-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 :root{color-scheme:only light;
  --bg:#fff;--card:#fff;--ink:#101737;--mute:#566080;--line:#dbe3f2;--soft:#f2f6fd;--sky:#dfe9fc;--peach:#ffece2;--sand:#fbf0d3;
  --panel:#101737;--cob:#2a55c9;--red:#cf3d0b;--act:#cf3d0b;--orange:#ef5a24;--gold:#d2ae62;--ok:#137a3a;
- --head:Literata,Georgia,serif;--text:Onest,system-ui,sans-serif;--pen:Caveat,cursive;
+ --title:"Wix Display",system-ui,sans-serif;--head:Golos,system-ui,sans-serif;--text:Golos,system-ui,sans-serif;--pen:Caveat,cursive;
  --gut:clamp(18px,4vw,48px);--wide:1200px;--lift:0 18px 50px -12px rgba(16,23,55,.28)}
 /* ---------- base ---------- */
 *{box-sizing:border-box;min-width:0}
@@ -232,7 +232,7 @@ footer .sig{height:64px;width:70px;color:var(--gold)}footer a{color:#fff;padding
 #sSub,#hSub{min-height:56px;padding:0 32px;font-size:18px}
 .passage{background:var(--sand);border-radius:22px;padding:22px 26px;margin:16px 0 24px}
 .passage .ptag{display:block;font-weight:650;font-size:15px;color:var(--mute);margin-bottom:8px}
-.passage p{margin:0;font-size:20px;line-height:1.65;white-space:pre-wrap}.passage ol{margin:8px 0 0;padding-left:1.3em;display:grid;gap:4px}
+.passage p{margin:0;font-size:20px;line-height:1.65;white-space:pre-wrap}.passage .pt{display:block;font:800 23px/1.3 var(--title);letter-spacing:-.02em;margin-bottom:4px}.passage ol{margin:8px 0 0;padding-left:1.3em;display:grid;gap:4px}
 .says{display:inline-flex;gap:10px;vertical-align:middle}.sq .says{margin-bottom:14px}
 .sayb,button.sayb{width:52px;height:52px;min-height:52px;padding:0;background:var(--orange);color:#fff;flex:none}.sayb:hover,button.sayb:hover{background:var(--act)}
 .sayb.slow,button.sayb.slow{background:var(--sky);color:var(--ink)}

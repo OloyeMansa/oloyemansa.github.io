@@ -1,9 +1,10 @@
 /* All pages except the home page: the same look as the home page.
    Heavy headings, simple letters, soft colours, one gold button, flat answers without thick edges. */
-body:not([data-v=home]){--navy:#0b1838;--ink:#0b1838;--panel:#0b1838;--mute:#4c5873;--line:#dfe6f1;--soft:#f3f6fb;--sky:#cfdff7;--peach:#ffd9c4;--sand:#ffe9b8;--lilac:#d9d6ff;--gold:#ffc84a;--cob:#3d5df0;--orange:#f0642a;--head:Onest,system-ui,sans-serif;color:var(--ink);
- h1:not(.qz-stage *,.slide *,.board *){font:900 clamp(30px,4.4vw,48px)/1.08 Big,Onest,sans-serif;letter-spacing:-.035em;word-spacing:.06em}
- h2{font-weight:600;letter-spacing:-.03em}h3{font-weight:600}
- .sth h2{font:900 clamp(26px,3.6vw,38px)/1.12 Big,Onest,sans-serif;letter-spacing:-.03em}
+body:not([data-v=home]){--navy:#0b1838;--ink:#0b1838;--panel:#0b1838;--mute:#4c5873;--line:#dfe6f1;--soft:#f3f6fb;--sky:#cfdff7;--peach:#ffd9c4;--sand:#ffe9b8;--lilac:#d9d6ff;--gold:#ffc84a;--cob:#3d5df0;--orange:#f0642a;--head:var(--text);color:var(--ink);
+ h1:not(.qz-stage *,.slide *,.board *){font:800 clamp(30px,4.2vw,46px)/1.1 var(--title);letter-spacing:-.03em;word-spacing:.08em}
+ :is(h2,h3):not(.qz-stage *,.slide *,.board *){font-family:var(--title);font-weight:800;letter-spacing:-.02em;word-spacing:.06em}
+ :is(.qz-stage,.slide,.board) :is(h1,h2){font-family:var(--title);font-weight:700;word-spacing:.06em}h2{font-weight:600;letter-spacing:-.02em}
+ .sth h2{font:800 clamp(26px,3.6vw,38px)/1.14 var(--title);letter-spacing:-.025em}
  .brand{font:600 20px/1.1 var(--text);letter-spacing:-.02em}
  /* buttons */
  :is(.btn,.pri,button.pri,.red,button.red,.btn.red,button.ghost,.ghost,.chip,button.chip){box-shadow:none;border-radius:99px;transition:background-color .18s,color .18s,transform .18s}
@@ -52,7 +53,7 @@ body.pub[data-v=class]{
  .wkd ul{display:flex;gap:7px;list-style:none;margin:0;padding:0}.wkd li{display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:600;color:#3c4a69}.wkd i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff}.wkd .on i{background:var(--orange)}.wkd .on .ic{color:#fff}.wkd .now i{box-shadow:0 0 0 2px var(--navy)}
  .t-pr .btn{width:100%;min-height:52px}
  .t-bd{grid-column:span 5;background:var(--sand)}.t-bd.full{grid-column:1/-1}.t-bd .hint{color:#5d5230}.bds{gap:8px}.cgoal{margin-top:18px}
- .t-mk{grid-column:span 7;background:var(--soft)}.t-mk .marks{margin:0}.t-mk h3{font:600 clamp(21px,1.9vw,25px)/1.2 var(--text)!important;letter-spacing:-.03em}.t-mk li{padding:10px 0}.t-mk li:first-child{border:0}.t-mk .mk{font-size:34px}
+ .t-mk{grid-column:span 7;background:var(--soft)}.t-mk .marks{margin:0}.t-mk h3{font-size:clamp(21px,1.9vw,25px)}.t-mk li{padding:10px 0}.t-mk li:first-child{border:0}.t-mk .mk{font-size:34px}
  .own{margin:22px 0 8px}
 }
 @keyframes suwt{from{box-shadow:0 0 0 0 rgba(255,200,74,.55)}to{box-shadow:0 0 0 16px rgba(255,200,74,0)}}
@@ -146,3 +147,5 @@ body.teach .side .who{background:var(--soft)}body.teach .side .foot{background:v
 body.teach .ed :is(.ghost,button.ghost){background:#fff}body.teach .ed :is(.ghost,button.ghost):hover{background:var(--sky)}
 body:not([data-v=home]) .nums{gap:12px;margin:22px 0 26px}body:not([data-v=home]) .nums>div{border-radius:20px;padding:20px 22px;background:var(--sky)}body:not([data-v=home]) .nums>div:nth-child(4n+2){background:var(--peach)}body:not([data-v=home]) .nums>div:nth-child(4n+3){background:var(--lilac)}body:not([data-v=home]) .nums>div:nth-child(4n){background:var(--sand)}body:not([data-v=home]) .nums b{font-size:clamp(32px,3.4vw,44px)}body:not([data-v=home]) .nums span{color:#3c4a69}
 body.teach .live.has:not(.marking) .side{padding-right:22px}
+@media(min-width:901px){body.teach .today>.bar:first-child{flex-wrap:nowrap}body.teach .today>.bar:first-child>.btn{flex:none}}
+@media(max-width:900px){body.teach .today>.bar:first-child{gap:10px}body.teach .today>.bar:first-child>.btn{flex:1 1 0;padding-inline:8px;font-size:15px;white-space:nowrap}body.teach .today>.bar:first-child>.btn .ic{display:none}body.teach .today>.bar>.grow{flex:1 1 calc(100% - 90px)}}

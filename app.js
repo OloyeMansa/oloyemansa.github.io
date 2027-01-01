@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=48';
-import { qrcode } from './qrcode.js?v=48';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=48';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=48';
-import { addKinds } from './kinds.js?v=48';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=48';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=48';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=48';
+import { ic } from './icons.js?v=49';
+import { qrcode } from './qrcode.js?v=49';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=49';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=49';
+import { addKinds } from './kinds.js?v=49';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=49';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=49';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=49';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -162,7 +162,9 @@ const autoPts = (q, a) => KINDS[q.t] ? Math.round((a ? KINDS[q.t].frac(q, a) : 0
 const pts = q => Number(q.pts) > 0 ? Number(q.pts) : 1;
 const maxOf = t => (t.qs||[]).reduce((s,q) => s + pts(q), 0);
 const ansText = (q, a) => (a === undefined || a === null || a === '') ? '' : q.t === 'mc' ? ((q.o||[])[a] ?? '') : nice(q, String(a));
-const passageHTML = t => (t && t.text && String(t.text).trim()) ? `<div class="passage"><div class="ptag">Read</div><p>${esc(String(t.text).trim())}</p></div>` : '';
+// a short first line without a full stop is the title of the text
+const passageHTML = t => { const x = t && t.text ? String(t.text).trim() : ''; if (!x) return ''; const m = x.match(/^([^\n]{2,60}[^\n.!?:,;])\n+([\s\S]+)$/);
+  return `<div class="passage"><div class="ptag">Read</div>${m ? `<b class="pt">${esc(m[1])}</b>` : ''}<p>${esc(m ? m[2] : x)}</p></div>`; };
 const keyText = q => q.t === 'mc' ? ((q.o||[])[q.k] ?? '') : KEYED.includes(q.t) ? String(q.k||'').split('/')[0].trim() : KINDS[q.t] ? KINDS[q.t].key(q) : '';
 const showAns = q => nice(q, keyText(q)), nice = (q, v) => KINDS[q.t]?.nice ? KINDS[q.t].nice(v) : v;
 let markTask = null; // the teacher is marking a task that is no longer live
