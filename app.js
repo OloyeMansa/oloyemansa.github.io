@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=46';
-import { qrcode } from './qrcode.js?v=46';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=46';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=46';
-import { addKinds } from './kinds.js?v=46';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=46';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=46';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=46';
+import { ic } from './icons.js?v=47';
+import { qrcode } from './qrcode.js?v=47';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=47';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=47';
+import { addKinds } from './kinds.js?v=47';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=47';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=47';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=47';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -178,7 +178,7 @@ const TEACHER_VIEWS = ['today','lesson','calendar','live','tasks','homework','st
 let lastV = null, booted = false, routed = null;
 function route(){
   const v = location.hash.slice(1) || 'home';
-  document.body.classList.remove('present'); document.body.dataset.v = v.split('-')[0]; $('#dlg')?.close();
+  document.body.classList.remove('present'); document.body.dataset.v = v.split('-')[0]; document.body.classList.toggle('pub', !teacher); $('#dlg')?.close();
   if (v !== lastV) { lastV = v; scrollTo(0, 0); }
   if (v !== 'live') markTask = null; if (v !== routed) { routed = v; unpeek(); }
   callStudent();
@@ -217,6 +217,7 @@ function route(){
 addEventListener('hashchange', route); addEventListener('hashchange', () => shrinkAsk());
 const view = () => location.hash.slice(1) || 'home';
 function drawNav(v){
+  document.body.classList.toggle('pub', !teacher);
   let items; // [view, label, icon, goes under "More" on phones]
   if (teacher) items = [['today','Today','house'],['live','Live','radio'],['tasks','Course','book-open'],['homework','Homework','clipboard-list'],['students','Students','users',1],['calendar','Calendar','calendar-check',1],['settings','Settings','settings',1],['preview','Student view','eye',1],['practice','Practice','dumbbell',1],['out','Sign out','log-out',1]];
   else if (myStudent) { const todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)).length; items = [['class','My class','house'],['homework','Homework','clipboard-list'],['practice','Practice','dumbbell'],['home','About','graduation-cap'],['leave','Leave','log-out',1]]; if (todo) items[1][4] = todo; }
@@ -1488,14 +1489,21 @@ function renderStudent(force){
   drawStudentTask($('#stu'), t, {});
 }
 function drawStudentHome(box){
-  const x = practice.summary(), todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)), st = myStats(), bd = BADGES.filter(b => (myAns.pr?.bd || {})[b.id]);
-  box.innerHTML = `<div class="shome"><div class="shi">${face(todo.length ? 'hi' : 'happy', 92)}<div class="grow"><h1>Hello, ${esc((myStudent?.name || '').split(' ')[0])}</h1>${xpHTML(st.xp)}</div></div>
-    <div class="waitb"><span class="dot"></span><div><b>Waiting for your teacher</b><br><span class="hint">When the lesson starts, your task opens here by itself.</span></div></div>
+  const list = Object.keys(myGrade.tasks || {}), x = practice.summary(), todo = myHwList().filter(h => ['','w','n'].includes(hwStatus(h).k)), st = myStats(), bd = BADGES.filter(b => (myAns.pr?.bd || {})[b.id]);
+  const days = myAns.pr?.days || {}, mon = new Date(); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7); const wk = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return {n, on: (days[k] || 0) > 0, now: d.toDateString() === new Date().toDateString()}; });
+  const marks = marksHTML(), many = bd.length ? bd.slice(-6).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('') : '<span class="med off">🌱</span><span class="med off">🎯</span><span class="med off">🔥</span>';
+  box.innerHTML = `<div class="shome"><div class="sb">
+    <section class="ti t-hi"><button type="button" class="fbtn" id="faceB" aria-label="Say hello">${face(todo.length ? 'hi' : 'happy', 104)}</button><div class="grow"><h1>Hello, ${esc((myStudent?.name || '').split(' ')[0])}</h1>${xpHTML(st.xp)}</div></section>
+    <section class="ti t-wait"><span class="dot"></span><div><b>Waiting for your teacher</b><p>When the lesson starts, your task opens here by itself.</p></div></section>
     ${oldHTML()}${nextHTML()}${pathHTML(live.path)}
-    <div class="shg"><section><h2>Homework</h2>${todo.length ? `<div class="hwlist">${todo.slice(0, 4).map(hwRow).join('')}</div>` : `<p class="hint">Nothing to do right now.</p>`}<a href="#homework">All homework</a></section>
-    <section class="pcard"><h2>Practice</h2><div class="pin"><div class="ring" style="--p:${Math.min(100, x.today / x.goal * 100)}"><b>${x.today}</b><small>${x.today >= x.goal ? 'points today' : `of ${x.goal} today`}</small></div><div><p>${ic('flame', 18)} <b>${x.streak}</b> day${x.streak === 1 ? '' : 's'} in a row</p><p>${x.mistakes ? `<a href="#p-fix">Fix ${x.mistakes} mistake${x.mistakes === 1 ? '' : 's'}</a>` : 'Words and sentences at your level'}</p></div></div><a class="btn red" href="#p-daily">${ic('play', 18)} Start today's mix</a></section></div>
-    <section class="sbd"><h2>My badges</h2><a href="#badges" class="bds" aria-label="All badges">${bd.length ? bd.slice(-6).map(b => `<span class="med" title="${esc(b.name)}">${b.e}</span>`).join('') : '<span class="med off">🌱</span><span class="med off">🎯</span><span class="med off">🔥</span>'}<span class="hint">${bd.length} of ${BADGES.length}</span></a>${goalHTML()}</section>
-    ${marksHTML()}${ownHTML()}<p class="hint"><a href="#privacy">What this website saves about you</a></p></div>`;
+    <section class="ti t-hw${todo.length ? ' has' : ''}"><div class="bar"><h2 class="grow">Homework</h2><a href="#homework">All homework</a></div>${todo.length ? `<div class="hwlist">${todo.slice(0, 4).map(hwRow).join('')}</div>` : `<p class="t-none">${face('proud', 64)}<span>Nothing to do right now.</span></p>`}</section>
+    <section class="ti t-pr"><div class="pin"><div class="ring" style="--p:${Math.min(100, x.today / x.goal * 100)}"><b>${x.today}</b><small>${x.today >= x.goal ? 'points today' : `of ${x.goal} today`}</small></div><div class="grow"><h2>Practice</h2><p>${x.mistakes ? `<a href="#p-fix">Fix ${x.mistakes} mistake${x.mistakes === 1 ? '' : 's'}</a>` : 'Words and sentences at your level'}</p></div></div>
+      <div class="wkd"><ul aria-label="Days you practised this week">${wk.map(d => `<li class="${d.on ? 'on' : ''}${d.now ? ' now' : ''}"><i>${d.on ? ic('check', 15) : ''}</i>${d.n[0]}<span class="sr">${d.n.slice(1)}${d.on ? ', done' : ''}</span></li>`).join('')}</ul><p>${ic('flame', 18)} <b>${x.streak}</b> day${x.streak === 1 ? '' : 's'} in a row</p></div>
+      <a class="btn red" href="#p-daily">${ic('play', 18)} Start today's mix</a></section>
+    <section class="ti t-bd${list.length ? '' : ' full'}"><div class="bar"><h2 class="grow">My badges</h2><span class="hint">${bd.length} of ${BADGES.length}</span></div><a href="#badges" class="bds" aria-label="All badges">${many}</a>${goalHTML()}</section>
+    ${list.length ? `<section class="ti t-mk">${marks}</section>` : marks}
+    </div>${ownHTML()}<p class="hint"><a href="#privacy">What this website saves about you</a></p></div>`;
+  const moods = ['happy', 'proud', 'hi']; let fm = 0; $('#faceB').onclick = e => { const b = e.currentTarget; b.innerHTML = face(moods[fm++ % 3], 104); b.classList.remove('hop'); b.offsetWidth; b.classList.add('hop'); };
 }
 const goalHTML = () => { const g = live.goal; if (!g?.t || g.w !== weekId()) return ''; const p = Math.min(100, g.s / g.t * 100); return `<div class="cgoal">${face(p >= 100 ? 'proud' : p >= 50 ? 'happy' : 'hi', 54)}<div class="grow"><b>${p >= 100 ? 'Your class reached the goal!' : 'Class goal this week'}</b><span class="prog"><b style="width:${p}%"></b></span><span class="hint">${esc(g.s)} of ${esc(g.t)} points together</span></div></div>`; };
 const weekId = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
