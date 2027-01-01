@@ -127,20 +127,26 @@ export function homeMoves(root){
   }
   /* pen lines under links */
   if (mouse) root.querySelectorAll('.under a, .steps a, footer .fl a').forEach(a => { a.addEventListener('pointerenter', () => penOn(a), sig); a.addEventListener('pointerleave', () => penOff(a), sig); });
-  /* 9. pile: on a computer the four cards lie on top of each other; scrolling drops the front one */
+  /* 9. steps: on a computer the four cards lie in a pile and scrolling drops the front one; on a phone they slide sideways.
+     The card in front plays its little scene, and the numbered buttons jump to a step. */
   const how = root.querySelector('.how'), ol = how?.querySelector('.steps'), li = ol ? [...ol.children] : []; if (!li.length) return;
-  const wide = matchMedia('(min-width:901px) and (min-height:600px)'), N = li.length - 1; let cur = 0, tick = 0, on = false, tx = 0, ty = 0, rx = 0, ry = 0;
-  const want = () => Math.min(N, Math.max(0, -how.getBoundingClientRect().top / (innerHeight * .8)));
-  const draw = () => { tick = 0; if (!on || me.signal.aborted) return; const w = want(); cur += (w - cur) * .22; if (Math.abs(w - cur) < .002) cur = w; rx += (tx - rx) * .12; ry += (ty - ry) * .12;
+  const nav = [...how.querySelectorAll('[data-st]')], pin = how.firstElementChild, N = li.length - 1, wide = matchMedia('(min-width:901px) and (min-height:600px)'), slim = matchMedia('(max-width:900px)'); let cur = 0, tick = 0, on = false, top0 = 0, now = -1, tx = 0, ty = 0, rx = 0, ry = 0;
+  const seg = () => innerHeight * .5, want = () => Math.min(N, Math.max(0, (top0 - how.getBoundingClientRect().top) / seg()));
+  const show = i => { if (i === now) return; now = i; li.forEach((c, k) => c.classList.toggle('on', k === i)); nav.forEach((b, k) => { k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('past', k < i); }); };
+  const draw = () => { tick = 0; if (!on || me.signal.aborted) return; const w = want(); cur += (w - cur) * .22; if (Math.abs(w - cur) < .002) cur = w; rx += (tx - rx) * .12; ry += (ty - ry) * .12; if (seen) show(Math.min(N, Math.floor(cur + .45)));
     ol.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    li.forEach((c, i) => { const r = i - cur, t = Math.max(0, -r), o = 1 - Math.min(1, Math.max(0, (t - .62) / .3));
-      c.style.transform = r >= 0 ? `translate3d(0,${(-r * 40).toFixed(1)}px,${(-r * 120).toFixed(1)}px)` : `translate3d(0,${(t * t * innerHeight * .9).toFixed(1)}px,0) rotate(${(t * -5).toFixed(2)}deg)`;
+    li.forEach((c, i) => { const r = i - cur, t = Math.max(0, -r), o = 1 - Math.min(1, Math.max(0, (t - .55) / .35));
+      c.style.transform = r >= 0 ? `translate3d(0,${(-r * 30).toFixed(1)}px,${(-r * 110).toFixed(1)}px)` : `translate3d(0,${(t * t * innerHeight * .6).toFixed(1)}px,0) rotate(${(t * -5).toFixed(2)}deg)`;
       c.style.opacity = o; c.style.visibility = o ? 'visible' : 'hidden'; });
     if (cur !== w || Math.abs(tx - rx) > .02 || Math.abs(ty - ry) > .02) ask2(); };
   const ask2 = () => { if (!tick) tick = requestAnimationFrame(draw); };
-  const set = () => { on = wide.matches && !calm; how.classList.toggle('pile', on); on ? ol.removeAttribute('tabindex') : ol.setAttribute('tabindex', '0');
-    if (on) { cur = want(); li.forEach((c, i) => c.style.zIndex = N - i + 1); ask2(); } else { ol.style.transform = ''; li.forEach(c => c.removeAttribute('style')); } };
-  set(); wide.addEventListener('change', set, sig); addEventListener('scroll', ask2, sig); addEventListener('resize', ask2, sig);
-  li.forEach((c, i) => c.addEventListener('focusin', () => { if (on && Math.abs(want() - i) > .4) scrollTo({top: how.getBoundingClientRect().top + scrollY + i * innerHeight * .8}); }, sig));
-  if (mouse) { const pin = how.firstElementChild; pin.addEventListener('pointermove', e => { tx = -((e.clientY / innerHeight) - .5) * 6; ty = ((e.clientX / innerWidth) - .5) * 10; ask2(); }, sig); pin.addEventListener('pointerleave', () => { tx = ty = 0; ask2(); }, sig); }
+  const slide = () => { if (slim.matches && seen) { const x = ol.scrollLeft + ol.clientWidth / 2; let best = 0, d = 1e9; li.forEach((c, i) => { const k = Math.abs(c.offsetLeft - ol.offsetLeft + c.offsetWidth / 2 - x); if (k < d) { d = k; best = i; } }); show(ol.scrollLeft + ol.clientWidth >= ol.scrollWidth - 4 ? N : best); } };
+  let seen = false; const set = () => { on = wide.matches && !calm; how.classList.toggle('pile', on); how.classList.toggle('scenes', !calm && (on || slim.matches)); slim.matches ? ol.setAttribute('tabindex', '0') : ol.removeAttribute('tabindex');
+    if (on) { top0 = parseFloat(getComputedStyle(pin).top) || 0; cur = want(); li.forEach((c, i) => c.style.zIndex = N - i + 1); ask2(); } else { ol.style.transform = ''; li.forEach(c => c.removeAttribute('style')); slide(); } };
+  set(); wide.addEventListener('change', set, sig); slim.addEventListener('change', set, sig); addEventListener('scroll', ask2, sig); addEventListener('resize', set, sig); ol.addEventListener('scroll', slide, sig);
+  const eye = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { seen = true; eye.disconnect(); on ? ask2() : slide(); } }, {threshold: .45}); eye.observe(ol); me.signal.addEventListener('abort', () => eye.disconnect());
+  const jump = i => on ? scrollTo({top: how.getBoundingClientRect().top + scrollY - top0 + i * seg() + 2, behavior: 'smooth'}) : ol.scrollTo({left: li[i].offsetLeft - ol.offsetLeft - (ol.clientWidth - li[i].offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth'});
+  nav.forEach((b, i) => b.addEventListener('click', () => jump(i), sig));
+  li.forEach((c, i) => c.addEventListener('focusin', () => { if (on && Math.abs(want() - i) > .4) jump(i); }, sig));
+  if (mouse) { pin.addEventListener('pointermove', e => { if (!on) return; tx = -((e.clientY / innerHeight) - .5) * 6; ty = ((e.clientX / innerWidth) - .5) * 10; ask2(); }, sig); pin.addEventListener('pointerleave', () => { tx = ty = 0; ask2(); }, sig); }
 }

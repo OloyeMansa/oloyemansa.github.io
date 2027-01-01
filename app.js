@@ -1,12 +1,12 @@
 import { firebaseConfig } from './config.js';
-import { ic } from './icons.js?v=43';
-import { qrcode } from './qrcode.js?v=43';
-import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=43';
-import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=43';
-import { addKinds } from './kinds.js?v=43';
-import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=43';
-import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=43';
-import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=43';
+import { ic } from './icons.js?v=44';
+import { qrcode } from './qrcode.js?v=44';
+import { LEVELS, LEVEL_INFO, ALLWORDS, SETS } from './content.js?v=44';
+import { SLIDES, ASK, slideHTML, steps, forStudents, toText, fromText, parseLesson, LESSON_EXAMPLE, problem as slideProblem, card, LINES3 } from './lessons.js?v=44';
+import { addKinds } from './kinds.js?v=44';
+import { face, moodFor, sfx, muted, setMuted, confetti, toast, levelOf, levelHTML as xpHTML, BADGES, badgeHTML } from './fun.js?v=44';
+import { initPractice, sayBtns, tilesHTML, speak, streakOf, xpWeek, canSpeak, loose, mergeP } from './practice.js?v=44';
+import { penLine, shrinkTitle, levelLine, handTick, tickEnd, glide, skel, homeMoves } from './motion.js?v=44';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, query, where, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -253,6 +253,17 @@ function offersHTML(){
 }
 const shrinkAsk = shrinkTitle();
 const IDEA = {A1: 'It is raining. I am at home.', A2: "It's raining, so I'm staying at home.", B1: 'I was going to go out, but it started raining.', B2: "I would have gone out if it hadn't started raining.", C1: "Had it not been for the rain, I'd have been out for hours."};
+/* word of the day: choose the meaning first, then see the meaning and the sentence */
+let wodDone = '';
+function wordGame(b, w){
+  const day = Math.floor(Date.now() / 864e5), set = (SETS[w.level] || []).find(x => x.words.some(y => y.w === w.w))?.words || ALLWORDS, head = x => x.m.split(' ')[0];
+  const wrong = set.filter(x => x.w !== w.w && x.m !== w.m).map((x, i) => [(head(x) === head(w) ? 0 : 1e3) + (i * 7 + day) % 97, x.m]).sort((x, y) => x[0] - y[0]).slice(0, 2).map(x => x[1]), o = [...wrong]; o.splice(day % 3, 0, w.m);
+  const end = tap => { wodDone = w.w; const i = w.s.toLowerCase().indexOf(w.w.toLowerCase()), s = i < 0 ? esc(w.s) : esc(w.s.slice(0, i)) + `<mark>${esc(w.s.slice(i, i + w.w.length))}</mark>` + esc(w.s.slice(i + w.w.length));
+    b.classList.add('ok'); b.classList.toggle('new', !!tap); b.innerHTML = `<p class="mean">${ic('check', 22)}${esc(w.m)}</p><blockquote>${s}</blockquote><div class="cta"><a class="btn line" href="#practice">Practise more words</a></div>`; if (tap) b.querySelector('a').focus({preventScroll: true}); };
+  if (wodDone === w.w) return end();
+  b.innerHTML = `<p class="wqh">What does it mean?</p>${o.map(x => `<button type="button">${esc(x)}</button>`).join('')}`;
+  b.querySelectorAll('button').forEach((x, i) => x.onclick = () => { if (o[i] !== w.m) { x.disabled = true; x.classList.add('bad'); return; } b.style.minHeight = b.offsetHeight + 'px'; x.classList.add('yes'); setTimeout(() => b.isConnected && end(true), 420); });
+}
 function renderHome(){
   const s = site, wod = ALLWORDS.filter(w => /A2|B1|B2/.test(w.level)), w = wod[Math.floor(Date.now() / 864e5) * 7 % wod.length];
   root.innerHTML = `
@@ -266,13 +277,13 @@ function renderHome(){
   <section class="levels sec"><div class="in"><div><h2>Where is your English now?</h2><p>Tap a step to see what you can do at each level. Then take the free test and find yours in about five minutes.</p><a class="btn pri big" href="#level">Take the level test</a></div>
     <div class="lv" id="lad" data-l="A1"><div class="lvs" aria-live="polite">${LEVELS.map((l, i) => `<div class="lvi${i ? '' : ' on'}" data-i="${l}"><p class="lvq" lang="en">${IDEA[l].split(' ').map((x, j) => `<span style="--d:${j}">${esc(x)}</span>`).join(' ')}</p><p class="lvd"><b>${LEVEL_INFO[l][0]}.</b> ${esc(LEVEL_INFO[l][1])}</p></div>`).join('')}</div>
       <div class="lvt" role="group" aria-label="Levels"><i aria-hidden="true"></i>${LEVELS.map((l, i) => `<button type="button" data-lv="${l}" aria-pressed="${!i}" aria-label="${l} ${LEVEL_INFO[l][0]}">${l}</button>`).join('')}</div><a class="btn lvb" href="#level">Is this my level?</a></div></div></section>
-  <section class="how sec"><div class="in"><h2>How lessons work</h2><ol class="steps" tabindex="0" aria-label="How lessons work">
+  <section class="how sec"><div class="in"><h2>How lessons work</h2><div class="hst" role="group" aria-label="Steps">${['Write to me', 'Meet online', 'Answer and get your mark', 'Practise at home'].map((x, i) => `<button type="button" data-st="${i}"${i ? '' : ' aria-current="step"'}><i>${i + 1}</i><span>${x}</span></button>`).join('')}</div><ol class="steps" tabindex="0" aria-label="How lessons work">
     <li><div class="scr" aria-hidden="true"><span class="bub me">Hello! I'd like to ask about English lessons.</span><span class="bub">Hello! What is your level now?</span><span class="bub me">I think A2.</span></div><h3><i>1</i>Write to me</h3><p>${tgUser() ? `${tgLink('Message me on Telegram', 'txt', TGHI)} and tell me what you need. ` : ''}Take the <a href="#level">level test</a> first if you like.</p></li>
     <li><div class="scr" aria-hidden="true"><span class="hint">Your first name</span><span class="f">Type your name</span><span class="hint">Class code</span><span class="f code">ABCDE</span><span class="b">Join</span></div><h3><i>2</i>Meet online</h3><p>We talk on a video call. You open this website next to it with a short class code. You don't need an account.</p></li>
     <li><div class="scr" aria-hidden="true"><span class="stamp">9/10</span><span class="y">speak ✓</span><span>He go to work.</span><span class="pen">goes! Remember the -es</span></div><h3><i>3</i>Answer and get your mark</h3><p>Exercises and games open on your phone during the lesson. You see your score and the corrections.</p></li>
     <li><div class="scr" aria-hidden="true"><svg class="e" viewBox="0 0 64 56" aria-hidden="true"><path fill="#c9772f" d="M10 48V26C5 23 3 19 4 15 7 7 16 4 32 4s25 3 28 11c1 4-1 8-6 11v22a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6Z"/><path fill="#ffe3ae" d="M15 47V23c-5-2-7-5-6-8 2-5 10-7 23-7s21 2 23 7c1 3-1 6-6 8v24a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3Z"/></svg><span class="w">bread</span><span class="o">something you wear</span><span class="o on">food made from flour</span></div><h3><i>4</i>Practise at home</h3><p>Words and sentences at your level. Your mistakes come back until you know them.</p></li>
   </ol></div></section>
-  <section class="wod sec"><div class="in"><h2>Word of the day</h2><p class="wodw" style="--n:${Math.max(6, ...w.w.split(' ').map(x => x.length))}">${esc(w.w)}</p><div><p class="mean">${esc(w.m)}</p><blockquote>${esc(w.s)}</blockquote><div class="cta"><button type="button" class="sayb" data-say="${esc(w.w + '|' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button><a class="btn line" href="#practice" style="min-height:52px">Practise more words</a></div></div></div></section>
+  <section class="wod sec"><div class="in"><div><h2>Word of the day</h2><p class="wodw" style="--n:${Math.max(6, ...w.w.split(' ').map(x => x.length))}">${esc(w.w)}</p><button type="button" class="sayb" data-say="${esc(w.w + '|' + w.s)}" aria-label="Listen">${ic('volume-2', 24)}</button></div><div class="wq" id="wodq" aria-live="polite"></div></div></section>
   ${offersHTML()}
   ${reviewsHTML()}
   <section class="about sec" id="about"><div class="in"><div class="abt"><h2>${esc(s.aboutTitle || 'About your teacher')}</h2>
@@ -283,7 +294,7 @@ function renderHome(){
   <footer><div class="in"><span class="sig" role="img" aria-label="Mansa"></span><span class="fl"><a href="#practice">Practice</a><a href="#level">Level test</a><a href="#join">Join class</a><a href="#privacy">Privacy</a><a href="#teacher">Teacher sign-in</a></span><span>© ${new Date().getFullYear()} ${esc(shortName())}</span></div></footer>`;
   drawTry();
   penLine(root.querySelector('.hero h1')); homeMoves(root); shrinkAsk();
-  levelLine($('#lad'));
+  levelLine($('#lad')); wordGame($('#wodq'), w);
   if (!teacher) startPublicReviews();
   drawReviewList(); drawReviewForm();
 }
